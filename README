@@ -1,0 +1,21 @@
+# libdepixelize
+
+This library will implement the algorithm described in the following paper:
+http://research.microsoft.com/en-us/um/people/kopf/pixelart/
+
+# License
+
+This library is dual-licensed under GPLv2+ and LGPLv2.1+.
+
+# Dependencies
+
+This is a C++ library and it depends on the gdkmm library.
+
+# Build
+
+This library uses the CMake build system. To compile it, just run:
+
+    cmake source-dir
+    make
+
+Make sure you have the dependencies installed.

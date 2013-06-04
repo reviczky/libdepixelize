@@ -31,8 +31,8 @@
 
 std::ostream &operator<<(std::ostream &out, const Tracer::PixelGraph::Vertex &v)
 {
-    out << "RGBA(" << int(v.r) << ',' << int(v.g) << ',' << int(v.b) << ','
-        << int(v.a) << ')';
+    out << "RGBA(" << int(v.rgba[0]) << ',' << int(v.rgba[1]) << ','
+        << int(v.rgba[2]) << ',' << int(v.rgba[3]) << ')';
     return out;
 }
 #endif

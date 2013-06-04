@@ -33,10 +33,7 @@ public:
     class Vertex
     {
     public:
-        guint8 r;
-        guint8 g;
-        guint8 b;
-        guint8 a;
+        guint8 rgba[4];
         // Vertices pointing from this
         std::vector<Vertex*> adj;
     };
@@ -76,18 +73,15 @@ inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf) :
     const int n_channels = pixbuf->get_n_channels();
     if (n_channels == 4) {
         for (size_t i = 0;i != pixbuf->get_width() * pixbuf->get_height();++i) {
-            _vertices[i].r = pixels[0];
-            _vertices[i].g = pixels[1];
-            _vertices[i].b = pixels[2];
-            _vertices[i].a = pixels[3];
+            for (int j = 0;j != 4;++j)
+                _vertices[i].rgba[j] = pixels[j];
             pixels += n_channels;
         }
     } else {
         for (size_t i = 0;i != pixbuf->get_width() * pixbuf->get_height();++i) {
-            _vertices[i].r = pixels[0];
-            _vertices[i].g = pixels[1];
-            _vertices[i].b = pixels[2];
-            _vertices[i].a = 0xFF;
+            for (int j = 0;j != 3;++j)
+                _vertices[i].rgba[j] = pixels[j];
+            _vertices[i].rgba[3] = 0xFF;
             pixels += n_channels;
         }
     }

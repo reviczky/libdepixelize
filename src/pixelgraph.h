@@ -41,16 +41,15 @@ public:
     class ColumnView
     {
     public:
-        ColumnView(std::vector<Vertex> &vertices, size_t rowstride,
-                   size_t column) :
-            _vertices(vertices), _rowstride(rowstride), _column(column)
+        ColumnView(std::vector<Vertex> &vertices, size_t width, size_t column) :
+            _vertices(vertices), _width(width), _column(column)
         {}
 
         Vertex &operator[](size_t line);
 
     private:
         std::vector<Vertex> &_vertices;
-        const size_t _rowstride;
+        const size_t _width;
         const size_t _column;
     };
 
@@ -58,16 +57,21 @@ public:
 
     ColumnView operator[](size_t column);
 
+    int width() const;
+    int height() const;
+
 private:
     PixelGraph(const PixelGraph&);
 
     std::vector<Vertex> _vertices;
-    size_t _rowstride;
+    int _width;
+    int _height;
 };
 
 inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf) :
     _vertices(pixbuf->get_width() * pixbuf->get_height()),
-    _rowstride(pixbuf->get_rowstride() / pixbuf->get_n_channels())
+    _width(pixbuf->get_rowstride() / pixbuf->get_n_channels()),
+    _height(pixbuf->get_height())
 {
     guint8 *pixels = pixbuf->get_pixels();
     const int n_channels = pixbuf->get_n_channels();
@@ -89,12 +93,22 @@ inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf) :
 
 inline PixelGraph::ColumnView PixelGraph::operator[](size_t column)
 {
-    return ColumnView(_vertices, _rowstride, column);
+    return ColumnView(_vertices, _width, column);
+}
+
+inline int PixelGraph::width() const
+{
+    return _width;
+}
+
+inline int PixelGraph::height() const
+{
+    return _height;
 }
 
 inline PixelGraph::Vertex &PixelGraph::ColumnView::operator[](size_t line)
 {
-    return _vertices[line * _rowstride + _column];
+    return _vertices[line * _width + _column];
 }
 
 } // namespace Tracer

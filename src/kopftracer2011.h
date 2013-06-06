@@ -30,6 +30,8 @@
 
 namespace Tracer {
 
+class PixelGraph;
+
 class Kopf2011
 {
 public:
@@ -40,6 +42,10 @@ public:
      * Gdk::PixbufError
      */
     Kopf2011(const std::string &filename);
+
+private:
+    static bool dissimilarColors(guint8 a[], guint8 b[]);
+    static void disconnectNeighborsWithDissimilarColors(PixelGraph &graph);
 };
 
 } // namespace Tracer

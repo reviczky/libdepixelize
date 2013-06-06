@@ -29,7 +29,7 @@
 #ifdef TODO_REMOVEME
 #include <iostream>
 
-std::ostream &operator<<(std::ostream &out, const Tracer::PixelGraph::Vertex &v)
+std::ostream &operator<<(std::ostream &out, const Tracer::PixelGraph::Node &v)
 {
     out << "RGBA(" << int(v.rgba[0]) << ',' << int(v.rgba[1]) << ','
         << int(v.rgba[2]) << ',' << int(v.rgba[3]) << ')';
@@ -42,8 +42,8 @@ namespace Tracer {
 Kopf2011::Kopf2011(const std::string &filename)
 {
     Glib::RefPtr<Gdk::Pixbuf> buf = Gdk::Pixbuf::create_from_file(filename);
-    std::cout << buf->get_rowstride() << std::endl;
     PixelGraph graph(buf);
+    std::cout << graph.width() << 'x' << graph.height() << std::endl;
 }
 
 } // namespace Tracer

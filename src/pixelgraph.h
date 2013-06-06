@@ -24,6 +24,7 @@
 
 #include <gdkmm/pixbuf.h>
 #include <vector>
+#include <set>
 #include <cassert>
 
 namespace Tracer {
@@ -36,33 +37,107 @@ public:
     public:
         guint8 rgba[4];
         // Nodes pointing from this
-        std::vector<Node*> adj;
+        std::set<Node*> adj;
     };
 
     class ColumnView
     {
     public:
-        ColumnView(std::vector<Node> &nodes, size_t width, size_t column) :
+        ColumnView(std::vector<Node> &nodes, int width, int column) :
             _nodes(nodes), _width(width), _column(column)
         {}
 
-        Node &operator[](size_t line);
+        Node &operator[](int line);
 
     private:
         std::vector<Node> &_nodes;
-        const size_t _width;
-        const size_t _column;
+        const int _width;
+        const int _column;
     };
 
     PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf);
 
-    ColumnView operator[](size_t column);
+    /**
+     * It'll let you access the nodes using the syntax:
+     *
+     *     graph[x][y]
+     *
+     * Where x is the column and y is the line.
+     */
+    ColumnView operator[](int column);
 
     int width() const;
     int height() const;
 
+    // Algorithms
+    void connectAllNeighbors();
+
 private:
     PixelGraph(const PixelGraph&);
+
+    /**
+     * North node
+     */
+    Node *node_n(Node *n)
+    {
+        return n - _width;
+    }
+
+    /**
+     * South node
+     */
+    Node *node_s(Node *n)
+    {
+        return n + _width;
+    }
+
+    /**
+     * West node
+     */
+    Node *node_w(Node *n)
+    {
+        return n - 1;
+    }
+
+    /**
+     * East node
+     */
+    Node *node_e(Node *n)
+    {
+        return n + 1;
+    }
+
+    /**
+     * Northwest
+     */
+    Node *node_nw(Node *n)
+    {
+        return n - _width - 1;
+    }
+
+    /**
+     * Northeast
+     */
+    Node *node_ne(Node *n)
+    {
+        return n - _width + 1;
+    }
+
+    /**
+     * Southwest
+     */
+    Node *node_sw(Node *n)
+    {
+        return n + _width - 1;
+    }
+
+    /**
+     * Southeast
+     */
+    Node *node_se(Node *n)
+    {
+        return n + _width + 1;
+    }
 
     int _width;
     int _height;
@@ -82,8 +157,11 @@ private:
 inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf) :
     _width(pixbuf->get_width()),
     _height(pixbuf->get_height()),
-    _nodes(_width * _height)
+    _nodes(size_t(_width) * _height)
 {
+    if ( !_width || !_height )
+        return;
+
     // Initialize the graph using the pixels' color data
     guint8 *pixels = pixbuf->get_pixels();
     Node *dest = &_nodes[0];
@@ -116,7 +194,7 @@ inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf) :
     }
 }
 
-inline PixelGraph::ColumnView PixelGraph::operator[](size_t column)
+inline PixelGraph::ColumnView PixelGraph::operator[](int column)
 {
     return ColumnView(_nodes, _width, column);
 }
@@ -131,7 +209,141 @@ inline int PixelGraph::height() const
     return _height;
 }
 
-inline PixelGraph::Node &PixelGraph::ColumnView::operator[](size_t line)
+inline void PixelGraph::connectAllNeighbors()
+{
+    //  ...the "center" nodes first...
+    if ( _width > 2 && _height > 2 ) {
+        Node *it = &((*this)[1][1]);
+        for ( int i = 1 ; i != _height - 1 ; ++i ) {
+            for ( int j = 1 ; j != _width - 1 ; ++j ) {
+                Node *const neighbors[8] = {
+                    node_n(it),
+                    node_s(it),
+                    node_w(it),
+                    node_e(it),
+                    node_nw(it),
+                    node_ne(it),
+                    node_sw(it),
+                    node_se(it)
+                };
+
+                for ( int k = 0 ; k != 8 ; ++k )
+                    it->adj.insert(neighbors[k]);
+
+                it = node_e(it);
+            }
+            // After the previous loop, 'it' is poiting to the last node from
+            // the row.
+            // Go south, then first node in the row (increment 'it' by 1)
+            // Go to the second node in the line (increment 'it' by 1)
+            it += 2;
+        }
+    }
+
+    //  ...then the "north" nodes...
+    if ( _width > 2 ) {
+        Node *it = &_nodes[1];
+        for ( int i = 1 ; i != _width - 1 ; ++i ) {
+            Node *const neighbors[5] = {
+                    node_s(it),
+                    node_w(it),
+                    node_e(it),
+                    node_sw(it),
+                    node_se(it)
+            };
+
+            for ( int j = 0 ; j != 5 ; ++j )
+                it->adj.insert(neighbors[j]);
+
+            ++it;
+        }
+    }
+
+    //  ...then the "south" nodes...
+    if ( _width > 2 && _height > 1 ) {
+        Node *it = &((*this)[1][_height - 1]);
+        for ( int i = 1 ; i != _width - 1 ; ++i ) {
+            Node *const neighbors[5] = {
+                    node_n(it),
+                    node_w(it),
+                    node_e(it),
+                    node_nw(it),
+                    node_ne(it)
+            };
+
+            for ( int j = 0 ; j != 5 ; ++j )
+                it->adj.insert(neighbors[j]);
+
+            ++it;
+        }
+    }
+
+    //  ...then the "west" nodes...
+    if ( _height > 2 ) {
+        Node *it = &((*this)[0][1]);
+        for ( int i = 1 ; i != _height - 1 ; ++i ) {
+            Node *const neighbors[5] = {
+                    node_n(it),
+                    node_s(it),
+                    node_e(it),
+                    node_ne(it),
+                    node_se(it)
+            };
+
+            for ( int j = 0 ; j != 5 ; ++j )
+                it->adj.insert(neighbors[j]);
+
+            it = node_s(it);
+        }
+    }
+
+    //  ...then the "east" nodes...
+    if ( _height > 2 && _width > 1 ) {
+        Node *it = &((*this)[_width - 1][1]);
+        for ( int i = 1 ; i != _height - 1 ; ++i ) {
+            Node *const neighbors[5] = {
+                    node_n(it),
+                    node_s(it),
+                    node_w(it),
+                    node_nw(it),
+                    node_sw(it)
+            };
+
+            for ( int j = 0 ; j != 5 ; ++j )
+                it->adj.insert(neighbors[j]);
+
+            it = node_s(it);
+        }
+    }
+
+    //  ...and the last 4 (nw, ne, sw, se) nodes
+    {
+        Node *const nw = &(*this)[0][0];
+        nw->adj.insert(node_e(nw));
+        nw->adj.insert(node_se(nw));
+        nw->adj.insert(node_s(nw));
+    }
+    if ( _width > 1 ) {
+        Node *const ne = &(*this)[_width - 1][0];
+        ne->adj.insert(node_w(ne));
+        ne->adj.insert(node_sw(ne));
+        ne->adj.insert(node_s(ne));
+    }
+    if ( _height > 1 ) {
+        Node *const sw = &(*this)[0][_height - 1];
+        sw->adj.insert(node_e(sw));
+        sw->adj.insert(node_ne(sw));
+        sw->adj.insert(node_n(sw));
+    }
+    if ( _width > 1 && _height > 1 ) {
+        Node *const se = &(*this)[_width - 1][_height - 1];
+        se->adj.insert(node_w(se));
+        se->adj.insert(node_nw(se));
+        se->adj.insert(node_n(se));
+    }
+}
+
+inline PixelGraph::Node &PixelGraph::ColumnView::operator[](int line)
 {
     return _nodes[line * _width + _column];
 }

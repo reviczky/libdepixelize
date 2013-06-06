@@ -43,7 +43,11 @@ Kopf2011::Kopf2011(const std::string &filename)
 {
     Glib::RefPtr<Gdk::Pixbuf> buf = Gdk::Pixbuf::create_from_file(filename);
     PixelGraph graph(buf);
-    std::cout << graph.width() << 'x' << graph.height() << std::endl;
+
+    if ( !graph.width() || !graph.height() )
+        return;
+
+    graph.connectAllNeighbors();
 }
 
 } // namespace Tracer

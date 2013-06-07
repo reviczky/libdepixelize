@@ -23,8 +23,8 @@
 */
 
 #include "kopftracer2011.h"
-#include "pixelgraph.h"
-#include "yuv.h"
+#include "priv/pixelgraph.h"
+#include "priv/yuv.h"
 
 #define TODO_REMOVEME 1
 #ifdef TODO_REMOVEME

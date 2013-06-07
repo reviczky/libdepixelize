@@ -29,6 +29,8 @@
 #define TODO_REMOVEME 1
 #ifdef TODO_REMOVEME
 #include <iostream>
+#include <fstream>
+#include "priv/utils.h"
 
 std::ostream &operator<<(std::ostream &out, const Tracer::PixelGraph::Node &v)
 {
@@ -48,9 +50,29 @@ Kopf2011::Kopf2011(const std::string &filename)
     if ( !graph.width() || !graph.height() )
         return;
 
+    {
+        std::ofstream svg("/home/vinicius/test1.svg");
+        Utils::print_svg(svg, graph);
+    }
+
     graph.connectAllNeighbors();
+
+    {
+        std::ofstream svg("/home/vinicius/test2.svg");
+        Utils::print_svg(svg, graph);
+    }
+
     disconnectNeighborsWithDissimilarColors(graph);
+
+    {
+        std::ofstream svg("/home/vinicius/test3.svg");
+        Utils::print_svg(svg, graph);
+    }
+
     removeCrossingEdgesSafe(graph);
+
+    std::ofstream svg("/home/vinicius/test4.svg");
+    Utils::print_svg(svg, graph);
 }
 
 inline bool Kopf2011::dissimilarColors(guint8 a[], guint8 b[])

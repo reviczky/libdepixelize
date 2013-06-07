@@ -22,6 +22,9 @@
     Lesser General Public License for more details.
 */
 
+#ifndef LIBDEPIXELIZE_TRACER_PIXELGRAPH_H
+#define LIBDEPIXELIZE_TRACER_PIXELGRAPH_H
+
 #include <gdkmm/pixbuf.h>
 #include <vector>
 #include <set>
@@ -394,6 +397,8 @@ inline PixelGraph::Node &PixelGraph::ColumnView::operator[](int line)
 }
 
 } // namespace Tracer
+
+#endif // LIBDEPIXELIZE_TRACER_PIXELGRAPH_H
 
 /*
   Local Variables:

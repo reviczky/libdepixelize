@@ -22,6 +22,9 @@
     Lesser General Public License for more details.
 */
 
+#ifndef LIBDEPIXELIZE_TRACER_KOPFTRACER2011_H
+#define LIBDEPIXELIZE_TRACER_KOPFTRACER2011_H
+
 #include <string>
 
 // Contains exception definitions
@@ -55,6 +58,8 @@ private:
 };
 
 } // namespace Tracer
+
+#endif // LIBDEPIXELIZE_TRACER_KOPFTRACER2011_H
 
 /*
   Local Variables:

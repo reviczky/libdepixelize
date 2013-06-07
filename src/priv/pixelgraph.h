@@ -213,7 +213,7 @@ inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf) :
     Node *dest = &_nodes[0];
     const int n_channels = pixbuf->get_n_channels();
     const int rowpadding
-        = pixbuf->get_rowstride() / pixbuf->get_n_channels() - _width;
+        = (pixbuf->get_rowstride() / n_channels - _width) * n_channels;
 
     if ( n_channels == 4 ) {
         for ( int i = 0 ; i != _height ; ++i ) {

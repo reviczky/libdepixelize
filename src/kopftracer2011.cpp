@@ -50,6 +50,7 @@ Kopf2011::Kopf2011(const std::string &filename)
 
     graph.connectAllNeighbors();
     disconnectNeighborsWithDissimilarColors(graph);
+    removeCrossingEdgesSafe(graph);
 }
 
 inline bool Kopf2011::dissimilarColors(guint8 a[], guint8 b[])
@@ -74,7 +75,8 @@ inline void Kopf2011::disconnectNeighborsWithDissimilarColors(PixelGraph &graph)
         for ( std::set<PixelGraph::Node*>::iterator adj_it = it->adj.begin(),
                  adj_end = it->adj.end() ; adj_it != adj_end ; ++adj_it ) {
             if (dissimilarColors(it->rgba, (*adj_it)->rgba)) {
-                it->adj.erase(*adj_it);
+                int count = it->adj.erase(*adj_it);
+                assert(count == (*adj_it)->adj.count(&*it));
                 // The following line could be removed and we could wait until
                 // 'adj_it' is iterated to remove 'it' from its adj's set, but
                 // this behaviour would increase the number of iterations and
@@ -83,6 +85,63 @@ inline void Kopf2011::disconnectNeighborsWithDissimilarColors(PixelGraph &graph)
             }
         }
     }
+}
+
+/**
+ * This method removes crossing edges if the 2x2 block is fully connected.
+ *
+ * In this case the two diagonal connections can be safely removed without
+ * affecting the final result.
+ */
+inline void Kopf2011::removeCrossingEdgesSafe(PixelGraph &graph)
+{
+    if ( graph.width() < 2 || graph.height() < 2 )
+        return;
+
+    PixelGraph::iterator it = graph.begin();
+    for ( int i = 0 ; i != graph.height() - 1 ; ++i, ++it ) {
+        for ( int j = 0 ; j != graph.width() - 1 ; ++j, ++it ) {
+            PixelGraph::iterator e = it + 1;
+            PixelGraph::iterator s = it + graph.width();
+
+            // this <-> e
+            if ( it->adj.count(&*e) == 0 )
+                continue;
+
+            // this <-> s
+            if ( it->adj.count(&*s) == 0 )
+                continue;
+
+            PixelGraph::iterator se = it + graph.width() + 1;
+            // se <-> e
+            if ( se->adj.count(&*e) == 0 )
+                continue;
+
+            // se <-> s
+            if ( se->adj.count(&*s) == 0 )
+                continue;
+
+            // main diagonal
+            it->adj.erase(&*se);
+            se->adj.erase(&*it);
+
+            // secondary diagonal
+            e->adj.erase(&*s);
+            s->adj.erase(&*e);
+        }
+    }
+}
+
+inline size_t Kopf2011::countEdges(PixelGraph &graph)
+{
+    size_t count = 0;
+
+    for ( PixelGraph::iterator it = graph.begin(), end = graph.end() ; it != end
+              ; ++it ) {
+        count += it->adj.size();
+    }
+
+    return count / 2;
 }
 
 } // namespace Tracer

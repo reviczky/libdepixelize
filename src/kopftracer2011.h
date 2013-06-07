@@ -46,6 +46,12 @@ public:
 private:
     static bool dissimilarColors(guint8 a[], guint8 b[]);
     static void disconnectNeighborsWithDissimilarColors(PixelGraph &graph);
+    static void removeCrossingEdgesSafe(PixelGraph &graph);
+
+#define TODO_REMOVEME 1
+#ifdef TODO_REMOVEME
+    static size_t countEdges(PixelGraph &graph);
+#endif
 };
 
 } // namespace Tracer

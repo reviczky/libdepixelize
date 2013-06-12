@@ -62,20 +62,20 @@ Kopf2011::Kopf2011(const std::string &filename)
         Utils::print_svg(svg, graph);
     }
 
-    disconnectNeighborsWithDissimilarColors(graph);
+    _disconnect_neighbors_with_dissimilar_colors(graph);
 
     {
         std::ofstream svg("/home/vinicius/test3.svg");
         Utils::print_svg(svg, graph);
     }
 
-    removeCrossingEdgesSafe(graph);
+    _remove_crossing_edges_safe(graph);
 
     std::ofstream svg("/home/vinicius/test4.svg");
     Utils::print_svg(svg, graph);
 }
 
-inline bool Kopf2011::dissimilarColors(guint8 a[], guint8 b[])
+inline bool Kopf2011::_dissimilar_colors(guint8 a[], guint8 b[])
 {
     // C uses row-major order, so 
     // A[2][3] = { {1, 2, 3}, {4, 5, 6} } = {1, 2, 3, 4, 5, 6}
@@ -90,13 +90,14 @@ inline bool Kopf2011::dissimilarColors(guint8 a[], guint8 b[])
         || abs(yuv[0][2] - yuv[1][2]) > 6;
 }
 
-inline void Kopf2011::disconnectNeighborsWithDissimilarColors(PixelGraph &graph)
+inline void
+Kopf2011::_disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph)
 {
     for ( PixelGraph::iterator it = graph.begin(), end = graph.end() ; it != end
               ; ++it ) {
         for ( std::set<PixelGraph::Node*>::iterator adj_it = it->adj.begin(),
                  adj_end = it->adj.end() ; adj_it != adj_end ; ++adj_it ) {
-            if (dissimilarColors(it->rgba, (*adj_it)->rgba)) {
+            if (_dissimilar_colors(it->rgba, (*adj_it)->rgba)) {
                 int count = it->adj.erase(*adj_it);
                 assert(count == (*adj_it)->adj.count(&*it));
                 // The following line could be removed and we could wait until
@@ -115,7 +116,7 @@ inline void Kopf2011::disconnectNeighborsWithDissimilarColors(PixelGraph &graph)
  * In this case the two diagonal connections can be safely removed without
  * affecting the final result.
  */
-inline void Kopf2011::removeCrossingEdgesSafe(PixelGraph &graph)
+inline void Kopf2011::_remove_crossing_edges_safe(PixelGraph &graph)
 {
     if ( graph.width() < 2 || graph.height() < 2 )
         return;
@@ -123,38 +124,40 @@ inline void Kopf2011::removeCrossingEdgesSafe(PixelGraph &graph)
     PixelGraph::iterator it = graph.begin();
     for ( int i = 0 ; i != graph.height() - 1 ; ++i, ++it ) {
         for ( int j = 0 ; j != graph.width() - 1 ; ++j, ++it ) {
-            PixelGraph::iterator e = it + 1;
-            PixelGraph::iterator s = it + graph.width();
+            PixelGraph::iterator right = it + 1;
+            PixelGraph::iterator down = it + graph.width();
 
-            // this <-> e
-            if ( it->adj.count(&*e) == 0 )
+            // this <-> right
+            if ( it->adj.count(&*right) == 0 )
                 continue;
 
-            // this <-> s
-            if ( it->adj.count(&*s) == 0 )
+            // this <-> down
+            if ( it->adj.count(&*down) == 0 )
                 continue;
 
-            PixelGraph::iterator se = it + graph.width() + 1;
-            // se <-> e
-            if ( se->adj.count(&*e) == 0 )
+            PixelGraph::iterator down_right = it + graph.width() + 1;
+            // down_right <-> right
+            if ( down_right->adj.count(&*right) == 0 )
                 continue;
 
-            // se <-> s
-            if ( se->adj.count(&*s) == 0 )
+            // down_right <-> down
+            if ( down_right->adj.count(&*down) == 0 )
                 continue;
 
             // main diagonal
-            it->adj.erase(&*se);
-            se->adj.erase(&*it);
+            // this <-> down_right
+            it->adj.erase(&*down_right);
+            down_right->adj.erase(&*it);
 
             // secondary diagonal
-            e->adj.erase(&*s);
-            s->adj.erase(&*e);
+            // right <-> down
+            right->adj.erase(&*down);
+            down->adj.erase(&*right);
         }
     }
 }
 
-inline size_t Kopf2011::countEdges(PixelGraph &graph)
+inline size_t Kopf2011::_count_edges(PixelGraph &graph)
 {
     size_t count = 0;
 

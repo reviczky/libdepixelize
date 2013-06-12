@@ -47,13 +47,13 @@ public:
     Kopf2011(const std::string &filename);
 
 private:
-    static bool dissimilarColors(guint8 a[], guint8 b[]);
-    static void disconnectNeighborsWithDissimilarColors(PixelGraph &graph);
-    static void removeCrossingEdgesSafe(PixelGraph &graph);
+    static bool _dissimilar_colors(guint8 a[], guint8 b[]);
+    static void _disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph);
+    static void _remove_crossing_edges_safe(PixelGraph &graph);
 
 #define TODO_REMOVEME 1
 #ifdef TODO_REMOVEME
-    static size_t countEdges(PixelGraph &graph);
+    static size_t _count_edges(PixelGraph &graph);
 #endif
 };
 

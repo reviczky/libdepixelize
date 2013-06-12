@@ -124,66 +124,42 @@ public:
 private:
     PixelGraph(const PixelGraph&);
 
-    /**
-     * North node
-     */
-    Node *node_n(Node *n)
+    Node *_nodeTop(Node *n)
     {
         return n - _width;
     }
 
-    /**
-     * South node
-     */
-    Node *node_s(Node *n)
+    Node *_nodeDown(Node *n)
     {
         return n + _width;
     }
 
-    /**
-     * West node
-     */
-    Node *node_w(Node *n)
+    Node *_nodeLeft(Node *n)
     {
         return n - 1;
     }
 
-    /**
-     * East node
-     */
-    Node *node_e(Node *n)
+    Node *_nodeRight(Node *n)
     {
         return n + 1;
     }
 
-    /**
-     * Northwest
-     */
-    Node *node_nw(Node *n)
+    Node *_nodeTopLeft(Node *n)
     {
         return n - _width - 1;
     }
 
-    /**
-     * Northeast
-     */
-    Node *node_ne(Node *n)
+    Node *_nodeTopRight(Node *n)
     {
         return n - _width + 1;
     }
 
-    /**
-     * Southwest
-     */
-    Node *node_sw(Node *n)
+    Node *_nodeDownLeft(Node *n)
     {
         return n + _width - 1;
     }
 
-    /**
-     * Southeast
-     */
-    Node *node_se(Node *n)
+    Node *_nodeDownRight(Node *n)
     {
         return n + _width + 1;
     }
@@ -265,20 +241,20 @@ inline void PixelGraph::connectAllNeighbors()
         for ( int i = 1 ; i != _height - 1 ; ++i ) {
             for ( int j = 1 ; j != _width - 1 ; ++j ) {
                 Node *const neighbors[8] = {
-                    node_n(it),
-                    node_s(it),
-                    node_w(it),
-                    node_e(it),
-                    node_nw(it),
-                    node_ne(it),
-                    node_sw(it),
-                    node_se(it)
+                    _nodeTop(it),
+                    _nodeDown(it),
+                    _nodeLeft(it),
+                    _nodeRight(it),
+                    _nodeTopLeft(it),
+                    _nodeTopRight(it),
+                    _nodeDownLeft(it),
+                    _nodeDownRight(it)
                 };
 
                 for ( int k = 0 ; k != 8 ; ++k )
                     it->adj.insert(neighbors[k]);
 
-                it = node_e(it);
+                it = _nodeRight(it);
             }
             // After the previous loop, 'it' is poiting to the last node from
             // the row.
@@ -288,16 +264,16 @@ inline void PixelGraph::connectAllNeighbors()
         }
     }
 
-    //  ...then the "north" nodes...
+    //  ...then the "top" nodes...
     if ( _width > 2 ) {
         Node *it = &_nodes[1];
         for ( int i = 1 ; i != _width - 1 ; ++i ) {
             Node *const neighbors[5] = {
-                    node_s(it),
-                    node_w(it),
-                    node_e(it),
-                    node_sw(it),
-                    node_se(it)
+                    _nodeDown(it),
+                    _nodeLeft(it),
+                    _nodeRight(it),
+                    _nodeDownLeft(it),
+                    _nodeDownRight(it)
             };
 
             for ( int j = 0 ; j != 5 ; ++j )
@@ -307,16 +283,16 @@ inline void PixelGraph::connectAllNeighbors()
         }
     }
 
-    //  ...then the "south" nodes...
+    //  ...then the "down" nodes...
     if ( _width > 2 && _height > 1 ) {
         Node *it = &((*this)[1][_height - 1]);
         for ( int i = 1 ; i != _width - 1 ; ++i ) {
             Node *const neighbors[5] = {
-                    node_n(it),
-                    node_w(it),
-                    node_e(it),
-                    node_nw(it),
-                    node_ne(it)
+                    _nodeTop(it),
+                    _nodeLeft(it),
+                    _nodeRight(it),
+                    _nodeTopLeft(it),
+                    _nodeTopRight(it)
             };
 
             for ( int j = 0 ; j != 5 ; ++j )
@@ -326,68 +302,68 @@ inline void PixelGraph::connectAllNeighbors()
         }
     }
 
-    //  ...then the "west" nodes...
+    //  ...then the "left" nodes...
     if ( _height > 2 ) {
         Node *it = &((*this)[0][1]);
         for ( int i = 1 ; i != _height - 1 ; ++i ) {
             Node *const neighbors[5] = {
-                    node_n(it),
-                    node_s(it),
-                    node_e(it),
-                    node_ne(it),
-                    node_se(it)
+                    _nodeTop(it),
+                    _nodeDown(it),
+                    _nodeRight(it),
+                    _nodeTopRight(it),
+                    _nodeDownRight(it)
             };
 
             for ( int j = 0 ; j != 5 ; ++j )
                 it->adj.insert(neighbors[j]);
 
-            it = node_s(it);
+            it = _nodeDown(it);
         }
     }
 
-    //  ...then the "east" nodes...
+    //  ...then the "right" nodes...
     if ( _height > 2 && _width > 1 ) {
         Node *it = &((*this)[_width - 1][1]);
         for ( int i = 1 ; i != _height - 1 ; ++i ) {
             Node *const neighbors[5] = {
-                    node_n(it),
-                    node_s(it),
-                    node_w(it),
-                    node_nw(it),
-                    node_sw(it)
+                    _nodeTop(it),
+                    _nodeDown(it),
+                    _nodeLeft(it),
+                    _nodeTopLeft(it),
+                    _nodeDownLeft(it)
             };
 
             for ( int j = 0 ; j != 5 ; ++j )
                 it->adj.insert(neighbors[j]);
 
-            it = node_s(it);
+            it = _nodeDown(it);
         }
     }
 
-    //  ...and the last 4 (nw, ne, sw, se) nodes
+    //  ...and the 4 corner nodes
     {
-        Node *const nw = &(*this)[0][0];
-        nw->adj.insert(node_e(nw));
-        nw->adj.insert(node_se(nw));
-        nw->adj.insert(node_s(nw));
+        Node *const top_left = &(*this)[0][0];
+        top_left->adj.insert(_nodeRight(top_left));
+        top_left->adj.insert(_nodeDownRight(top_left));
+        top_left->adj.insert(_nodeDown(top_left));
     }
     if ( _width > 1 ) {
-        Node *const ne = &(*this)[_width - 1][0];
-        ne->adj.insert(node_w(ne));
-        ne->adj.insert(node_sw(ne));
-        ne->adj.insert(node_s(ne));
+        Node *const top_right = &(*this)[_width - 1][0];
+        top_right->adj.insert(_nodeLeft(top_right));
+        top_right->adj.insert(_nodeDownLeft(top_right));
+        top_right->adj.insert(_nodeDown(top_right));
     }
     if ( _height > 1 ) {
-        Node *const sw = &(*this)[0][_height - 1];
-        sw->adj.insert(node_e(sw));
-        sw->adj.insert(node_ne(sw));
-        sw->adj.insert(node_n(sw));
+        Node *const down_left = &(*this)[0][_height - 1];
+        down_left->adj.insert(_nodeRight(down_left));
+        down_left->adj.insert(_nodeTopRight(down_left));
+        down_left->adj.insert(_nodeTop(down_left));
     }
     if ( _width > 1 && _height > 1 ) {
-        Node *const se = &(*this)[_width - 1][_height - 1];
-        se->adj.insert(node_w(se));
-        se->adj.insert(node_nw(se));
-        se->adj.insert(node_n(se));
+        Node *const down_right = &(*this)[_width - 1][_height - 1];
+        down_right->adj.insert(_nodeLeft(down_right));
+        down_right->adj.insert(_nodeTopLeft(down_right));
+        down_right->adj.insert(_nodeTop(down_right));
     }
 }
 

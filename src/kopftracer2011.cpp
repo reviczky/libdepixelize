@@ -45,6 +45,7 @@ namespace Tracer {
 namespace Heuristics {
 
 int curves(PixelGraph &graph, PixelGraph::Node *a, PixelGraph::Node *b);
+int islands(PixelGraph &graph, PixelGraph::Node *a, PixelGraph::Node *b);
 
 } // namespace Heuristics
 
@@ -183,9 +184,11 @@ inline void Kopf2011::_remove_crossing_edges_unsafe(PixelGraph &graph)
 
             // Compute weights
             for ( int i = 0 ; i != 2 ; ++i ) {
-                diagonals[i].second
-                    += Heuristics::curves(graph, diagonals[i].first.first,
-                                          diagonals[i].first.second);
+                PixelGraph::Node *a = diagonals[i].first.first;
+                PixelGraph::Node *b = diagonals[i].first.second;
+
+                diagonals[i].second += Heuristics::curves(graph, a, b);
+                diagonals[i].second += Heuristics::islands(graph, a, b);
             }
 
             // Remove edges with lower weight
@@ -243,6 +246,16 @@ inline int Heuristics::curves(PixelGraph &graph, PixelGraph::Node *a,
     }
 
     return count;
+}
+
+inline int Heuristics::islands(PixelGraph &graph, PixelGraph::Node *a,
+                               PixelGraph::Node *b)
+{
+    if ( a->adj.size() == 1 || b->adj.size() == 1 )
+        // Magic number is an empirically determined value
+        return 5;
+
+    return 0;
 }
 
 inline size_t Kopf2011::_count_edges(PixelGraph &graph)

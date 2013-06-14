@@ -43,6 +43,26 @@ inline void rgb2yuv(const guint8 rgb[], guint8 yuv[])
     rgb2yuv(rgb[0], rgb[1], rgb[2], yuv[0], yuv[1], yuv[2]);
 }
 
+inline bool dissimilar_colors(guint8 a[], guint8 b[])
+{
+    // C uses row-major order, so 
+    // A[2][3] = { {1, 2, 3}, {4, 5, 6} } = {1, 2, 3, 4, 5, 6}
+    guint8 yuv[2][3];
+    rgb2yuv(a, yuv[0]);
+    rgb2yuv(b, yuv[1]);
+
+    // Magic numbers taken from hqx algorithm
+    // Only used to describe the level of tolerance
+    return abs(yuv[0][0] - yuv[1][0]) > 0x30
+        || abs(yuv[0][1] - yuv[1][1]) > 7
+        || abs(yuv[0][2] - yuv[1][2]) > 6;
+}
+
+inline bool similar_colors(guint8 a[], guint8 b[])
+{
+    return !dissimilar_colors(a, b);
+}
+
 } // namespace colorspace
 } // namespace Tracer
 

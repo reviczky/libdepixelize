@@ -121,6 +121,16 @@ public:
     // Algorithms
     void connectAllNeighbors();
 
+    int toX(Node *n)
+    {
+        return (n - &_nodes[0]) % _width;
+    }
+
+    int toY(Node *n)
+    {
+        return (n - &_nodes[0]) / _width;
+    }
+
 private:
     PixelGraph(const PixelGraph&);
 

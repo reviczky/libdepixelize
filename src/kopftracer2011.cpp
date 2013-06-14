@@ -22,6 +22,8 @@
     Lesser General Public License for more details.
 */
 
+#include <utility>
+#include <algorithm>
 #include "kopftracer2011.h"
 #include "priv/pixelgraph.h"
 #include "priv/yuv.h"
@@ -30,7 +32,6 @@
 #ifdef TODO_REMOVEME
 #include <iostream>
 #include <fstream>
-#include <utility>
 #include "priv/utils.h"
 
 std::ostream &operator<<(std::ostream &out, const Tracer::PixelGraph::Node &v)
@@ -46,6 +47,18 @@ namespace Heuristics {
 
 int curves(PixelGraph &graph, PixelGraph::Node *a, PixelGraph::Node *b);
 int islands(PixelGraph &graph, PixelGraph::Node *a, PixelGraph::Node *b);
+
+struct SparsePixels
+{
+    typedef std::pair<PixelGraph::Node*, PixelGraph::Node*> Edge;
+    typedef std::pair<Edge, int> EdgeWeight;
+
+    void operator()(PixelGraph &graph);
+
+    static bool similar_colors(PixelGraph::Node *n, Edge edge);
+
+    EdgeWeight diagonals[2];
+};
 
 } // namespace Heuristics
 
@@ -72,21 +85,6 @@ Kopf2011::Kopf2011(const std::string &filename)
     Utils::print_svg(svg, graph);
 }
 
-inline bool Kopf2011::_dissimilar_colors(guint8 a[], guint8 b[])
-{
-    // C uses row-major order, so 
-    // A[2][3] = { {1, 2, 3}, {4, 5, 6} } = {1, 2, 3, 4, 5, 6}
-    guint8 yuv[2][3];
-    colorspace::rgb2yuv(a, yuv[0]);
-    colorspace::rgb2yuv(b, yuv[1]);
-
-    // Magic numbers taken from hqx algorithm
-    // Only used to describe the level of tolerance
-    return abs(yuv[0][0] - yuv[1][0]) > 0x30
-        || abs(yuv[0][1] - yuv[1][1]) > 7
-        || abs(yuv[0][2] - yuv[1][2]) > 6;
-}
-
 inline void
 Kopf2011::_disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph)
 {
@@ -94,7 +92,7 @@ Kopf2011::_disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph)
               ; ++it ) {
         for ( std::set<PixelGraph::Node*>::iterator adj_it = it->adj.begin(),
                  adj_end = it->adj.end() ; adj_it != adj_end ; ++adj_it ) {
-            if (_dissimilar_colors(it->rgba, (*adj_it)->rgba)) {
+            if (colorspace::dissimilar_colors(it->rgba, (*adj_it)->rgba)) {
                 int count = it->adj.erase(*adj_it);
                 assert(count == (*adj_it)->adj.count(&*it));
                 // The following line could be removed and we could wait until
@@ -178,17 +176,29 @@ inline void Kopf2011::_remove_crossing_edges_unsafe(PixelGraph &graph)
             };
 
             // Check if there are crossing edges
-            if ( !diagonals[0].first.first->adj.count(diagonals[0].first.second)
-                 || !diagonals[1].first.first->adj.count(diagonals[1].first.second) )
+            if ( (!diagonals[0].first.first->adj
+                  .count(diagonals[0].first.second))
+                 || (!diagonals[1].first.first->adj
+                     .count(diagonals[1].first.second)) ) {
                 continue;
+            }
 
             // Compute weights
             for ( int i = 0 ; i != 2 ; ++i ) {
+                // Curves and islands heuristics
                 PixelGraph::Node *a = diagonals[i].first.first;
                 PixelGraph::Node *b = diagonals[i].first.second;
 
                 diagonals[i].second += Heuristics::curves(graph, a, b);
                 diagonals[i].second += Heuristics::islands(graph, a, b);
+
+                // Sparse pixels heuristic
+                Heuristics::SparsePixels sparse_pixels;
+                for ( int i = 0 ; i != 2 ; ++i )
+                    sparse_pixels.diagonals[i] = diagonals[i];
+                sparse_pixels(graph);
+                for ( int i = 0 ; i != 2 ; ++i )
+                    diagonals[i].second += sparse_pixels.diagonals[i].second;
             }
 
             // Remove edges with lower weight
@@ -246,6 +256,75 @@ inline int Heuristics::curves(PixelGraph &graph, PixelGraph::Node *a,
     }
 
     return count;
+}
+
+inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
+{
+    if ( !graph.width() || !graph.height() )
+        return;
+
+    // Clear weights
+    for ( int i = 0 ; i != 2 ; ++i )
+        diagonals[i].second = 0;
+
+    // Compute begin and end nodes under a 8x8 window
+    std::pair<int, int> begin(0, 0);
+
+    {
+        // Branch misprediction proof operations
+        // Both are diagonal nodes, then abs(x1 - x2) == 1
+        int x1 = graph.toX(diagonals[0].first.first);
+        int x2 = graph.toX(diagonals[0].first.second);
+        begin.first = x1 - (x1 > x2);
+
+        int y1 = graph.toY(diagonals[0].first.first);
+        int y2 = graph.toY(diagonals[0].first.second);
+        begin.second = y1 - (y1 > y2);
+    }
+    {
+        // Branch misprediction proof operations
+        int aux = begin.first >= 3;
+        begin.first -= 3;
+        begin.first *= aux;
+
+        aux = begin.second >= 3;
+        begin.second -= 3;
+        begin.second *= aux;
+    }
+
+    std::pair<int, int> end(begin.first + 4, begin.second + 4);
+
+    {
+        // Branch misprediction proof operations
+        int aux = end.first >= graph.width();
+        end.first = (graph.width() - 1) * aux + end.first * (1 - aux);
+
+        aux = end.second >= graph.height();
+        end.second = (graph.height() - 1) * aux + end.second * (1 - aux);
+    }
+
+    // Iterate over nodes and count them
+    for ( int i = begin.second ; i != end.second ; ++i ) {
+        PixelGraph::Node *it = &graph[begin.first][i];
+        for ( int j = begin.first ; j != end.first ; ++j, ++it ) {
+            for ( int k = 0 ; k != 2 ; ++k )
+                diagonals[k].second += similar_colors(it, diagonals[k].first);
+        }
+    }
+
+    int minor = std::min(diagonals[0].second, diagonals[1].second);
+    for ( int i = 0 ; i != 2 ; ++i )
+        diagonals[i].second -= minor;
+    std::swap(diagonals[0].second, diagonals[1].second);
+}
+
+inline bool
+Heuristics::SparsePixels::similar_colors(PixelGraph::Node *n,
+                                         Heuristics::SparsePixels::Edge edge)
+{
+    using colorspace::similar_colors;
+    return (similar_colors(n->rgba, edge.first->rgba)
+            || similar_colors(n->rgba, edge.second->rgba));
 }
 
 inline int Heuristics::islands(PixelGraph &graph, PixelGraph::Node *a,

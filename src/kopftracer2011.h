@@ -50,6 +50,7 @@ private:
     static bool _dissimilar_colors(guint8 a[], guint8 b[]);
     static void _disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph);
     static void _remove_crossing_edges_safe(PixelGraph &graph);
+    static void _remove_crossing_edges_unsafe(PixelGraph &graph);
 
 #define TODO_REMOVEME 1
 #ifdef TODO_REMOVEME

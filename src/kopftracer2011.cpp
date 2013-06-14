@@ -30,6 +30,7 @@
 #ifdef TODO_REMOVEME
 #include <iostream>
 #include <fstream>
+#include <utility>
 #include "priv/utils.h"
 
 std::ostream &operator<<(std::ostream &out, const Tracer::PixelGraph::Node &v)
@@ -41,6 +42,11 @@ std::ostream &operator<<(std::ostream &out, const Tracer::PixelGraph::Node &v)
 #endif
 
 namespace Tracer {
+namespace Heuristics {
+
+int curves(PixelGraph &graph, PixelGraph::Node *a, PixelGraph::Node *b);
+
+} // namespace Heuristics
 
 Kopf2011::Kopf2011(const std::string &filename)
 {
@@ -50,28 +56,18 @@ Kopf2011::Kopf2011(const std::string &filename)
     if ( !graph.width() || !graph.height() )
         return;
 
-    {
-        std::ofstream svg("/home/vinicius/test1.svg");
-        Utils::print_svg(svg, graph);
-    }
-
     graph.connectAllNeighbors();
-
-    {
-        std::ofstream svg("/home/vinicius/test2.svg");
-        Utils::print_svg(svg, graph);
-    }
-
     _disconnect_neighbors_with_dissimilar_colors(graph);
-
-    {
-        std::ofstream svg("/home/vinicius/test3.svg");
-        Utils::print_svg(svg, graph);
-    }
-
     _remove_crossing_edges_safe(graph);
 
-    std::ofstream svg("/home/vinicius/test4.svg");
+    {
+        std::ofstream svg("test1.svg");
+        Utils::print_svg(svg, graph);
+    }
+
+    _remove_crossing_edges_unsafe(graph);
+
+    std::ofstream svg("test2.svg");
     Utils::print_svg(svg, graph);
 }
 
@@ -155,6 +151,98 @@ inline void Kopf2011::_remove_crossing_edges_safe(PixelGraph &graph)
             down->adj.erase(&*right);
         }
     }
+}
+
+/**
+ * This method removes crossing edges using the heuristics.
+ */
+inline void Kopf2011::_remove_crossing_edges_unsafe(PixelGraph &graph)
+{
+    if ( graph.width() < 2 || graph.height() < 2 )
+        return;
+
+    // Iterate over the graph, 2x2 blocks at time
+    PixelGraph::iterator it = graph.begin();
+    for (int i = 0 ; i != graph.height() - 1 ; ++i, ++it ) {
+        for ( int j = 0 ; j != graph.width() - 1 ; ++j, ++it ) {
+            using std::pair;
+            using std::make_pair;
+
+            typedef pair<PixelGraph::Node*, PixelGraph::Node*> Edge;
+            typedef pair<Edge, int> EdgeWeight;
+
+            EdgeWeight diagonals[2] = {
+                make_pair(make_pair(&*it, &*(it + graph.width() + 1)), 0),
+                make_pair(make_pair(&*(it + 1), &*(it + graph.width())), 0)
+            };
+
+            // Check if there are crossing edges
+            if ( !diagonals[0].first.first->adj.count(diagonals[0].first.second)
+                 || !diagonals[1].first.first->adj.count(diagonals[1].first.second) )
+                continue;
+
+            // Compute weights
+            for ( int i = 0 ; i != 2 ; ++i ) {
+                diagonals[i].second
+                    += Heuristics::curves(graph, diagonals[i].first.first,
+                                          diagonals[i].first.second);
+            }
+
+            // Remove edges with lower weight
+            if ( diagonals[0].second > diagonals[1].second ) {
+                diagonals[1].first.first->adj.erase(diagonals[1].first.second);
+                diagonals[1].first.second->adj.erase(diagonals[1].first.first);
+            } else if ( diagonals[0].second < diagonals[1].second ) {
+                diagonals[0].first.first->adj.erase(diagonals[0].first.second);
+                diagonals[0].first.second->adj.erase(diagonals[0].first.first);
+            } else {
+                diagonals[0].first.first->adj.erase(diagonals[0].first.second);
+                diagonals[0].first.second->adj.erase(diagonals[0].first.first);
+                diagonals[1].first.first->adj.erase(diagonals[1].first.second);
+                diagonals[1].first.second->adj.erase(diagonals[1].first.first);
+            }
+        }
+    }
+}
+
+inline int Heuristics::curves(PixelGraph &graph, PixelGraph::Node *a,
+                              PixelGraph::Node *b)
+{
+    int count = 1;
+
+    // b -> a
+    // and then a -> b
+    for ( int i = 0 ; i != 2 ; ++i ) {
+        PixelGraph::Node *it = i ? a : b;
+        PixelGraph::Node *prev = i ? b : a;
+        int local_count = 0;
+
+        // Used to avoid inifinite loops in circular-like edges
+        PixelGraph::Node *const initial = it;
+
+        while ( it->adj.size() == 2 ) {
+            ++local_count;
+
+            // for ( PixelGraph::Node &adj: it->adj ) {
+            for ( std::set<PixelGraph::Node*>::iterator end = it->adj.end(),
+                      adj_it = it->adj.begin() ; adj_it != end ; ++adj_it ) {
+                // Don't walk to previous node
+                if ( *adj_it == prev )
+                    continue;
+
+                prev = it;
+                it = *adj_it;
+                break;
+            }
+
+            // Break infinite loops
+            if ( it == initial )
+                return local_count;
+        }
+        count += local_count;
+    }
+
+    return count;
 }
 
 inline size_t Kopf2011::_count_edges(PixelGraph &graph)

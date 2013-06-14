@@ -36,16 +36,16 @@ namespace Utils {
 inline void print_svg(std::ostream &svg, PixelGraph &graph)
 {
     svg << "<svg xmlns=\"http://www.w3.org/2000/svg\""
-        " width=\"" << graph.width() * 8 + 2
-        << "px\" height=\"" << graph.height() * 8 + 2
+        " width=\"" << graph.width() * 9 + 1
+        << "px\" height=\"" << graph.height() * 9 + 1
         << "px\">";
 
     // Background: The pixels
     for ( int i = 0 ; i != graph.width() ; ++i ) {
         for ( int j = 0 ; j != graph.height() ; ++j ) {
             PixelGraph::Node *it = &graph[i][j];
-            svg << "<circle cx=\"" << i * 8 + 5
-                << "\" cy=\"" << j * 8 + 5;
+            svg << "<circle cx=\"" << i * 9 + 5
+                << "\" cy=\"" << j * 9 + 5;
             std::hex(svg);
             svg << "\" r=\"4\" fill=\"#"
                 << std::setfill('0')
@@ -72,31 +72,31 @@ inline void print_svg(std::ostream &svg, PixelGraph &graph)
 
             // s
             if (it->adj.count(it + graph.width())) {
-                svg << "<line x1=\"" << i * 8 + 5 << "\" y1=\"" << j * 8 + 5
-                    << "\" x2=\"" << i * 8 + 5 << "\" y2=\"" << (j + 1) * 8 + 5
+                svg << "<line x1=\"" << i * 9 + 5 << "\" y1=\"" << j * 9 + 5
+                    << "\" x2=\"" << i * 9 + 5 << "\" y2=\"" << (j + 1) * 9 + 5
                     << "\" stroke=\"black\"/>";
             }
 
             // e
             if (it->adj.count(it + 1)) {
-                svg << "<line x1=\"" << i * 8 + 5 << "\" y1=\"" << j * 8 + 5
-                    << "\" x2=\"" << (i + 1) * 8 + 5 << "\" y2=\"" << j * 8 + 5
+                svg << "<line x1=\"" << i * 9 + 5 << "\" y1=\"" << j * 9 + 5
+                    << "\" x2=\"" << (i + 1) * 9 + 5 << "\" y2=\"" << j * 9 + 5
                     << "\" stroke=\"black\"/>";
             }
 
             // se
             if (it->adj.count(it + graph.width() + 1)) {
-                svg << "<line x1=\"" << i * 8 + 5 << "\" y1=\"" << j * 8 + 5
-                    << "\" x2=\"" << (i + 1) * 8 + 5
-                    << "\" y2=\"" << (j + 1) * 8 + 5
+                svg << "<line x1=\"" << i * 9 + 5 << "\" y1=\"" << j * 9 + 5
+                    << "\" x2=\"" << (i + 1) * 9 + 5
+                    << "\" y2=\"" << (j + 1) * 9 + 5
                     << "\" stroke=\"black\"/>";
             }
 
             // sw
             if (it->adj.count(it + graph.width() - 1)) {
-                svg << "<line x1=\"" << i * 8 + 5 << "\" y1=\"" << j * 8 + 5
-                    << "\" x2=\"" << (i - 1) * 8 + 5
-                    << "\" y2=\"" << (j + 1) * 8 + 5
+                svg << "<line x1=\"" << i * 9 + 5 << "\" y1=\"" << j * 9 + 5
+                    << "\" x2=\"" << (i - 1) * 9 + 5
+                    << "\" y2=\"" << (j + 1) * 9 + 5
                     << "\" stroke=\"black\"/>";
             }
         }

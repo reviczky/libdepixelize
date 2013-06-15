@@ -191,7 +191,9 @@ inline void Kopf2011::_remove_crossing_edges_unsafe(PixelGraph &graph)
 
                 diagonals[i].second += Heuristics::curves(graph, a, b);
                 diagonals[i].second += Heuristics::islands(graph, a, b);
+            }
 
+            {
                 // Sparse pixels heuristic
                 Heuristics::SparsePixels sparse_pixels;
                 for ( int i = 0 ; i != 2 ; ++i )
@@ -292,7 +294,7 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
         begin.second *= aux;
     }
 
-    std::pair<int, int> end(begin.first + 4, begin.second + 4);
+    std::pair<int, int> end(begin.first + 7, begin.second + 7);
 
     {
         // Branch misprediction proof operations

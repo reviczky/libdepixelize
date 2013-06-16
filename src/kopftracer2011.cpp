@@ -272,25 +272,30 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
     // Compute begin and end nodes under a 8x8 window
     std::pair<int, int> begin(0, 0);
 
+    // TODO: change API to allow custom window_size values
+    const int window_size = 8;
+
+    const int half_window_size = window_size / 2;
+
     {
         // Branch misprediction proof operations
         // Both are diagonal nodes, then abs(x1 - x2) == 1
         int x1 = graph.toX(diagonals[0].first.first);
         int x2 = graph.toX(diagonals[0].first.second);
-        begin.first = x1 - (x1 > x2);
+        begin.first = x1 + (x1 < x2);
 
         int y1 = graph.toY(diagonals[0].first.first);
         int y2 = graph.toY(diagonals[0].first.second);
-        begin.second = y1 - (y1 > y2);
+        begin.second = y1 + (y1 < y2);
     }
     {
         // Branch misprediction proof operations
-        int aux = begin.first >= 3;
-        begin.first -= 3;
+        int aux = begin.first >= half_window_size;
+        begin.first -= half_window_size;
         begin.first *= aux;
 
-        aux = begin.second >= 3;
-        begin.second -= 3;
+        aux = begin.second >= half_window_size;
+        begin.second -= half_window_size;
         begin.second *= aux;
     }
 
@@ -301,11 +306,11 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
         // Both are diagonal nodes, then abs(x1 - x2) == 1
         int x1 = graph.toX(diagonals[0].first.first);
         int x2 = graph.toX(diagonals[0].first.second);
-        end.first = x1 + (x1 < x2) + 4;
+        end.first = x1 + (x1 < x2) + half_window_size;
 
         int y1 = graph.toY(diagonals[0].first.first);
         int y2 = graph.toY(diagonals[0].first.second);
-        end.second = y1 + (y1 < y2) + 4;
+        end.second = y1 + (y1 < y2) + half_window_size;
     }
     {
         // Branch misprediction proof operations

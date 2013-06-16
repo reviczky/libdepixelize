@@ -274,9 +274,9 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
 
     // TODO: change API to allow custom window_size values
     const int window_size = 8;
-
     const int half_window_size = window_size / 2;
 
+    // Get midpoint
     {
         // Branch misprediction proof operations
         // Both are diagonal nodes, then abs(x1 - x2) == 1
@@ -288,6 +288,11 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
         int y2 = graph.toY(diagonals[0].first.second);
         begin.second = y1 + (y1 < y2);
     }
+
+    std::pair<int, int> end(begin.first + half_window_size,
+                            begin.second + half_window_size);
+
+    // Get beginning point
     {
         // Branch misprediction proof operations
         int aux = begin.first >= half_window_size;
@@ -299,19 +304,7 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
         begin.second *= aux;
     }
 
-    std::pair<int, int> end(0, 0);
-
-    {
-        // Branch misprediction proof operations
-        // Both are diagonal nodes, then abs(x1 - x2) == 1
-        int x1 = graph.toX(diagonals[0].first.first);
-        int x2 = graph.toX(diagonals[0].first.second);
-        end.first = x1 + (x1 < x2) + half_window_size;
-
-        int y1 = graph.toY(diagonals[0].first.first);
-        int y2 = graph.toY(diagonals[0].first.second);
-        end.second = y1 + (y1 < y2) + half_window_size;
-    }
+    // Fix ending point if misplaced
     {
         // Branch misprediction proof operations
         int aux = end.first > graph.width();

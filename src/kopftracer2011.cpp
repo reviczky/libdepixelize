@@ -294,15 +294,15 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
         begin.second *= aux;
     }
 
-    std::pair<int, int> end(begin.first + 7, begin.second + 7);
+    std::pair<int, int> end(begin.first + 8, begin.second + 8);
 
     {
         // Branch misprediction proof operations
-        int aux = end.first >= graph.width();
-        end.first = (graph.width() - 1) * aux + end.first * (1 - aux);
+        int aux = end.first > graph.width();
+        end.first = graph.width() * aux + end.first * (1 - aux);
 
-        aux = end.second >= graph.height();
-        end.second = (graph.height() - 1) * aux + end.second * (1 - aux);
+        aux = end.second > graph.height();
+        end.second = graph.height() * aux + end.second * (1 - aux);
     }
 
     // Iterate over nodes and count them

@@ -294,8 +294,19 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
         begin.second *= aux;
     }
 
-    std::pair<int, int> end(begin.first + 8, begin.second + 8);
+    std::pair<int, int> end(0, 0);
 
+    {
+        // Branch misprediction proof operations
+        // Both are diagonal nodes, then abs(x1 - x2) == 1
+        int x1 = graph.toX(diagonals[0].first.first);
+        int x2 = graph.toX(diagonals[0].first.second);
+        end.first = x1 + (x1 < x2) + 4;
+
+        int y1 = graph.toY(diagonals[0].first.first);
+        int y2 = graph.toY(diagonals[0].first.second);
+        end.second = y1 + (y1 < y2) + 4;
+    }
     {
         // Branch misprediction proof operations
         int aux = end.first > graph.width();

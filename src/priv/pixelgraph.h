@@ -65,6 +65,8 @@ public:
 
     PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf);
 
+    void checkConsistency();
+
     /**
      * It'll let you access the nodes using the syntax:
      *
@@ -73,9 +75,6 @@ public:
      * Where x is the column and y is the line.
      */
     ColumnView operator[](int column);
-
-    int width() const;
-    int height() const;
 
     // Iterators
     iterator begin()
@@ -118,15 +117,31 @@ public:
         return _nodes.rend();
     }
 
+    // Capacity
+    size_t size() const
+    {
+        return _nodes.size();
+    }
+
+    int width() const
+    {
+        return _width;
+    }
+
+    int height() const
+    {
+        return _height;
+    }
+
     // Algorithms
     void connectAllNeighbors();
 
-    int toX(Node *n)
+    int toX(Node *n) const
     {
         return (n - &_nodes[0]) % _width;
     }
 
-    int toY(Node *n)
+    int toY(Node *n) const
     {
         return (n - &_nodes[0]) / _width;
     }
@@ -228,19 +243,22 @@ inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf) :
     }
 }
 
+inline void PixelGraph::checkConsistency()
+{
+    PixelGraph::Node *it = &_nodes.front();
+    for ( int i = 0 ; i != _height ; ++i ) {
+        for ( int j = 0 ; j != _width ; ++j, ++it ) {
+            for ( std::set<PixelGraph::Node*>::iterator adjIt = it->adj.begin()
+                      , adjEnd = it->adj.end() ; adjIt != adjEnd ; ++adjIt ) {
+                assert((*adjIt)->adj.count(it) == 1);
+            }
+        }
+    }
+}
+
 inline PixelGraph::ColumnView PixelGraph::operator[](int column)
 {
     return ColumnView(_nodes, _width, column);
-}
-
-inline int PixelGraph::width() const
-{
-    return _width;
-}
-
-inline int PixelGraph::height() const
-{
-    return _height;
 }
 
 inline void PixelGraph::connectAllNeighbors()

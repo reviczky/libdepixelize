@@ -26,6 +26,7 @@
 #define LIBDEPIXELIZE_TRACER_UTILS_H
 
 #include "pixelgraph.h"
+#include "simplifiedvoronoi.h"
 #include <iostream>
 #include <ios>
 #include <iomanip>
@@ -102,6 +103,44 @@ inline void print_svg(std::ostream &svg, PixelGraph &graph)
         }
     }
     
+
+    svg << "</svg>" << std::endl;
+}
+
+template<class T>
+inline void print_svg(std::ostream &svg, SimplifiedVoronoi<T> &diagram)
+{
+    svg << "<svg xmlns=\"http://www.w3.org/2000/svg\""
+        " width=\"" << diagram.width()
+        << "px\" height=\"" << diagram.height()
+        << "px\">";
+
+    for ( typename SimplifiedVoronoi<T>::iterator it = diagram.begin()
+              , end = diagram.end() ; it != end ; ++it ) {
+        typename std::vector<typename SimplifiedVoronoi<T>::Point>::iterator
+            it2 = it->vertices.begin(), end2 = it->vertices.end();
+        if ( it2 == end2 )
+            continue;
+
+        svg << "<path d=\"M " << it2->x << ' ' << it2->y;
+        ++it2;
+
+        for ( ; it2 != end2 ; ++it2 ) {
+            svg << " L " << it2->x << ' ' << it2->y;
+        }
+
+        std::hex(svg);
+        svg << "\" fill=\"#"
+            << std::setfill('0')
+            << std::setw(2) << int(it->rgba[0])
+            << std::setw(2) << int(it->rgba[1])
+            << std::setw(2) << int(it->rgba[2])
+            << std::setw(0) << std::setfill(' ') << "\" fill-opacity=\""
+            << double(it->rgba[3]) / 255.;
+        std::dec(svg);
+
+        svg << "\" />";
+    }
 
     svg << "</svg>" << std::endl;
 }

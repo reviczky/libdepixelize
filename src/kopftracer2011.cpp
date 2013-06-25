@@ -27,6 +27,7 @@
 #include "kopftracer2011.h"
 #include "priv/pixelgraph.h"
 #include "priv/yuv.h"
+#include "priv/simplifiedvoronoi.h"
 
 #define TODO_REMOVEME 1
 #ifdef TODO_REMOVEME
@@ -70,19 +71,37 @@ Kopf2011::Kopf2011(const std::string &filename)
     if ( !graph.width() || !graph.height() )
         return;
 
+#ifndef NDEBUG
+    graph.checkConsistency();
+#endif
+
     graph.connectAllNeighbors();
+
+#ifndef NDEBUG
+    graph.checkConsistency();
+#endif
+
     _disconnect_neighbors_with_dissimilar_colors(graph);
+
+#ifndef NDEBUG
+    graph.checkConsistency();
+#endif
+
     _remove_crossing_edges_safe(graph);
 
-    {
-        std::ofstream svg("test1.svg");
-        Utils::print_svg(svg, graph);
-    }
+#ifndef NDEBUG
+    graph.checkConsistency();
+#endif
 
     _remove_crossing_edges_unsafe(graph);
 
-    std::ofstream svg("test2.svg");
-    Utils::print_svg(svg, graph);
+#ifndef NDEBUG
+    graph.checkConsistency();
+#endif
+
+    SimplifiedVoronoi<double> voronoi(graph);
+    std::ofstream svg("test.svg");
+    Utils::print_svg(svg, voronoi);
 }
 
 inline void

@@ -285,6 +285,539 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it += 2;
         }
     }
+
+    //  ...then the "top" cells...
+    if ( _width > 2 ) {
+        const PixelGraph::Node *graph_it = &*graph.begin() + 1;
+        Cell *cells_it = &_cells.front() + 1;
+
+        for ( int i = 1 ; i != _width - 1 ; ++i, ++graph_it, ++cells_it ) {
+            for ( int j = 0 ; j != 4 ; ++j )
+                cells_it->rgba[j] = graph_it->rgba[j];
+
+            // Top-left
+            cells_it->vertices.push_back(Point(i, 0));
+
+            // Top-right
+            cells_it->vertices.push_back(Point(i + 1, 0));
+
+            // Down-right
+            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                     (graph_it + _width + 1)) ) {
+                // this and down-right are connected
+
+                Point borderMid = _midpoint(Point(i, 0),
+                                            Point(i + 1, 1));
+                Point vertices[2] = {
+                    _midpoint(borderMid, Point(i + 1, 0)),
+                    _midpoint(borderMid, Point(i, 1))
+                };
+                for ( int k = 0 ; k != 2 ; ++k )
+                    cells_it->vertices.push_back(vertices[k] + Point(.5, .5));
+            } else if ( (graph_it + 1)->adj
+                        .count(const_cast<PixelGraph::Node*>
+                               (graph_it + _width)) ) {
+                // right and down are connected
+
+                Point vertex = _midpoint(_midpoint(Point(i, 0),
+                                                   Point(i + 1, 1)),
+                                         Point(i, 0));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            } else {
+                // Connections don't affect the shape of this squared-like
+                // pixel
+
+                Point vertex = _midpoint(Point(i, 0), Point(i + 1, 1));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            }
+
+            // Down-left
+            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                     (graph_it + _width - 1)) ) {
+                // this and down-left are connected
+
+                Point borderMid = _midpoint(Point(i, 0),
+                                            Point(i - 1, 1));
+                Point vertices[2] = {
+                    _midpoint(borderMid, Point(i, 1)),
+                    _midpoint(borderMid, Point(i - 1, 0))
+                };
+                for ( int k = 0 ; k != 2 ; ++k )
+                    cells_it->vertices.push_back(vertices[k] + Point(.5, .5));
+            } else if ( (graph_it - 1)->adj
+                        .count(const_cast<PixelGraph::Node*>
+                               (graph_it + _width)) ) {
+                // left and down are connected
+
+                Point vertex = _midpoint(_midpoint(Point(i, 0),
+                                                   Point(i - 1, 1)),
+                                         Point(i, 0));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            } else {
+                // Connections don't affect the shape of this squared-like
+                // pixel
+
+                Point vertex = _midpoint(Point(i, 0), Point(i - 1, 1));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            }
+        }
+    }
+
+    //  ...then the "down" cells...
+    if ( _width > 2 && _height > 1 ) {
+        // Node *it = &((*this)[1][_height - 1]);
+        const PixelGraph::Node *graph_it
+            = &*graph.begin() + (_height - 1) * _width + 1;
+        Cell *cells_it = &_cells.front() + (_height - 1) * _width + 1;
+
+        for ( int i = 1 ; i != _width - 1 ; ++i, ++graph_it, ++cells_it ) {
+            for ( int j = 0 ; j != 4 ; ++j )
+                cells_it->rgba[j] = graph_it->rgba[j];
+
+            // Top-left
+            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                     (graph_it - _width - 1)) ) {
+                // this and top-left are connected
+
+                Point borderMid = _midpoint(Point(i, _height - 1),
+                                            Point(i - 1, _height - 2));
+                Point vertices[2] = {
+                    _midpoint(borderMid, Point(i - 1, _height - 1)),
+                    _midpoint(borderMid, Point(i, _height - 2))
+                };
+                for ( int k = 0 ; k != 2 ; ++k )
+                    cells_it->vertices.push_back(vertices[k] + Point(.5, .5));
+            } else if ( (graph_it - 1)->adj
+                        .count(const_cast<PixelGraph::Node*>
+                               (graph_it - _width)) ) {
+                // left and top are connected
+
+                Point vertex = _midpoint(_midpoint(Point(i, _height - 1),
+                                                   Point(i - 1, _height - 2)),
+                                         Point(i, _height - 1));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            } else {
+                // Connections don't affect the shape of this squared-like
+                // pixel
+
+                Point vertex = _midpoint(Point(i, _height - 1),
+                                         Point(i - 1, _height - 2));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            }
+
+            // Top-right
+            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                     (graph_it - _width + 1)) ) {
+                // this and down-right are connected
+
+                Point borderMid = _midpoint(Point(i, _height - 1),
+                                            Point(i + 1, _height - 2));
+                Point vertices[2] = {
+                    _midpoint(borderMid, Point(i, _height - 2)),
+                    _midpoint(borderMid, Point(i + 1, _height - 1))
+                };
+                for ( int k = 0 ; k != 2 ; ++k )
+                    cells_it->vertices.push_back(vertices[k] + Point(.5, .5));
+            } else if ( (graph_it + 1)->adj
+                        .count(const_cast<PixelGraph::Node*>
+                               (graph_it - _width)) ) {
+                // right and top are connected
+
+                Point vertex = _midpoint(_midpoint(Point(i, _height - 1),
+                                                   Point(i + 1, _height - 2)),
+                                         Point(i, _height - 1));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            } else {
+                // Connections don't affect the shape of this squared-like
+                // pixel
+
+                Point vertex = _midpoint(Point(i, _height - 1),
+                                         Point(i + 1, _height - 2));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            }
+
+            // Down-right
+            cells_it->vertices.push_back(Point(i + 1, _height));
+
+            // Down-left
+            cells_it->vertices.push_back(Point(i, _height));
+        }
+    }
+
+    //  ...then the "left" cells...
+    if ( _height > 2 ) {
+        const PixelGraph::Node *graph_it = &*graph.begin() + _width;
+        Cell *cells_it = &_cells.front() + _width;
+
+        for ( int i = 1 ; i != _height - 1 ; ++i) {
+            for ( int j = 0 ; j != 4 ; ++j )
+                cells_it->rgba[j] = graph_it->rgba[j];
+
+            // Top-left
+            cells_it->vertices.push_back(Point(0, i));
+
+            // Top-right
+            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                     (graph_it - _width + 1)) ) {
+                // this and down-right are connected
+
+                Point borderMid = _midpoint(Point(0, i),
+                                            Point(1, i - 1));
+                Point vertices[2] = {
+                    _midpoint(borderMid, Point(0, i - 1)),
+                    _midpoint(borderMid, Point(1, i))
+                };
+                for ( int k = 0 ; k != 2 ; ++k )
+                    cells_it->vertices.push_back(vertices[k]
+                                                 + Point(.5, .5));
+            } else if ( (graph_it + 1)->adj
+                        .count(const_cast<PixelGraph::Node*>
+                               (graph_it - _width)) ) {
+                // right and top are connected
+
+                Point vertex = _midpoint(_midpoint(Point(0, i),
+                                                   Point(1, i - 1)),
+                                         Point(0, i));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            } else {
+                // Connections don't affect the shape of this squared-like
+                // pixel
+
+                Point vertex = _midpoint(Point(0, i), Point(1, i - 1));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            }
+
+            // Down-right
+            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                     (graph_it + _width + 1)) ) {
+                // this and down-right are connected
+
+                Point borderMid = _midpoint(Point(0, i),
+                                            Point(1, i + 1));
+                Point vertices[2] = {
+                    _midpoint(borderMid, Point(1, i)),
+                    _midpoint(borderMid, Point(0, i + 1))
+                };
+                for ( int k = 0 ; k != 2 ; ++k )
+                    cells_it->vertices.push_back(vertices[k]
+                                                 + Point(.5, .5));
+            } else if ( (graph_it + 1)->adj
+                        .count(const_cast<PixelGraph::Node*>
+                               (graph_it + _width)) ) {
+                // right and down are connected
+
+                Point vertex = _midpoint(_midpoint(Point(0, i),
+                                                   Point(1, i + 1)),
+                                         Point(0, i));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            } else {
+                // Connections don't affect the shape of this squared-like
+                // pixel
+
+                Point vertex = _midpoint(Point(0, i), Point(1, i + 1));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            }
+
+            // Down-left
+            cells_it->vertices.push_back(Point(0, i + 1));
+
+            graph_it += _width;
+            cells_it += _width;
+        }
+    }
+
+    // ...then the "right" cells...
+    if ( _height > 2 && _width > 1 ) {
+        const PixelGraph::Node *graph_it = &*graph.begin() + 2 * _width - 1;
+        Cell *cells_it = &_cells.front() + 2 * _width - 1;
+
+        for ( int i = 1 ; i != _height - 1 ; ++i ) {
+            for ( int j = 0 ; j != 4 ; ++j )
+                cells_it->rgba[j] = graph_it->rgba[j];
+
+            // Top-left
+            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                     (graph_it - _width - 1)) ) {
+                // this and top-left are connected
+
+                Point borderMid = _midpoint(Point(_width - 1, i),
+                                            Point(_width - 2, i - 1));
+                Point vertices[2] = {
+                    _midpoint(borderMid, Point(_width - 2, i)),
+                    _midpoint(borderMid, Point(_width - 1, i - 1))
+                };
+                for ( int k = 0 ; k != 2 ; ++k )
+                    cells_it->vertices.push_back(vertices[k]
+                                                 + Point(.5, .5));
+            } else if ( (graph_it - 1)->adj
+                        .count(const_cast<PixelGraph::Node*>
+                               (graph_it - _width)) ) {
+                // left and top are connected
+
+                Point vertex = _midpoint(_midpoint(Point(_width - 1, i),
+                                                   Point(_width - 2, i - 1)),
+                                         Point(_width - 1, i));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            } else {
+                // Connections don't affect the shape of this squared-like
+                // pixel
+
+                Point vertex = _midpoint(Point(_width - 1, i),
+                                         Point(_width - 2, i - 1));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            }
+
+            // Top-right
+            cells_it->vertices.push_back(Point(_width, i));
+
+            // Down-right
+            cells_it->vertices.push_back(Point(_width, i + 1));
+
+            // Down-left
+            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                     (graph_it + _width - 1)) ) {
+                // this and down-left are connected
+
+                Point borderMid = _midpoint(Point(_width - 1, i),
+                                            Point(_width - 2, i + 1));
+                Point vertices[2] = {
+                    _midpoint(borderMid, Point(_width - 1, i + 1)),
+                    _midpoint(borderMid, Point(_width - 2, i))
+                };
+                for ( int k = 0 ; k != 2 ; ++k )
+                    cells_it->vertices.push_back(vertices[k]
+                                                 + Point(.5, .5));
+            } else if ( (graph_it - 1)->adj
+                        .count(const_cast<PixelGraph::Node*>
+                               (graph_it + _width)) ) {
+                // left and down are connected
+
+                Point vertex = _midpoint(_midpoint(Point(_width - 1, i),
+                                                   Point(_width - 2, i + 1)),
+                                         Point(_width - 1, i));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            } else {
+                // Connections don't affect the shape of this squared-like
+                // pixel
+
+                Point vertex = _midpoint(Point(_width - 1, i),
+                                         Point(_width - 2, i + 1));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            }
+
+            graph_it += _width;
+            cells_it += _width;
+        }
+    }
+
+    //  ...and the 4 corner nodes
+    {
+        const PixelGraph::Node *graph_it = &*graph.begin();
+        Cell *cells_it = &_cells.front();
+
+        for ( int i = 0 ; i != 4 ; ++i )
+            cells_it->rgba[i] = graph_it->rgba[i];
+
+        // Top-left
+        cells_it->vertices.push_back(Point(0, 0));
+
+        // Top-right
+        cells_it->vertices.push_back(Point(1, 0));
+
+        // Down-right
+        if ( _width > 1 && _height > 1 ) {
+            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                     (graph_it + _width + 1)) ) {
+                // this and down-right are connected
+
+                Point borderMid = _midpoint(Point(0, 0), Point(1, 1));
+                Point vertices[2] = {
+                    _midpoint(borderMid, Point(1, 0)),
+                    _midpoint(borderMid, Point(0, 1))
+                };
+                for ( int k = 0 ; k != 2 ; ++k )
+                    cells_it->vertices.push_back(vertices[k]
+                                                 + Point(.5, .5));
+            } else if ( (graph_it + 1)->adj
+                        .count(const_cast<PixelGraph::Node*>
+                               (graph_it + _width)) ) {
+                // right and down are connected
+
+                Point vertex = _midpoint(_midpoint(Point(0, 0),
+                                                   Point(1, 1)),
+                                         Point(0, 0));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            } else {
+                // Connections don't affect the shape of this squared-like
+                // pixel
+
+                Point vertex = _midpoint(Point(0, 0), Point(1, 1));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            }
+        } else {
+            cells_it->vertices.push_back(Point(1, 1));
+        }
+
+        // Down-left
+        cells_it->vertices.push_back(Point(0, 1));
+    }
+
+    if ( _width > 1 ) {
+        const PixelGraph::Node *graph_it = &*graph.begin() + _width - 1;
+        Cell *cells_it = &_cells.front() + _width - 1;
+
+        for ( int i = 0 ; i != 4 ; ++i )
+            cells_it->rgba[i] = graph_it->rgba[i];
+
+        // Top-left
+        cells_it->vertices.push_back(Point(_width - 1, 0));
+
+        // Top-right
+        cells_it->vertices.push_back(Point(_width, 0));
+
+        // Down-right
+        cells_it->vertices.push_back(Point(_width, 1));
+
+        // Down-left
+        if ( _height > 1 ) {
+            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                     (graph_it + _width - 1)) ) {
+                    // this and down-left are connected
+
+                    Point borderMid = _midpoint(Point(_width - 1, 0),
+                                                Point(_width - 2, 1));
+                    Point vertices[2] = {
+                        _midpoint(borderMid, Point(_width - 1, 1)),
+                        _midpoint(borderMid, Point(_width - 2, 0))
+                    };
+                    for ( int k = 0 ; k != 2 ; ++k )
+                        cells_it->vertices.push_back(vertices[k]
+                                                     + Point(.5, .5));
+                } else if ( (graph_it - 1)->adj
+                            .count(const_cast<PixelGraph::Node*>
+                                   (graph_it + _width)) ) {
+                    // left and down are connected
+
+                    Point vertex = _midpoint(_midpoint(Point(_width - 1, 0),
+                                                       Point(_width - 2, 1)),
+                                             Point(_width - 1, 0));
+                    cells_it->vertices.push_back(vertex + Point(.5, .5));
+                } else {
+                    // Connections don't affect the shape of this squared-like
+                    // pixel
+
+                    Point vertex = _midpoint(Point(_width - 1, 0),
+                                             Point(_width - 2, 1));
+                    cells_it->vertices.push_back(vertex + Point(.5, .5));
+                }
+        } else {
+            cells_it->vertices.push_back(Point(_width - 1, 1));
+        }
+    }
+
+    if ( _height > 1 ) {
+        const PixelGraph::Node *graph_it
+            = &*graph.begin() + (_height - 1) * _width;
+        Cell *cells_it = &_cells.front() + (_height - 1) * _width;
+
+        for ( int i = 0 ; i != 4 ; ++i )
+            cells_it->rgba[i] = graph_it->rgba[i];
+
+        // Top-left
+        cells_it->vertices.push_back(Point(0, _height - 1));
+
+        // Top-right
+        if ( _width > 1) {
+            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                     (graph_it - _width + 1)) ) {
+                // this and down-right are connected
+
+                Point borderMid = _midpoint(Point(0, _height - 1),
+                                            Point(1, _height - 2));
+                Point vertices[2] = {
+                    _midpoint(borderMid, Point(0, _height - 2)),
+                    _midpoint(borderMid, Point(1, _height - 1))
+                };
+                for ( int k = 0 ; k != 2 ; ++k )
+                    cells_it->vertices.push_back(vertices[k]
+                                                 + Point(.5, .5));
+            } else if ( (graph_it + 1)->adj
+                        .count(const_cast<PixelGraph::Node*>
+                               (graph_it - _width)) ) {
+                // right and top are connected
+
+                Point vertex = _midpoint(_midpoint(Point(0, _height - 1),
+                                                   Point(1, _height - 2)),
+                                         Point(0, _height - 1));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            } else {
+                // Connections don't affect the shape of this squared-like
+                // pixel
+
+                Point vertex = _midpoint(Point(0, _height - 1),
+                                         Point(1, _height - 2));
+                cells_it->vertices.push_back(vertex + Point(.5, .5));
+            }
+        } else {
+            cells_it->vertices.push_back(Point(1, _height - 1));
+        }
+
+        // Down-right
+        cells_it->vertices.push_back(Point(1, _height));
+
+        // Down-left
+        cells_it->vertices.push_back(Point(0, _height));
+    }
+
+    if ( _width > 1 && _height > 1 ) {
+        const PixelGraph::Node *graph_it
+            = &*graph.begin() + _height * _width - 1;
+        Cell *cells_it = &_cells.front() + _height * _width - 1;
+
+        for ( int i = 0 ; i != 4 ; ++i )
+            cells_it->rgba[i] = graph_it->rgba[i];
+
+        // Top-left
+        if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                 (graph_it - _width - 1)) ) {
+            // this and top-left are connected
+
+            Point borderMid = _midpoint(Point(_width - 1, _height - 1),
+                                        Point(_width - 2, _height - 2));
+            Point vertices[2] = {
+                _midpoint(borderMid, Point(_width - 2, _height - 1)),
+                _midpoint(borderMid, Point(_width - 1, _height - 2))
+            };
+            for ( int k = 0 ; k != 2 ; ++k )
+                cells_it->vertices.push_back(vertices[k]
+                                             + Point(.5, .5));
+        } else if ( (graph_it - 1)->adj
+                    .count(const_cast<PixelGraph::Node*>
+                           (graph_it - _width)) ) {
+            // left and top are connected
+
+            Point vertex = _midpoint(_midpoint(Point(_width - 1, _height - 1),
+                                               Point(_width - 2, _height - 2)),
+                                     Point(_width - 1, _height - 1));
+            cells_it->vertices.push_back(vertex + Point(.5, .5));
+        } else {
+            // Connections don't affect the shape of this squared-like
+            // pixel
+
+            Point vertex = _midpoint(Point(_width - 1, _height - 1),
+                                     Point(_width - 2, _height - 2));
+            cells_it->vertices.push_back(vertex + Point(.5, .5));
+        }
+
+        // Top-right
+        cells_it->vertices.push_back(Point(_width, _height - 1));
+
+        // Down-right
+        cells_it->vertices.push_back(Point(_width, _height));
+
+        // Down-left
+        cells_it->vertices.push_back(Point(_width - 1, _height));
+    }
 }
 
 } // namespace Tracer
@@ -301,3 +834,6 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
   End:
 */
 // vim: filetype=cpp:expandtab:shiftwidth=4:tabstop=8:softtabstop=4:encoding=utf-8:textwidth=99 :
+
+
+

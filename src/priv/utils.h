@@ -126,11 +126,11 @@ inline void print_svg(std::ostream &svg, SimplifiedVoronoi<T> &diagram)
         ++it2;
 
         for ( ; it2 != end2 ; ++it2 ) {
-            svg << " L " << it2->x << ' ' << it2->y;
+            svg << ' ' << it2->x << ' ' << it2->y;
         }
 
         std::hex(svg);
-        svg << "\" fill=\"#"
+        svg << " z\" fill=\"#"
             << std::setfill('0')
             << std::setw(2) << int(it->rgba[0])
             << std::setw(2) << int(it->rgba[1])

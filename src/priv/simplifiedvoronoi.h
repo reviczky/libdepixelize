@@ -38,6 +38,11 @@ public:
         Point() {}
         Point(T x, T y) : x(x), y(y) {}
 
+        Point operator+(const Point &rhs)
+        {
+            return Point(x + rhs.x, y + rhs.y);
+        }
+
         T x, y;
     };
 
@@ -160,7 +165,8 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                         _midpoint(borderMid, Point(j, i - 1))
                     };
                     for ( int k = 0 ; k != 2 ; ++k )
-                        cells_it->vertices.push_back(vertices[k]);
+                        cells_it->vertices.push_back(vertices[k]
+                                                     + Point(.5, .5));
                 } else if ( (graph_it - 1)->adj
                             .count(const_cast<PixelGraph::Node*>
                                    (graph_it - _width)) ) {
@@ -169,13 +175,13 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                     Point vertex = _midpoint(_midpoint(Point(j, i),
                                                        Point(j - 1, i - 1)),
                                              Point(j, i));
-                    cells_it->vertices.push_back(vertex);
+                    cells_it->vertices.push_back(vertex + Point(.5, .5));
                 } else {
                     // Connections don't affect the shape of this squared-like
                     // pixel
 
                     Point vertex = _midpoint(Point(j, i), Point(j - 1, i - 1));
-                    cells_it->vertices.push_back(vertex);
+                    cells_it->vertices.push_back(vertex + Point(.5, .5));
                 }
 
                 // Top-right
@@ -190,7 +196,8 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                         _midpoint(borderMid, Point(j + 1, i))
                     };
                     for ( int k = 0 ; k != 2 ; ++k )
-                        cells_it->vertices.push_back(vertices[k]);
+                        cells_it->vertices.push_back(vertices[k]
+                                                     + Point(.5, .5));
                 } else if ( (graph_it + 1)->adj
                             .count(const_cast<PixelGraph::Node*>
                                    (graph_it - _width)) ) {
@@ -199,13 +206,13 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                     Point vertex = _midpoint(_midpoint(Point(j, i),
                                                        Point(j + 1, i - 1)),
                                              Point(j, i));
-                    cells_it->vertices.push_back(vertex);
+                    cells_it->vertices.push_back(vertex + Point(.5, .5));
                 } else {
                     // Connections don't affect the shape of this squared-like
                     // pixel
 
                     Point vertex = _midpoint(Point(j, i), Point(j + 1, i - 1));
-                    cells_it->vertices.push_back(vertex);
+                    cells_it->vertices.push_back(vertex + Point(.5, .5));
                 }
 
                 // Down-right
@@ -220,7 +227,8 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                         _midpoint(borderMid, Point(j, i + 1))
                     };
                     for ( int k = 0 ; k != 2 ; ++k )
-                        cells_it->vertices.push_back(vertices[k]);
+                        cells_it->vertices.push_back(vertices[k]
+                                                     + Point(.5, .5));
                 } else if ( (graph_it + 1)->adj
                             .count(const_cast<PixelGraph::Node*>
                                    (graph_it + _width)) ) {
@@ -229,13 +237,13 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                     Point vertex = _midpoint(_midpoint(Point(j, i),
                                                        Point(j + 1, i + 1)),
                                              Point(j, i));
-                    cells_it->vertices.push_back(vertex);
+                    cells_it->vertices.push_back(vertex + Point(.5, .5));
                 } else {
                     // Connections don't affect the shape of this squared-like
                     // pixel
 
                     Point vertex = _midpoint(Point(j, i), Point(j + 1, i + 1));
-                    cells_it->vertices.push_back(vertex);
+                    cells_it->vertices.push_back(vertex + Point(.5, .5));
                 }
 
                 // Down-left
@@ -250,7 +258,8 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                         _midpoint(borderMid, Point(j - 1, i))
                     };
                     for ( int k = 0 ; k != 2 ; ++k )
-                        cells_it->vertices.push_back(vertices[k]);
+                        cells_it->vertices.push_back(vertices[k]
+                                                     + Point(.5, .5));
                 } else if ( (graph_it - 1)->adj
                             .count(const_cast<PixelGraph::Node*>
                                    (graph_it + _width)) ) {
@@ -259,13 +268,13 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                     Point vertex = _midpoint(_midpoint(Point(j, i),
                                                        Point(j - 1, i + 1)),
                                              Point(j, i));
-                    cells_it->vertices.push_back(vertex);
+                    cells_it->vertices.push_back(vertex + Point(.5, .5));
                 } else {
                     // Connections don't affect the shape of this squared-like
                     // pixel
 
                     Point vertex = _midpoint(Point(j, i), Point(j - 1, i + 1));
-                    cells_it->vertices.push_back(vertex);
+                    cells_it->vertices.push_back(vertex + Point(.5, .5));
                 }
             }
             // After the previous loop, 'it' is poiting to the last cell from

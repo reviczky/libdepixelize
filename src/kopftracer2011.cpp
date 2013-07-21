@@ -25,8 +25,8 @@
 #include <utility>
 #include <algorithm>
 #include "kopftracer2011.h"
-#include "priv/pixelgraph.h"
 #include "priv/yuv.h"
+#include "priv/pixelgraph.h"
 #include "priv/simplifiedvoronoi.h"
 
 #define TODO_REMOVEME 1
@@ -75,18 +75,25 @@ Kopf2011::Kopf2011(const std::string &filename)
     graph.checkConsistency();
 #endif
 
+    // This step could be part of the initialization of PixelGraph
+    // and decrease the necessary number of passes
     graph.connectAllNeighbors();
 
 #ifndef NDEBUG
     graph.checkConsistency();
 #endif
 
+    // This step can't be part of PixelGraph initilization without adding some
+    // cache misses due to random access patterns that might be injected
     _disconnect_neighbors_with_dissimilar_colors(graph);
 
 #ifndef NDEBUG
     graph.checkConsistency();
 #endif
 
+    // This and below steps must be executed in separate.
+    // Otherwise, there will be colateral effects due to misassumption about the
+    // data being read.
     _remove_crossing_edges_safe(graph);
 
 #ifndef NDEBUG

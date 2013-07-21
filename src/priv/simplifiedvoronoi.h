@@ -48,6 +48,9 @@ public:
 
     struct Cell
     {
+        // There may not exist more than 8 vertices per cell and a
+        // "small vector optimization" could improve the performance
+        // by avoiding memory fragmentation. Serious testing is needed.
         std::vector<Point> vertices;
         guint8 rgba[4];
     };

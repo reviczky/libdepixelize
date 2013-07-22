@@ -190,7 +190,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 // Top-right
                 if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                          (graph_it - _width + 1)) ) {
-                    // this and down-right are connected
+                    // this and bottom-right are connected
 
                     Point borderMid = _midpoint(Point(j, i),
                                                 Point(j + 1, i - 1));
@@ -218,10 +218,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                     cells_it->vertices.push_back(vertex + Point(.5, .5));
                 }
 
-                // Down-right
+                // Bottom-right
                 if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                          (graph_it + _width + 1)) ) {
-                    // this and down-right are connected
+                    // this and bottom-right are connected
 
                     Point borderMid = _midpoint(Point(j, i),
                                                 Point(j + 1, i + 1));
@@ -235,7 +235,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 } else if ( (graph_it + 1)->adj
                             .count(const_cast<PixelGraph::Node*>
                                    (graph_it + _width)) ) {
-                    // right and down are connected
+                    // right and bottom are connected
 
                     Point vertex = _midpoint(_midpoint(Point(j, i),
                                                        Point(j + 1, i + 1)),
@@ -249,10 +249,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                     cells_it->vertices.push_back(vertex + Point(.5, .5));
                 }
 
-                // Down-left
+                // Bottom-left
                 if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                          (graph_it + _width - 1)) ) {
-                    // this and down-left are connected
+                    // this and bottom-left are connected
 
                     Point borderMid = _midpoint(Point(j, i),
                                                 Point(j - 1, i + 1));
@@ -266,7 +266,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 } else if ( (graph_it - 1)->adj
                             .count(const_cast<PixelGraph::Node*>
                                    (graph_it + _width)) ) {
-                    // left and down are connected
+                    // left and bottom are connected
 
                     Point vertex = _midpoint(_midpoint(Point(j, i),
                                                        Point(j - 1, i + 1)),
@@ -304,10 +304,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             // Top-right
             cells_it->vertices.push_back(Point(i + 1, 0));
 
-            // Down-right
+            // Bottom-right
             if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                      (graph_it + _width + 1)) ) {
-                // this and down-right are connected
+                // this and bottom-right are connected
 
                 Point borderMid = _midpoint(Point(i, 0),
                                             Point(i + 1, 1));
@@ -320,7 +320,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             } else if ( (graph_it + 1)->adj
                         .count(const_cast<PixelGraph::Node*>
                                (graph_it + _width)) ) {
-                // right and down are connected
+                // right and bottom are connected
 
                 Point vertex = _midpoint(_midpoint(Point(i, 0),
                                                    Point(i + 1, 1)),
@@ -334,10 +334,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->vertices.push_back(vertex + Point(.5, .5));
             }
 
-            // Down-left
+            // Bottom-left
             if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                      (graph_it + _width - 1)) ) {
-                // this and down-left are connected
+                // this and bottom-left are connected
 
                 Point borderMid = _midpoint(Point(i, 0),
                                             Point(i - 1, 1));
@@ -350,7 +350,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             } else if ( (graph_it - 1)->adj
                         .count(const_cast<PixelGraph::Node*>
                                (graph_it + _width)) ) {
-                // left and down are connected
+                // left and bottom are connected
 
                 Point vertex = _midpoint(_midpoint(Point(i, 0),
                                                    Point(i - 1, 1)),
@@ -366,7 +366,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
         }
     }
 
-    //  ...then the "down" cells...
+    //  ...then the "bottom" cells...
     if ( _width > 2 && _height > 1 ) {
         // Node *it = &((*this)[1][_height - 1]);
         const PixelGraph::Node *graph_it
@@ -411,7 +411,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             // Top-right
             if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                      (graph_it - _width + 1)) ) {
-                // this and down-right are connected
+                // this and bottom-right are connected
 
                 Point borderMid = _midpoint(Point(i, _height - 1),
                                             Point(i + 1, _height - 2));
@@ -439,10 +439,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->vertices.push_back(vertex + Point(.5, .5));
             }
 
-            // Down-right
+            // Bottom-right
             cells_it->vertices.push_back(Point(i + 1, _height));
 
-            // Down-left
+            // Bottom-left
             cells_it->vertices.push_back(Point(i, _height));
         }
     }
@@ -462,7 +462,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             // Top-right
             if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                      (graph_it - _width + 1)) ) {
-                // this and down-right are connected
+                // this and bottom-right are connected
 
                 Point borderMid = _midpoint(Point(0, i),
                                             Point(1, i - 1));
@@ -490,10 +490,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->vertices.push_back(vertex + Point(.5, .5));
             }
 
-            // Down-right
+            // Bottom-right
             if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                      (graph_it + _width + 1)) ) {
-                // this and down-right are connected
+                // this and bottom-right are connected
 
                 Point borderMid = _midpoint(Point(0, i),
                                             Point(1, i + 1));
@@ -507,7 +507,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             } else if ( (graph_it + 1)->adj
                         .count(const_cast<PixelGraph::Node*>
                                (graph_it + _width)) ) {
-                // right and down are connected
+                // right and bottom are connected
 
                 Point vertex = _midpoint(_midpoint(Point(0, i),
                                                    Point(1, i + 1)),
@@ -521,7 +521,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->vertices.push_back(vertex + Point(.5, .5));
             }
 
-            // Down-left
+            // Bottom-left
             cells_it->vertices.push_back(Point(0, i + 1));
 
             graph_it += _width;
@@ -573,13 +573,13 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             // Top-right
             cells_it->vertices.push_back(Point(_width, i));
 
-            // Down-right
+            // Bottom-right
             cells_it->vertices.push_back(Point(_width, i + 1));
 
-            // Down-left
+            // Bottom-left
             if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                      (graph_it + _width - 1)) ) {
-                // this and down-left are connected
+                // this and bottom-left are connected
 
                 Point borderMid = _midpoint(Point(_width - 1, i),
                                             Point(_width - 2, i + 1));
@@ -593,7 +593,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             } else if ( (graph_it - 1)->adj
                         .count(const_cast<PixelGraph::Node*>
                                (graph_it + _width)) ) {
-                // left and down are connected
+                // left and bottom are connected
 
                 Point vertex = _midpoint(_midpoint(Point(_width - 1, i),
                                                    Point(_width - 2, i + 1)),
@@ -627,11 +627,11 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
         // Top-right
         cells_it->vertices.push_back(Point(1, 0));
 
-        // Down-right
+        // Bottom-right
         if ( _width > 1 && _height > 1 ) {
             if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                      (graph_it + _width + 1)) ) {
-                // this and down-right are connected
+                // this and bottom-right are connected
 
                 Point borderMid = _midpoint(Point(0, 0), Point(1, 1));
                 Point vertices[2] = {
@@ -644,7 +644,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             } else if ( (graph_it + 1)->adj
                         .count(const_cast<PixelGraph::Node*>
                                (graph_it + _width)) ) {
-                // right and down are connected
+                // right and bottom are connected
 
                 Point vertex = _midpoint(_midpoint(Point(0, 0),
                                                    Point(1, 1)),
@@ -661,7 +661,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->vertices.push_back(Point(1, 1));
         }
 
-        // Down-left
+        // Bottom-left
         cells_it->vertices.push_back(Point(0, 1));
     }
 
@@ -678,14 +678,14 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
         // Top-right
         cells_it->vertices.push_back(Point(_width, 0));
 
-        // Down-right
+        // Bottom-right
         cells_it->vertices.push_back(Point(_width, 1));
 
-        // Down-left
+        // Bottom-left
         if ( _height > 1 ) {
             if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                      (graph_it + _width - 1)) ) {
-                    // this and down-left are connected
+                    // this and bottom-left are connected
 
                     Point borderMid = _midpoint(Point(_width - 1, 0),
                                                 Point(_width - 2, 1));
@@ -699,7 +699,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 } else if ( (graph_it - 1)->adj
                             .count(const_cast<PixelGraph::Node*>
                                    (graph_it + _width)) ) {
-                    // left and down are connected
+                    // left and bottom are connected
 
                     Point vertex = _midpoint(_midpoint(Point(_width - 1, 0),
                                                        Point(_width - 2, 1)),
@@ -733,7 +733,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
         if ( _width > 1) {
             if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                      (graph_it - _width + 1)) ) {
-                // this and down-right are connected
+                // this and bottom-right are connected
 
                 Point borderMid = _midpoint(Point(0, _height - 1),
                                             Point(1, _height - 2));
@@ -765,10 +765,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->vertices.push_back(Point(1, _height - 1));
         }
 
-        // Down-right
+        // Bottom-right
         cells_it->vertices.push_back(Point(1, _height));
 
-        // Down-left
+        // Bottom-left
         cells_it->vertices.push_back(Point(0, _height));
     }
 
@@ -815,10 +815,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
         // Top-right
         cells_it->vertices.push_back(Point(_width, _height - 1));
 
-        // Down-right
+        // Bottom-right
         cells_it->vertices.push_back(Point(_width, _height));
 
-        // Down-left
+        // Bottom-left
         cells_it->vertices.push_back(Point(_width - 1, _height));
     }
 }

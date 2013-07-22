@@ -63,6 +63,26 @@ inline bool similar_colors(guint8 a[], guint8 b[])
     return !dissimilar_colors(a, b);
 }
 
+inline bool shading_edge(guint8 a[], guint8 b[])
+{
+    // C uses row-major order, so 
+    // A[2][3] = { {1, 2, 3}, {4, 5, 6} } = {1, 2, 3, 4, 5, 6}
+    guint8 yuv[2][3];
+    rgb2yuv(a, yuv[0]);
+    rgb2yuv(b, yuv[1]);
+
+    // Magic numbers taken from Kopf-Lischinski algorithm
+    // Only used to describe the level of tolerance
+    return abs(yuv[0][0] - yuv[1][0]) <= 100
+        || abs(yuv[0][1] - yuv[1][1]) <= 100
+        || abs(yuv[0][2] - yuv[1][2]) <= 100;
+}
+
+inline bool contour_edge(guint8 a[], guint8 b[])
+{
+    return !shading_edge(a, b);
+}
+
 } // namespace colorspace
 } // namespace Tracer
 

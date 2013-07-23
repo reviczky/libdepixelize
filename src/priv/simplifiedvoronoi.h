@@ -65,6 +65,8 @@ public:
         // There may not exist more than 8 vertices per cell and a
         // "small vector optimization" could improve the performance
         // by avoiding memory fragmentation. Serious testing is needed.
+
+        // The vertices are filled in clockwise order
         std::vector<Point> vertices;
         guint8 rgba[4];
     };
@@ -167,9 +169,6 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             for ( int j = 1 ; j != _width - 1 ; ++j, ++graph_it, ++cells_it ) {
                 for ( int k = 0 ; k != 4 ; ++k )
                     cells_it->rgba[k] = graph_it->rgba[k];
-
-                // The order of the vertices matters and must be filled
-                // clockwise or counter-clockwise
                 // Top-left
                 if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                                          (graph_it - _width - 1)) ) {

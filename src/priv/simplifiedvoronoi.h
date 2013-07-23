@@ -26,6 +26,7 @@
 #define LIBDEPIXELIZE_TRACER_SIMPLIFIEDVORONOI_H
 
 #include "pixelgraph.h"
+#include "yuv.h"
 
 namespace Tracer {
 
@@ -146,6 +147,18 @@ private:
         return Point((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
     }
 
+    // these four functions should only be called by the constructor
+    // if Inkscape ever move to C++11, these functions would be a great
+    // fit for the lambda feature
+    void _complexTopLeft(const PixelGraph::Node *const graph_it,
+                         Cell *const cells_it, int x, int y);
+    void _complexTopRight(const PixelGraph::Node *const graph_it,
+                          Cell *const cells_it, int x, int y);
+    void _complexBottomRight(const PixelGraph::Node *const graph_it,
+                             Cell *const cells_it, int x, int y);
+    void _complexBottomLeft(const PixelGraph::Node *const graph_it,
+                            Cell *const cells_it, int x, int y);
+
     int _width;
     int _height;
     std::vector<Cell> _cells;
@@ -170,136 +183,16 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 for ( int k = 0 ; k != 4 ; ++k )
                     cells_it->rgba[k] = graph_it->rgba[k];
                 // Top-left
-                if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                         (graph_it - _width - 1)) ) {
-                    // this and top-left are connected
-
-                    Point borderMid = _midpoint(Point(j, i),
-                                                Point(j - 1, i - 1));
-                    Point vertices[2] = {
-                        _midpoint(borderMid, Point(j - 1, i)),
-                        _midpoint(borderMid, Point(j, i - 1))
-                    };
-                    for ( int k = 0 ; k != 2 ; ++k ) {
-                        Point vertex = Point::adjust(vertices[k], .5, .5, true);
-                        cells_it->vertices.push_back(vertex);
-                    }
-                } else if ( (graph_it - 1)->adj
-                            .count(const_cast<PixelGraph::Node*>
-                                   (graph_it - _width)) ) {
-                    // left and top are connected
-
-                    Point vertex = _midpoint(_midpoint(Point(j, i),
-                                                       Point(j - 1, i - 1)),
-                                             Point(j, i));
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertex, .5, .5, true));
-                } else {
-                    // Connections don't affect the shape of this squared-like
-                    // pixel
-
-                    Point vertex = _midpoint(Point(j, i), Point(j - 1, i - 1));
-                    cells_it->vertices.push_back(vertex + Point(.5, .5));
-                }
+                _complexTopLeft(graph_it, cells_it, j, i);
 
                 // Top-right
-                if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                         (graph_it - _width + 1)) ) {
-                    // this and bottom-right are connected
-
-                    Point borderMid = _midpoint(Point(j, i),
-                                                Point(j + 1, i - 1));
-                    Point vertices[2] = {
-                        _midpoint(borderMid, Point(j, i - 1)),
-                        _midpoint(borderMid, Point(j + 1, i))
-                    };
-                    for ( int k = 0 ; k != 2 ; ++k ) {
-                        Point vertex = Point::adjust(vertices[k], .5, .5, true);
-                        cells_it->vertices.push_back(vertex);
-                    }
-                } else if ( (graph_it + 1)->adj
-                            .count(const_cast<PixelGraph::Node*>
-                                   (graph_it - _width)) ) {
-                    // right and top are connected
-
-                    Point vertex = _midpoint(_midpoint(Point(j, i),
-                                                       Point(j + 1, i - 1)),
-                                             Point(j, i));
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertex, .5, .5, true));
-                } else {
-                    // Connections don't affect the shape of this squared-like
-                    // pixel
-
-                    Point vertex = _midpoint(Point(j, i), Point(j + 1, i - 1));
-                    cells_it->vertices.push_back(vertex + Point(.5, .5));
-                }
+                _complexTopRight(graph_it, cells_it, j, i);
 
                 // Bottom-right
-                if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                         (graph_it + _width + 1)) ) {
-                    // this and bottom-right are connected
-
-                    Point borderMid = _midpoint(Point(j, i),
-                                                Point(j + 1, i + 1));
-                    Point vertices[2] = {
-                        _midpoint(borderMid, Point(j + 1, i)),
-                        _midpoint(borderMid, Point(j, i + 1))
-                    };
-                    for ( int k = 0 ; k != 2 ; ++k ) {
-                        Point vertex = Point::adjust(vertices[k], .5, .5, true);
-                        cells_it->vertices.push_back(vertex);
-                    }
-                } else if ( (graph_it + 1)->adj
-                            .count(const_cast<PixelGraph::Node*>
-                                   (graph_it + _width)) ) {
-                    // right and bottom are connected
-
-                    Point vertex = _midpoint(_midpoint(Point(j, i),
-                                                       Point(j + 1, i + 1)),
-                                             Point(j, i));
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertex, .5, .5, true));
-                } else {
-                    // Connections don't affect the shape of this squared-like
-                    // pixel
-
-                    Point vertex = _midpoint(Point(j, i), Point(j + 1, i + 1));
-                    cells_it->vertices.push_back(vertex + Point(.5, .5));
-                }
+                _complexBottomRight(graph_it, cells_it, j, i);
 
                 // Bottom-left
-                if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                         (graph_it + _width - 1)) ) {
-                    // this and bottom-left are connected
-
-                    Point borderMid = _midpoint(Point(j, i),
-                                                Point(j - 1, i + 1));
-                    Point vertices[2] = {
-                        _midpoint(borderMid, Point(j, i + 1)),
-                        _midpoint(borderMid, Point(j - 1, i))
-                    };
-                    for ( int k = 0 ; k != 2 ; ++k ) {
-                        Point vertex = Point::adjust(vertices[k], .5, .5, true);
-                        cells_it->vertices.push_back(vertex);
-                    }
-                } else if ( (graph_it - 1)->adj
-                            .count(const_cast<PixelGraph::Node*>
-                                   (graph_it + _width)) ) {
-                    // left and bottom are connected
-
-                    Point vertex = _midpoint(_midpoint(Point(j, i),
-                                                       Point(j - 1, i + 1)),
-                                             Point(j, i));
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertex, .5, .5, true));
-                } else {
-                    // Connections don't affect the shape of this squared-like
-                    // pixel
-
-                    Point vertex = _midpoint(Point(j, i), Point(j - 1, i + 1));
-                    cells_it->vertices.push_back(vertex + Point(.5, .5));
-                }
+                _complexBottomLeft(graph_it, cells_it, j, i);
             }
             // After the previous loop, 'it' is poiting to the last cell from
             // the row.
@@ -326,70 +219,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->vertices.push_back(Point(i + 1, 0));
 
             // Bottom-right
-            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                     (graph_it + _width + 1)) ) {
-                // this and bottom-right are connected
-
-                Point borderMid = _midpoint(Point(i, 0),
-                                            Point(i + 1, 1));
-                Point vertices[2] = {
-                    _midpoint(borderMid, Point(i + 1, 0)),
-                    _midpoint(borderMid, Point(i, 1))
-                };
-                for ( int k = 0 ; k != 2 ; ++k ) {
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertices[k], .5, .5, true));
-                }
-            } else if ( (graph_it + 1)->adj
-                        .count(const_cast<PixelGraph::Node*>
-                               (graph_it + _width)) ) {
-                // right and bottom are connected
-
-                Point vertex = _midpoint(_midpoint(Point(i, 0),
-                                                   Point(i + 1, 1)),
-                                         Point(i, 0));
-                cells_it->vertices
-                    .push_back(Point::adjust(vertex, .5, .5, true));
-            } else {
-                // Connections don't affect the shape of this squared-like
-                // pixel
-
-                Point vertex = _midpoint(Point(i, 0), Point(i + 1, 1));
-                cells_it->vertices.push_back(vertex + Point(.5, .5));
-            }
+            _complexBottomRight(graph_it, cells_it, i, 0);
 
             // Bottom-left
-            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                     (graph_it + _width - 1)) ) {
-                // this and bottom-left are connected
-
-                Point borderMid = _midpoint(Point(i, 0),
-                                            Point(i - 1, 1));
-                Point vertices[2] = {
-                    _midpoint(borderMid, Point(i, 1)),
-                    _midpoint(borderMid, Point(i - 1, 0))
-                };
-                for ( int k = 0 ; k != 2 ; ++k ) {
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertices[k], .5, .5, true));
-                }
-            } else if ( (graph_it - 1)->adj
-                        .count(const_cast<PixelGraph::Node*>
-                               (graph_it + _width)) ) {
-                // left and bottom are connected
-
-                Point vertex = _midpoint(_midpoint(Point(i, 0),
-                                                   Point(i - 1, 1)),
-                                         Point(i, 0));
-                cells_it->vertices
-                    .push_back(Point::adjust(vertex, .5, .5, true));
-            } else {
-                // Connections don't affect the shape of this squared-like
-                // pixel
-
-                Point vertex = _midpoint(Point(i, 0), Point(i - 1, 1));
-                cells_it->vertices.push_back(vertex + Point(.5, .5));
-            }
+            _complexBottomLeft(graph_it, cells_it, i, 0);
         }
     }
 
@@ -405,72 +238,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->rgba[j] = graph_it->rgba[j];
 
             // Top-left
-            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                     (graph_it - _width - 1)) ) {
-                // this and top-left are connected
-
-                Point borderMid = _midpoint(Point(i, _height - 1),
-                                            Point(i - 1, _height - 2));
-                Point vertices[2] = {
-                    _midpoint(borderMid, Point(i - 1, _height - 1)),
-                    _midpoint(borderMid, Point(i, _height - 2))
-                };
-                for ( int k = 0 ; k != 2 ; ++k ) {
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertices[k], .5, .5, true));
-                }
-            } else if ( (graph_it - 1)->adj
-                        .count(const_cast<PixelGraph::Node*>
-                               (graph_it - _width)) ) {
-                // left and top are connected
-
-                Point vertex = _midpoint(_midpoint(Point(i, _height - 1),
-                                                   Point(i - 1, _height - 2)),
-                                         Point(i, _height - 1));
-                cells_it->vertices
-                    .push_back(Point::adjust(vertex, .5, .5, true));
-            } else {
-                // Connections don't affect the shape of this squared-like
-                // pixel
-
-                Point vertex = _midpoint(Point(i, _height - 1),
-                                         Point(i - 1, _height - 2));
-                cells_it->vertices.push_back(vertex + Point(.5, .5));
-            }
+            _complexTopLeft(graph_it, cells_it, i, _height - 1);
 
             // Top-right
-            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                     (graph_it - _width + 1)) ) {
-                // this and bottom-right are connected
-
-                Point borderMid = _midpoint(Point(i, _height - 1),
-                                            Point(i + 1, _height - 2));
-                Point vertices[2] = {
-                    _midpoint(borderMid, Point(i, _height - 2)),
-                    _midpoint(borderMid, Point(i + 1, _height - 1))
-                };
-                for ( int k = 0 ; k != 2 ; ++k ) {
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertices[k], .5, .5, true));
-                }
-            } else if ( (graph_it + 1)->adj
-                        .count(const_cast<PixelGraph::Node*>
-                               (graph_it - _width)) ) {
-                // right and top are connected
-
-                Point vertex = _midpoint(_midpoint(Point(i, _height - 1),
-                                                   Point(i + 1, _height - 2)),
-                                         Point(i, _height - 1));
-                cells_it->vertices
-                    .push_back(Point::adjust(vertex, .5, .5, true));
-            } else {
-                // Connections don't affect the shape of this squared-like
-                // pixel
-
-                Point vertex = _midpoint(Point(i, _height - 1),
-                                         Point(i + 1, _height - 2));
-                cells_it->vertices.push_back(vertex + Point(.5, .5));
-            }
+            _complexTopRight(graph_it, cells_it, i, _height - 1);
 
             // Bottom-right
             cells_it->vertices.push_back(Point(i + 1, _height));
@@ -493,70 +264,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->vertices.push_back(Point(0, i));
 
             // Top-right
-            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                     (graph_it - _width + 1)) ) {
-                // this and bottom-right are connected
-
-                Point borderMid = _midpoint(Point(0, i),
-                                            Point(1, i - 1));
-                Point vertices[2] = {
-                    _midpoint(borderMid, Point(0, i - 1)),
-                    _midpoint(borderMid, Point(1, i))
-                };
-                for ( int k = 0 ; k != 2 ; ++k ) {
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertices[k], .5, .5, true));
-                }
-            } else if ( (graph_it + 1)->adj
-                        .count(const_cast<PixelGraph::Node*>
-                               (graph_it - _width)) ) {
-                // right and top are connected
-
-                Point vertex = _midpoint(_midpoint(Point(0, i),
-                                                   Point(1, i - 1)),
-                                         Point(0, i));
-                cells_it->vertices
-                    .push_back(Point::adjust(vertex, .5, .5, true));
-            } else {
-                // Connections don't affect the shape of this squared-like
-                // pixel
-
-                Point vertex = _midpoint(Point(0, i), Point(1, i - 1));
-                cells_it->vertices.push_back(vertex + Point(.5, .5));
-            }
+            _complexTopRight(graph_it, cells_it, 0, i);
 
             // Bottom-right
-            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                     (graph_it + _width + 1)) ) {
-                // this and bottom-right are connected
-
-                Point borderMid = _midpoint(Point(0, i),
-                                            Point(1, i + 1));
-                Point vertices[2] = {
-                    _midpoint(borderMid, Point(1, i)),
-                    _midpoint(borderMid, Point(0, i + 1))
-                };
-                for ( int k = 0 ; k != 2 ; ++k ) {
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertices[k], .5, .5, true));
-                }
-            } else if ( (graph_it + 1)->adj
-                        .count(const_cast<PixelGraph::Node*>
-                               (graph_it + _width)) ) {
-                // right and bottom are connected
-
-                Point vertex = _midpoint(_midpoint(Point(0, i),
-                                                   Point(1, i + 1)),
-                                         Point(0, i));
-                cells_it->vertices
-                    .push_back(Point::adjust(vertex, .5, .5, true));
-            } else {
-                // Connections don't affect the shape of this squared-like
-                // pixel
-
-                Point vertex = _midpoint(Point(0, i), Point(1, i + 1));
-                cells_it->vertices.push_back(vertex + Point(.5, .5));
-            }
+            _complexBottomRight(graph_it, cells_it, 0, i);
 
             // Bottom-left
             cells_it->vertices.push_back(Point(0, i + 1));
@@ -576,38 +287,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->rgba[j] = graph_it->rgba[j];
 
             // Top-left
-            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                     (graph_it - _width - 1)) ) {
-                // this and top-left are connected
-
-                Point borderMid = _midpoint(Point(_width - 1, i),
-                                            Point(_width - 2, i - 1));
-                Point vertices[2] = {
-                    _midpoint(borderMid, Point(_width - 2, i)),
-                    _midpoint(borderMid, Point(_width - 1, i - 1))
-                };
-                for ( int k = 0 ; k != 2 ; ++k ) {
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertices[k], .5, .5, true));
-                }
-            } else if ( (graph_it - 1)->adj
-                        .count(const_cast<PixelGraph::Node*>
-                               (graph_it - _width)) ) {
-                // left and top are connected
-
-                Point vertex = _midpoint(_midpoint(Point(_width - 1, i),
-                                                   Point(_width - 2, i - 1)),
-                                         Point(_width - 1, i));
-                cells_it->vertices
-                    .push_back(Point::adjust(vertex, .5, .5, true));
-            } else {
-                // Connections don't affect the shape of this squared-like
-                // pixel
-
-                Point vertex = _midpoint(Point(_width - 1, i),
-                                         Point(_width - 2, i - 1));
-                cells_it->vertices.push_back(vertex + Point(.5, .5));
-            }
+            _complexTopLeft(graph_it, cells_it, _width - 1, i);
 
             // Top-right
             cells_it->vertices.push_back(Point(_width, i));
@@ -616,38 +296,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->vertices.push_back(Point(_width, i + 1));
 
             // Bottom-left
-            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                     (graph_it + _width - 1)) ) {
-                // this and bottom-left are connected
-
-                Point borderMid = _midpoint(Point(_width - 1, i),
-                                            Point(_width - 2, i + 1));
-                Point vertices[2] = {
-                    _midpoint(borderMid, Point(_width - 1, i + 1)),
-                    _midpoint(borderMid, Point(_width - 2, i))
-                };
-                for ( int k = 0 ; k != 2 ; ++k ) {
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertices[k], .5, .5, true));
-                }
-            } else if ( (graph_it - 1)->adj
-                        .count(const_cast<PixelGraph::Node*>
-                               (graph_it + _width)) ) {
-                // left and bottom are connected
-
-                Point vertex = _midpoint(_midpoint(Point(_width - 1, i),
-                                                   Point(_width - 2, i + 1)),
-                                         Point(_width - 1, i));
-                cells_it->vertices
-                    .push_back(Point::adjust(vertex, .5, .5, true));
-            } else {
-                // Connections don't affect the shape of this squared-like
-                // pixel
-
-                Point vertex = _midpoint(Point(_width - 1, i),
-                                         Point(_width - 2, i + 1));
-                cells_it->vertices.push_back(vertex + Point(.5, .5));
-            }
+            _complexBottomLeft(graph_it, cells_it, _width - 1, i);
 
             graph_it += _width;
             cells_it += _width;
@@ -669,40 +318,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
         cells_it->vertices.push_back(Point(1, 0));
 
         // Bottom-right
-        if ( _width > 1 && _height > 1 ) {
-            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                     (graph_it + _width + 1)) ) {
-                // this and bottom-right are connected
-
-                Point borderMid = _midpoint(Point(0, 0), Point(1, 1));
-                Point vertices[2] = {
-                    _midpoint(borderMid, Point(1, 0)),
-                    _midpoint(borderMid, Point(0, 1))
-                };
-                for ( int k = 0 ; k != 2 ; ++k ) {
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertices[k], .5, .5, true));
-                }
-            } else if ( (graph_it + 1)->adj
-                        .count(const_cast<PixelGraph::Node*>
-                               (graph_it + _width)) ) {
-                // right and bottom are connected
-
-                Point vertex = _midpoint(_midpoint(Point(0, 0),
-                                                   Point(1, 1)),
-                                         Point(0, 0));
-                cells_it->vertices
-                    .push_back(Point::adjust(vertex, .5, .5, true));
-            } else {
-                // Connections don't affect the shape of this squared-like
-                // pixel
-
-                Point vertex = _midpoint(Point(0, 0), Point(1, 1));
-                cells_it->vertices.push_back(vertex + Point(.5, .5));
-            }
-        } else {
-            cells_it->vertices.push_back(Point(1, 1));
-        }
+        _complexBottomRight(graph_it, cells_it, 0, 0);
 
         // Bottom-left
         cells_it->vertices.push_back(Point(0, 1));
@@ -725,42 +341,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
         cells_it->vertices.push_back(Point(_width, 1));
 
         // Bottom-left
-        if ( _height > 1 ) {
-            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                     (graph_it + _width - 1)) ) {
-                    // this and bottom-left are connected
-
-                    Point borderMid = _midpoint(Point(_width - 1, 0),
-                                                Point(_width - 2, 1));
-                    Point vertices[2] = {
-                        _midpoint(borderMid, Point(_width - 1, 1)),
-                        _midpoint(borderMid, Point(_width - 2, 0))
-                    };
-                    for ( int k = 0 ; k != 2 ; ++k ) {
-                        Point vertex = Point::adjust(vertices[k], .5, .5, true);
-                        cells_it->vertices.push_back(vertex);
-                    }
-                } else if ( (graph_it - 1)->adj
-                            .count(const_cast<PixelGraph::Node*>
-                                   (graph_it + _width)) ) {
-                    // left and bottom are connected
-
-                    Point vertex = _midpoint(_midpoint(Point(_width - 1, 0),
-                                                       Point(_width - 2, 1)),
-                                             Point(_width - 1, 0));
-                    cells_it->vertices
-                        .push_back(Point::adjust(vertex, .5, .5, true));
-                } else {
-                    // Connections don't affect the shape of this squared-like
-                    // pixel
-
-                    Point vertex = _midpoint(Point(_width - 1, 0),
-                                             Point(_width - 2, 1));
-                    cells_it->vertices.push_back(vertex + Point(.5, .5));
-                }
-        } else {
+        if ( _height > 1 )
+            _complexBottomLeft(graph_it, cells_it, _width - 1, 0);
+        else
             cells_it->vertices.push_back(Point(_width - 1, 1));
-        }
     }
 
     if ( _height > 1 ) {
@@ -775,42 +359,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
         cells_it->vertices.push_back(Point(0, _height - 1));
 
         // Top-right
-        if ( _width > 1) {
-            if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                     (graph_it - _width + 1)) ) {
-                // this and bottom-right are connected
-
-                Point borderMid = _midpoint(Point(0, _height - 1),
-                                            Point(1, _height - 2));
-                Point vertices[2] = {
-                    _midpoint(borderMid, Point(0, _height - 2)),
-                    _midpoint(borderMid, Point(1, _height - 1))
-                };
-                for ( int k = 0 ; k != 2 ; ++k ) {
-                    Point vertex = Point::adjust(vertices[k], .5, .5, true);
-                    cells_it->vertices.push_back(vertex);
-                }
-            } else if ( (graph_it + 1)->adj
-                        .count(const_cast<PixelGraph::Node*>
-                               (graph_it - _width)) ) {
-                // right and top are connected
-
-                Point vertex = _midpoint(_midpoint(Point(0, _height - 1),
-                                                   Point(1, _height - 2)),
-                                         Point(0, _height - 1));
-                cells_it->vertices
-                    .push_back(Point::adjust(vertex, .5, .5, true));
-            } else {
-                // Connections don't affect the shape of this squared-like
-                // pixel
-
-                Point vertex = _midpoint(Point(0, _height - 1),
-                                         Point(1, _height - 2));
-                cells_it->vertices.push_back(vertex + Point(.5, .5));
-            }
-        } else {
+        if ( _width > 1)
+            _complexTopRight(graph_it, cells_it, 0, _height - 1);
+        else
             cells_it->vertices.push_back(Point(1, _height - 1));
-        }
 
         // Bottom-right
         cells_it->vertices.push_back(Point(1, _height));
@@ -828,38 +380,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->rgba[i] = graph_it->rgba[i];
 
         // Top-left
-        if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                 (graph_it - _width - 1)) ) {
-            // this and top-left are connected
-
-            Point borderMid = _midpoint(Point(_width - 1, _height - 1),
-                                        Point(_width - 2, _height - 2));
-            Point vertices[2] = {
-                _midpoint(borderMid, Point(_width - 2, _height - 1)),
-                _midpoint(borderMid, Point(_width - 1, _height - 2))
-            };
-            for ( int k = 0 ; k != 2 ; ++k ) {
-                Point vertex = Point::adjust(vertices[k], .5, .5, true);
-                cells_it->vertices.push_back(vertex);
-            }
-        } else if ( (graph_it - 1)->adj
-                    .count(const_cast<PixelGraph::Node*>
-                           (graph_it - _width)) ) {
-            // left and top are connected
-
-            Point vertex = _midpoint(_midpoint(Point(_width - 1, _height - 1),
-                                               Point(_width - 2, _height - 2)),
-                                     Point(_width - 1, _height - 1));
-            cells_it->vertices
-                .push_back(Point::adjust(vertex, .5, .5, true));
-        } else {
-            // Connections don't affect the shape of this squared-like
-            // pixel
-
-            Point vertex = _midpoint(Point(_width - 1, _height - 1),
-                                     Point(_width - 2, _height - 2));
-            cells_it->vertices.push_back(vertex + Point(.5, .5));
-        }
+        _complexTopLeft(graph_it, cells_it, _width - 1, _height - 1);
 
         // Top-right
         cells_it->vertices.push_back(Point(_width, _height - 1));
@@ -869,6 +390,145 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
 
         // Bottom-left
         cells_it->vertices.push_back(Point(_width - 1, _height));
+    }
+}
+
+template<class T> inline void
+SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
+                                      Cell *const cells_it, int x, int y)
+{
+    if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                             (graph_it - _width - 1)) ) {
+        // this and top-left are connected
+
+        Point borderMid = _midpoint(Point(x, y), Point(x - 1, y - 1));
+        Point vertices[2] = {
+            _midpoint(borderMid, Point(x - 1, y)),
+            _midpoint(borderMid, Point(x, y - 1))
+        };
+        for ( int k = 0 ; k != 2 ; ++k ) {
+            Point vertex = Point::adjust(vertices[k], .5, .5, true);
+            cells_it->vertices.push_back(vertex);
+        }
+    } else if ( (graph_it - 1)->adj
+                .count(const_cast<PixelGraph::Node*>
+                       (graph_it - _width)) ) {
+        // left and top are connected
+
+        Point vertex = _midpoint(_midpoint(Point(x, y), Point(x - 1, y - 1)),
+                                 Point(x, y));
+        cells_it->vertices
+            .push_back(Point::adjust(vertex, .5, .5, true));
+    } else {
+        // Connections don't affect the shape of this squared-like
+        // pixel
+
+        Point vertex = _midpoint(Point(x, y), Point(x - 1, y - 1));
+        cells_it->vertices.push_back(vertex + Point(.5, .5));
+    }
+}
+
+template<class T> inline void
+SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
+                                       Cell *const cells_it, int x, int y)
+{
+    if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                             (graph_it - _width + 1)) ) {
+        // this and bottom-right are connected
+
+        Point borderMid = _midpoint(Point(x, y), Point(x + 1, y - 1));
+        Point vertices[2] = {
+            _midpoint(borderMid, Point(x, y - 1)),
+            _midpoint(borderMid, Point(x + 1, y))
+        };
+        for ( int k = 0 ; k != 2 ; ++k ) {
+            Point vertex = Point::adjust(vertices[k], .5, .5, true);
+            cells_it->vertices.push_back(vertex);
+        }
+    } else if ( (graph_it + 1)->adj
+                .count(const_cast<PixelGraph::Node*>(graph_it - _width)) ) {
+        // right and top are connected
+
+        Point vertex = _midpoint(_midpoint(Point(x, y), Point(x + 1, y - 1)),
+                                 Point(x, y));
+        cells_it->vertices
+            .push_back(Point::adjust(vertex, .5, .5, true));
+    } else {
+        // Connections don't affect the shape of this squared-like
+        // pixel
+
+        Point vertex = _midpoint(Point(x, y), Point(x + 1, y - 1));
+        cells_it->vertices.push_back(vertex + Point(.5, .5));
+    }
+}
+
+template<class T> inline void
+SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it,
+                                          Cell *const cells_it, int x, int y)
+{
+    using colorspace::contour_edge;
+
+    if ( graph_it->adj
+         .count(const_cast<PixelGraph::Node*>(graph_it + _width + 1)) ) {
+        // this and bottom-right are connected
+
+        Point borderMid = _midpoint(Point(x, y), Point(x + 1, y + 1));
+        Point vertices[2] = {
+            _midpoint(borderMid, Point(x + 1, y)),
+            _midpoint(borderMid, Point(x, y + 1))
+        };
+        for ( int k = 0 ; k != 2 ; ++k ) {
+            cells_it->vertices
+                .push_back(Point::adjust(vertices[k], .5, .5, true));
+        }
+    } else if ( (graph_it + 1)->adj
+                .count(const_cast<PixelGraph::Node*>(graph_it + _width)) ) {
+        // right and bottom are connected
+
+        Point vertex = _midpoint(_midpoint(Point(x, y), Point(x + 1, y + 1)),
+                                 Point(x, y));
+        cells_it->vertices
+            .push_back(Point::adjust(vertex, .5, .5, true));
+    } else {
+        // Connections don't affect the shape of this squared-like
+        // pixel
+
+        Point vertex = _midpoint(Point(x, y), Point(x + 1, y + 1));
+        cells_it->vertices.push_back(vertex + Point(.5, .5));
+    }
+}
+
+template<class T> inline void
+SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
+                                         Cell *const cells_it, int x, int y)
+{
+    if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                             (graph_it + _width - 1)) ) {
+        // this and bottom-left are connected
+
+        Point borderMid = _midpoint(Point(x, y), Point(x - 1, y + 1));
+        Point vertices[2] = {
+            _midpoint(borderMid, Point(x, y + 1)),
+            _midpoint(borderMid, Point(x - 1, y))
+        };
+        for ( int k = 0 ; k != 2 ; ++k ) {
+            Point vertex = Point::adjust(vertices[k], .5, .5, true);
+            cells_it->vertices.push_back(vertex);
+        }
+    } else if ( (graph_it - 1)->adj
+                .count(const_cast<PixelGraph::Node*>(graph_it + _width)) ) {
+        // left and bottom are connected
+
+        Point vertex = _midpoint(_midpoint(Point(x, y), Point(x - 1, y + 1)),
+                                 Point(x, y));
+        cells_it->vertices
+            .push_back(Point::adjust(vertex, .5, .5, true));
+    } else {
+        // Connections don't affect the shape of this squared-like
+        // pixel
+
+        Point vertex = _midpoint(Point(x, y), Point(x - 1, y + 1));
+        cells_it->vertices.push_back(vertex + Point(.5, .5));
     }
 }
 

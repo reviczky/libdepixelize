@@ -22,6 +22,9 @@
     Lesser General Public License for more details.
 */
 
+#ifndef LIBDEPIXELIZE_TRACER_YUV_H
+#define LIBDEPIXELIZE_TRACER_YUV_H
+
 #include <glib/gtypes.h>
 
 namespace Tracer {
@@ -43,7 +46,7 @@ inline void rgb2yuv(const guint8 rgb[], guint8 yuv[])
     rgb2yuv(rgb[0], rgb[1], rgb[2], yuv[0], yuv[1], yuv[2]);
 }
 
-inline bool dissimilar_colors(guint8 a[], guint8 b[])
+inline bool dissimilar_colors(const guint8 a[], const guint8 b[])
 {
     // C uses row-major order, so 
     // A[2][3] = { {1, 2, 3}, {4, 5, 6} } = {1, 2, 3, 4, 5, 6}
@@ -58,12 +61,12 @@ inline bool dissimilar_colors(guint8 a[], guint8 b[])
         || abs(yuv[0][2] - yuv[1][2]) > 6;
 }
 
-inline bool similar_colors(guint8 a[], guint8 b[])
+inline bool similar_colors(const guint8 a[], const guint8 b[])
 {
     return !dissimilar_colors(a, b);
 }
 
-inline bool shading_edge(guint8 a[], guint8 b[])
+inline bool shading_edge(const guint8 a[], const guint8 b[])
 {
     // C uses row-major order, so 
     // A[2][3] = { {1, 2, 3}, {4, 5, 6} } = {1, 2, 3, 4, 5, 6}
@@ -78,13 +81,15 @@ inline bool shading_edge(guint8 a[], guint8 b[])
         || abs(yuv[0][2] - yuv[1][2]) <= 100;
 }
 
-inline bool contour_edge(guint8 a[], guint8 b[])
+inline bool contour_edge(const guint8 a[], const guint8 b[])
 {
     return !shading_edge(a, b);
 }
 
 } // namespace colorspace
 } // namespace Tracer
+
+#endif // LIBDEPIXELIZE_TRACER_YUV_H
 
 /*
   Local Variables:

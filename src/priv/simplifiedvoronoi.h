@@ -397,6 +397,8 @@ template<class T> inline void
 SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                                       Cell *const cells_it, int x, int y)
 {
+    using colorspace::contour_edge;
+
     if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                              (graph_it - _width - 1)) ) {
         // this and top-left are connected
@@ -423,8 +425,125 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
         // Connections don't affect the shape of this squared-like
         // pixel
 
-        Point vertex = _midpoint(Point(x, y), Point(x - 1, y - 1));
-        cells_it->vertices.push_back(vertex + Point(.5, .5));
+        Point vertex
+            = _midpoint(Point(x, y), Point(x - 1, y - 1)) + Point(.5, .5);
+
+        // compute smoothness
+        if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                 (graph_it - 1)) ) {
+            // this and left are connected
+
+            if ( !(graph_it - _width)->adj.count(const_cast<PixelGraph::Node*>
+                                                 (graph_it - _width - 1)) ) {
+                // top and top-left are disconnected
+
+                bool foreign_is_contour
+                    = contour_edge((graph_it - _width)->rgba,
+                                   (graph_it - _width - 1)->rgba);
+
+                switch ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                         + contour_edge((graph_it - 1)->rgba,
+                                        (graph_it - _width - 1)->rgba)
+                         + foreign_is_contour ) {
+                    case 2:
+                        vertex.smooth = !foreign_is_contour;
+                        break;
+                    default:
+                        assert(("precondition failed", false));
+                    case 3: case 1: case 0:
+                        // {this, left} is the pair with the angle closest to
+                        // 180 degrees
+                        vertex.smooth = true;
+                }
+            } else {
+                // there might be 2-color, then vertex.smooth = true
+
+                // or it might be 1-color and doesn't matter,
+                // because the current node will disappear
+                vertex.smooth = true;
+            }
+        } else if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                        (graph_it - _width)) ) {
+            // this and top are connected
+
+            if ( !(graph_it - 1)->adj.count(const_cast<PixelGraph::Node*>
+                                            (graph_it - _width - 1)) ) {
+                // left and top-left are disconnected
+
+                bool foreign_is_contour
+                    = contour_edge((graph_it - 1)->rgba,
+                                   (graph_it - _width - 1)->rgba);
+
+                switch ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                         + contour_edge((graph_it - _width)->rgba,
+                                        (graph_it - _width - 1)->rgba)
+                         + foreign_is_contour ) {
+                    case 2:
+                        vertex.smooth = !foreign_is_contour;
+                        break;
+                    default:
+                        assert(("precondition failed", false));
+                    case 3: case 1: case 0:
+                        // {this, top} is the pair with the angle closest
+                        // to 180 degrees
+                        vertex.smooth = true;
+                }
+            } else {
+                // there might be 2-color, then vertex.smooth = true
+
+                // or it might be 1-color and doesn't matter,
+                // because the current node will disappear
+                vertex.smooth = true;
+            }
+        } else if ( (graph_it - 1)->adj.count(const_cast<PixelGraph::Node*>
+                                              (graph_it - _width - 1)) ) {
+            // left and top-left are connected
+
+            bool foreign_is_contour
+                = contour_edge((graph_it - _width)->rgba,
+                               (graph_it - _width - 1)->rgba);
+
+            switch ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                     + contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                     + foreign_is_contour ) {
+                case 2:
+                    vertex.smooth = !foreign_is_contour;
+                    break;
+                default:
+                    assert(("precondition failed", false));
+                case 3: case 1: case 0:
+                    // {left, top-left} is the pair with the angle closest to
+                    // 180 degrees
+                    vertex.smooth = false;
+            }
+        } else if ( (graph_it - _width)->adj.count(const_cast<PixelGraph::Node*>
+                                                   (graph_it - _width - 1)) ) {
+            // top and top-left are connected
+
+            bool foreign_is_contour
+                = contour_edge((graph_it - 1)->rgba,
+                               (graph_it - _width - 1)->rgba);
+
+            switch ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                     + contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                     + foreign_is_contour ) {
+                case 2:
+                    vertex.smooth = !foreign_is_contour;
+                    break;
+                default:
+                    assert(("precondition failed", false));
+                case 3: case 1: case 0:
+                    // {top, top-left} is the pair with the angle closest to
+                    // 180 degrees
+                    vertex.smooth = false;
+            }
+        } else {
+            // there is a 4-color pattern, where the current node won't be
+            // smooth
+            vertex.smooth = false;
+        }
+
+        cells_it->vertices.push_back(vertex);
     }
 }
 
@@ -432,6 +551,8 @@ template<class T> inline void
 SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                                        Cell *const cells_it, int x, int y)
 {
+    using colorspace::contour_edge;
+
     if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                              (graph_it - _width + 1)) ) {
         // this and bottom-right are connected
@@ -457,8 +578,125 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
         // Connections don't affect the shape of this squared-like
         // pixel
 
-        Point vertex = _midpoint(Point(x, y), Point(x + 1, y - 1));
-        cells_it->vertices.push_back(vertex + Point(.5, .5));
+        Point vertex
+            = _midpoint(Point(x, y), Point(x + 1, y - 1)) + Point(.5, .5);
+
+        // compute smoothness
+        if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                 (graph_it + 1)) ) {
+            // this and right are connected
+
+            if ( !(graph_it - _width)->adj.count(const_cast<PixelGraph::Node*>
+                                                (graph_it - _width + 1)) ) {
+                // top and top-right are disconnected
+
+                bool foreign_is_contour
+                    = contour_edge((graph_it - _width)->rgba,
+                                   (graph_it - _width + 1)->rgba);
+
+                switch ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                         + contour_edge((graph_it + 1)->rgba,
+                                        (graph_it - _width + 1)->rgba)
+                         + foreign_is_contour ) {
+                    case 2:
+                        vertex.smooth = !foreign_is_contour;
+                        break;
+                    default:
+                        assert(("precondition failed", false));
+                    case 3: case 1: case 0:
+                        // {this, right} is the pair with the angle closest to
+                        // 180 degrees
+                        vertex.smooth = true;
+                }
+            } else {
+                // there might be 2-color, then vertex.smooth = true
+
+                // or it might be 1-color and doesn't matter,
+                // because the current node will disappear
+                vertex.smooth = true;
+            }
+        } else if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                        (graph_it - _width)) ) {
+            // this and top are connected
+
+            if ( !(graph_it + 1)->adj.count(const_cast<PixelGraph::Node*>
+                                            (graph_it - _width + 1)) ) {
+                // right and top-right are disconnected
+
+                bool foreign_is_contour
+                    = contour_edge((graph_it + 1)->rgba,
+                                   (graph_it - _width + 1)->rgba);
+
+                switch ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                         + contour_edge((graph_it - _width)->rgba,
+                                        (graph_it - _width + 1)->rgba)
+                         + foreign_is_contour ) {
+                    case 2:
+                        vertex.smooth = !foreign_is_contour;
+                        break;
+                    default:
+                        assert(("precondition failed", false));
+                    case 3: case 1: case 0:
+                        // {this, top} is the pair with the angle closest to
+                        // 180 degrees
+                        vertex.smooth = true;
+                }
+            } else {
+                // there might be 2-color, then vertex.smooth = true
+
+                // or it might be 1-color and doesn't matter,
+                // because the current node will disappear
+                vertex.smooth = true;
+            }
+        } else if ( (graph_it + 1)->adj.count(const_cast<PixelGraph::Node*>
+                                              (graph_it - _width + 1)) ) {
+            // right and top-right are connected
+
+            bool foreign_is_contour
+                = contour_edge((graph_it - _width)->rgba,
+                               (graph_it - _width + 1)->rgba);
+
+            switch ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                     + contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                     + foreign_is_contour ) {
+                case 2:
+                    vertex.smooth = !foreign_is_contour;
+                    break;
+                default:
+                    assert(("precondition failed", false));
+                case 3: case 1: case 0:
+                    // {right, top-right} is the pair with the angle closest to
+                    // 180 degrees
+                    vertex.smooth = false;
+            }
+        } else if ( (graph_it - _width)->adj.count(const_cast<PixelGraph::Node*>
+                                                   (graph_it - _width + 1)) ) {
+            // top and top-right are connected
+
+            bool foreign_is_contour
+                = contour_edge((graph_it + 1)->rgba,
+                               (graph_it - _width + 1)->rgba);
+
+            switch ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                     + contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                     + foreign_is_contour ) {
+                case 2:
+                    vertex.smooth = !foreign_is_contour;
+                    break;
+                default:
+                    assert(("precondition failed", 0));
+                case 3: case 1: case 0:
+                    // {top, top-right} is the pair with the angle closest to
+                    // 180 degrees
+                    vertex.smooth = false;
+            }
+        } else {
+            // there is a 4-color pattern, where the current node
+            // won't be smooth
+            vertex.smooth = false;
+        }
+
+        cells_it->vertices.push_back(vertex);
     }
 }
 
@@ -493,8 +731,125 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
         // Connections don't affect the shape of this squared-like
         // pixel
 
-        Point vertex = _midpoint(Point(x, y), Point(x + 1, y + 1));
-        cells_it->vertices.push_back(vertex + Point(.5, .5));
+        Point vertex
+            = _midpoint(Point(x, y), Point(x + 1, y + 1)) + Point(.5, .5);
+
+        // compute smoothness
+        if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                 (graph_it + 1)) ) {
+            // this and right are connected
+
+            if ( !(graph_it + _width)->adj.count(const_cast<PixelGraph::Node*>
+                                                 (graph_it + _width + 1)) ) {
+                // bottom and bottom-right are disconnected
+
+                bool foreign_is_contour
+                    = contour_edge((graph_it + _width)->rgba,
+                                   (graph_it + _width + 1)->rgba);
+
+                switch ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                         + contour_edge((graph_it + 1)->rgba,
+                                        (graph_it + _width + 1)->rgba)
+                         + foreign_is_contour ) {
+                    case 2:
+                        vertex.smooth = !foreign_is_contour;
+                        break;
+                    default:
+                        assert(("precondition failed", false));
+                    case 3: case 1: case 0:
+                        // {this, right} is the pair with the angle
+                        // closest to 180 degrees
+                        vertex.smooth = true;
+                }
+            } else {
+                // there might be 2-color, then vertex.smooth = true
+
+                // or it might be 1-color and doesn't matter,
+                // because the current node will disappear
+                vertex.smooth = true;
+            }
+        } else if ( graph_it->adj
+                    .count(const_cast<PixelGraph::Node*>(graph_it + _width)) ) {
+            // this and bottom are connected
+
+            if ( !(graph_it + 1)->adj
+                 .count(const_cast<PixelGraph::Node*>(graph_it + _width + 1))) {
+                // right and bottom-right are disconnected
+
+                bool foreign_is_contour
+                    = contour_edge((graph_it + 1)->rgba,
+                                   (graph_it + _width + 1)->rgba);
+
+                switch ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                         + contour_edge((graph_it + _width)->rgba,
+                                        (graph_it + _width + 1)->rgba)
+                         + foreign_is_contour ) {
+                    case 2:
+                        vertex.smooth = !foreign_is_contour;
+                        break;
+                    default:
+                        assert(("precondition failed", false));
+                    case 3: case 1: case 0:
+                        // {this, bottom} is the pair with the angle
+                        // closest to 180 degrees
+                        vertex.smooth = true;
+                }
+            } else {
+                // there might be 2-color, then vertex.smooth = true
+
+                // or it might be 1-color and doesn't matter,
+                // because the current node will disappear
+                vertex.smooth = true;
+            }
+        } else if ( (graph_it + 1)->adj.count(const_cast<PixelGraph::Node*>
+                                              (graph_it + _width + 1)) ) {
+            // right and bottom-right are connected
+
+            bool foreign_is_contour
+                = contour_edge((graph_it + _width)->rgba,
+                               (graph_it + _width + 1)->rgba);
+
+            switch ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                     + contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                     + foreign_is_contour ) {
+                case 2:
+                    vertex.smooth = !foreign_is_contour;
+                    break;
+                default:
+                    assert(("precondition failed", false));
+                case 3: case 1: case 0:
+                    // {right, bottom-right} is the pair with the
+                    // angle closest to 180 degrees
+                    vertex.smooth = false;
+            }
+        } else if ( (graph_it + _width)->adj.count(const_cast<PixelGraph::Node*>
+                                                   (graph_it + _width + 1)) ) {
+            // bottom and bottom-right are connected
+
+            bool foreign_is_contour
+                = contour_edge((graph_it + 1)->rgba,
+                               (graph_it + _width + 1)->rgba);
+
+            switch ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                     + contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                     + foreign_is_contour ) {
+                case 2:
+                    vertex.smooth = !foreign_is_contour;
+                    break;
+                default:
+                    assert(("precondition failed", false));
+                case 3: case 1: case 0:
+                    // {bottom, bottom-right} is the pair with the
+                    // angle closest to 180 degrees
+                    vertex.smooth = false;
+            }
+        } else {
+            // there is a 4-color pattern, where the current node
+            // won't be smooth
+            vertex.smooth = false;
+        }
+
+        cells_it->vertices.push_back(vertex);
     }
 }
 
@@ -502,6 +857,8 @@ template<class T> inline void
 SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                                          Cell *const cells_it, int x, int y)
 {
+    using colorspace::contour_edge;
+
     if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
                              (graph_it + _width - 1)) ) {
         // this and bottom-left are connected
@@ -527,8 +884,124 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
         // Connections don't affect the shape of this squared-like
         // pixel
 
-        Point vertex = _midpoint(Point(x, y), Point(x - 1, y + 1));
-        cells_it->vertices.push_back(vertex + Point(.5, .5));
+        Point vertex
+            = _midpoint(Point(x, y), Point(x - 1, y + 1)) + Point(.5, .5);
+
+        // compute smoothness
+        if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                 (graph_it - 1)) ) {
+            // this and left are connected
+
+            if ( !(graph_it + _width)->adj.count(const_cast<PixelGraph::Node*>
+                                                 (graph_it + _width - 1)) ) {
+                // bottom and bottom-left are disconnected
+
+                bool foreign_is_contour
+                    = contour_edge((graph_it + _width)->rgba,
+                                   (graph_it + _width - 1)->rgba);
+
+                switch ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                         + contour_edge((graph_it - 1)->rgba,
+                                        (graph_it + _width - 1)->rgba)
+                         + foreign_is_contour ) {
+                    case 2:
+                        vertex.smooth = !foreign_is_contour;
+                        break;
+                    default:
+                        assert(("precondition failed", false));
+                    case 3: case 1: case 0:
+                        // {this, left} is the pair with the angle closest to
+                        // 180 degrees
+                        vertex.smooth = true;
+                }
+            } else {
+                // there might be 2-color, then vertex.smooth = true
+
+                // or it might be 1-color and doesn't matter,
+                // because the current node will disappear
+                vertex.smooth = true;
+            }
+        } else if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
+                                        (graph_it + _width)) ) {
+            // this and bottom are connected
+
+            if ( !(graph_it - 1)->adj.count(const_cast<PixelGraph::Node*>
+                                            (graph_it + _width - 1)) ) {
+                // left and bottom-left are disconnected
+
+                bool foreign_is_contour
+                    = contour((graph_it - 1)->rgba,
+                              (graph_it + _width - 1)->rgba);
+
+                switch ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                         + contour_edge((graph_it + _width)->rgba,
+                                        (graph_it + _width - 1)->rgba)
+                         + foreign_is_contour ) {
+                    case 2:
+                        vertex.smooth = !foreign_is_contour;
+                        break;
+                    default:
+                        assert(("precondition failed", false));
+                    case 3: case 1: case 0:
+                        // {this, bottom} is the pair with the angle closest to
+                        // 180 degrees
+                        vertex.smooth = true;
+                }
+            } else {
+                // there might be 2-color, then vertex.smooth = true
+
+                // or it might be 1-color and doesn't matter,
+                // because the current node will disappear
+                vertex.smooth = true;
+            }
+        } else if ( (graph_it - 1)->adj.count(const_cast<PixelGraph::Node*>
+                                              (graph_it + _width - 1)) ) {
+            // left and bottom-left are connected
+
+            bool foreign_is_contour
+                = contour_edge((graph_it + _width)->rgba,
+                               (graph_it + _width - 1)->rgba);
+
+            switch ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                     + contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                     + foreign_is_contour ) {
+                case 2:
+                    vertex.smooth = !foreign_is_contour;
+                    break;
+                default:
+                    assert(("precondition failed", false));
+                case 3: case 1: case 0:
+                    // {left, bottom-left} is the pair with the angle closest to
+                    // 180 degrees
+                    vertex.smooth = false;
+            }
+        } else if ( (graph_it + _width)->adj.count(const_cast<PixelGraph::Node*>
+                                                   (graph_it + _width - 1)) ) {
+            // bottom and bottom-left are connected
+
+            bool foreign_is_contour
+                = contour((graph_it - 1)->rgba, (graph_it + _width - 1)->rgba);
+
+            switch ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                     + contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                     + foreign_is_contour ) {
+                case 2:
+                    vertex.smooth = !foreign_is_contour;
+                    break;
+                default:
+                    assert(("precondition failed", false));
+                case 3: case 1: case 0:
+                    // {bottom, bottom-left} is the pair with the angle closest
+                    // to 180 degrees
+                    vertex.smooth = false;
+            }
+        } else {
+            // there is a 4-color pattern, where the current node
+            // won't be smooth
+            vertex.smooth = false;
+        }
+
+        cells_it->vertices.push_back(vertex);
     }
 }
 

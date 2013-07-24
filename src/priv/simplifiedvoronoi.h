@@ -930,8 +930,8 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 // left and bottom-left are disconnected
 
                 bool foreign_is_contour
-                    = contour((graph_it - 1)->rgba,
-                              (graph_it + _width - 1)->rgba);
+                    = contour_edge((graph_it - 1)->rgba,
+                                   (graph_it + _width - 1)->rgba);
 
                 switch ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
                          + contour_edge((graph_it + _width)->rgba,
@@ -980,7 +980,8 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
             // bottom and bottom-left are connected
 
             bool foreign_is_contour
-                = contour((graph_it - 1)->rgba, (graph_it + _width - 1)->rgba);
+                = contour_edge((graph_it - 1)->rgba,
+                               (graph_it + _width - 1)->rgba);
 
             switch ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
                      + contour_edge(graph_it->rgba, (graph_it - 1)->rgba)

@@ -27,6 +27,7 @@
 
 #include "pixelgraph.h"
 #include "yuv.h"
+#include "point.h"
 
 namespace Tracer {
 
@@ -34,7 +35,7 @@ template<typename T>
 class SimplifiedVoronoi
 {
 public:
-    struct Point
+    /*struct Point
     {
         Point() {}
         Point(T x, T y) : x(x), y(y) {}
@@ -45,22 +46,18 @@ public:
             return Point(x + rhs.x, y + rhs.y);
         }
 
-        static Point adjust(const Point &p, T dx, T dy, bool smooth)
-        {
-            return Point(p.x + dx, p.y + dy, smooth);
-        }
+        
 
-        /**
-         * Value is only accurate if edge is visible.
-         *
-         * This decision was made because invisible edges will disappear
-         * during polygon-union, the next phase of Kopf-Lischinski.
-         */
         bool smooth;
 
         T x, y;
-    };
+    };*/
 
+    /**
+     * The "smooth" attribute of each vertex is only accurate if edge is
+     * visible. This decision was made because invisible edges will disappear
+     * during polygon-union, the next phase of Kopf-Lischinski.
+     */
     struct Cell
     {
         // There may not exist more than 8 vertices per cell and a
@@ -68,7 +65,7 @@ public:
         // by avoiding memory fragmentation. Serious testing is needed.
 
         // The vertices are filled in clockwise order
-        std::vector<Point> vertices;
+        std::vector< Point<T> > vertices;
         guint8 rgba[4];
     };
 
@@ -142,9 +139,14 @@ public:
     }
 
 private:
-    static Point _midpoint(const Point &p1, const Point p2)
+    static Point<T> _midpoint(const Point<T> &p1, const Point<T> p2)
     {
-        return Point((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+        return Point<T>((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+    }
+
+    static Point<T> _adjust(const Point<T> &p, T dx, T dy, bool smooth)
+    {
+        return Point<T>(p.x + dx, p.y + dy, smooth);
     }
 
     // these four functions should only be called by the constructor
@@ -213,10 +215,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->rgba[j] = graph_it->rgba[j];
 
             // Top-left
-            cells_it->vertices.push_back(Point(i, 0));
+            cells_it->vertices.push_back(Point<T>(i, 0));
 
             // Top-right
-            cells_it->vertices.push_back(Point(i + 1, 0));
+            cells_it->vertices.push_back(Point<T>(i + 1, 0));
 
             // Bottom-right
             _complexBottomRight(graph_it, cells_it, i, 0);
@@ -244,10 +246,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             _complexTopRight(graph_it, cells_it, i, _height - 1);
 
             // Bottom-right
-            cells_it->vertices.push_back(Point(i + 1, _height));
+            cells_it->vertices.push_back(Point<T>(i + 1, _height));
 
             // Bottom-left
-            cells_it->vertices.push_back(Point(i, _height));
+            cells_it->vertices.push_back(Point<T>(i, _height));
         }
     }
 
@@ -261,7 +263,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->rgba[j] = graph_it->rgba[j];
 
             // Top-left
-            cells_it->vertices.push_back(Point(0, i));
+            cells_it->vertices.push_back(Point<T>(0, i));
 
             // Top-right
             _complexTopRight(graph_it, cells_it, 0, i);
@@ -270,7 +272,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             _complexBottomRight(graph_it, cells_it, 0, i);
 
             // Bottom-left
-            cells_it->vertices.push_back(Point(0, i + 1));
+            cells_it->vertices.push_back(Point<T>(0, i + 1));
 
             graph_it += _width;
             cells_it += _width;
@@ -290,10 +292,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             _complexTopLeft(graph_it, cells_it, _width - 1, i);
 
             // Top-right
-            cells_it->vertices.push_back(Point(_width, i));
+            cells_it->vertices.push_back(Point<T>(_width, i));
 
             // Bottom-right
-            cells_it->vertices.push_back(Point(_width, i + 1));
+            cells_it->vertices.push_back(Point<T>(_width, i + 1));
 
             // Bottom-left
             _complexBottomLeft(graph_it, cells_it, _width - 1, i);
@@ -312,16 +314,16 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->rgba[i] = graph_it->rgba[i];
 
         // Top-left
-        cells_it->vertices.push_back(Point(0, 0));
+        cells_it->vertices.push_back(Point<T>(0, 0));
 
         // Top-right
-        cells_it->vertices.push_back(Point(1, 0));
+        cells_it->vertices.push_back(Point<T>(1, 0));
 
         // Bottom-right
         _complexBottomRight(graph_it, cells_it, 0, 0);
 
         // Bottom-left
-        cells_it->vertices.push_back(Point(0, 1));
+        cells_it->vertices.push_back(Point<T>(0, 1));
     }
 
     if ( _width > 1 ) {
@@ -332,19 +334,19 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->rgba[i] = graph_it->rgba[i];
 
         // Top-left
-        cells_it->vertices.push_back(Point(_width - 1, 0));
+        cells_it->vertices.push_back(Point<T>(_width - 1, 0));
 
         // Top-right
-        cells_it->vertices.push_back(Point(_width, 0));
+        cells_it->vertices.push_back(Point<T>(_width, 0));
 
         // Bottom-right
-        cells_it->vertices.push_back(Point(_width, 1));
+        cells_it->vertices.push_back(Point<T>(_width, 1));
 
         // Bottom-left
         if ( _height > 1 )
             _complexBottomLeft(graph_it, cells_it, _width - 1, 0);
         else
-            cells_it->vertices.push_back(Point(_width - 1, 1));
+            cells_it->vertices.push_back(Point<T>(_width - 1, 1));
     }
 
     if ( _height > 1 ) {
@@ -356,19 +358,19 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->rgba[i] = graph_it->rgba[i];
 
         // Top-left
-        cells_it->vertices.push_back(Point(0, _height - 1));
+        cells_it->vertices.push_back(Point<T>(0, _height - 1));
 
         // Top-right
         if ( _width > 1)
             _complexTopRight(graph_it, cells_it, 0, _height - 1);
         else
-            cells_it->vertices.push_back(Point(1, _height - 1));
+            cells_it->vertices.push_back(Point<T>(1, _height - 1));
 
         // Bottom-right
-        cells_it->vertices.push_back(Point(1, _height));
+        cells_it->vertices.push_back(Point<T>(1, _height));
 
         // Bottom-left
-        cells_it->vertices.push_back(Point(0, _height));
+        cells_it->vertices.push_back(Point<T>(0, _height));
     }
 
     if ( _width > 1 && _height > 1 ) {
@@ -383,13 +385,13 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
         _complexTopLeft(graph_it, cells_it, _width - 1, _height - 1);
 
         // Top-right
-        cells_it->vertices.push_back(Point(_width, _height - 1));
+        cells_it->vertices.push_back(Point<T>(_width, _height - 1));
 
         // Bottom-right
-        cells_it->vertices.push_back(Point(_width, _height));
+        cells_it->vertices.push_back(Point<T>(_width, _height));
 
         // Bottom-left
-        cells_it->vertices.push_back(Point(_width - 1, _height));
+        cells_it->vertices.push_back(Point<T>(_width - 1, _height));
     }
 }
 
@@ -403,13 +405,13 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                              (graph_it - _width - 1)) ) {
         // this and top-left are connected
 
-        Point borderMid = _midpoint(Point(x, y), Point(x - 1, y - 1));
-        Point vertices[2] = {
-            _midpoint(borderMid, Point(x - 1, y)),
-            _midpoint(borderMid, Point(x, y - 1))
+        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x - 1, y - 1));
+        Point<T> vertices[2] = {
+            _midpoint(borderMid, Point<T>(x - 1, y)),
+            _midpoint(borderMid, Point<T>(x, y - 1))
         };
         for ( int k = 0 ; k != 2 ; ++k ) {
-            Point vertex = Point::adjust(vertices[k], .5, .5, true);
+            Point<T> vertex = _adjust(vertices[k], .5, .5, true);
             cells_it->vertices.push_back(vertex);
         }
     } else if ( (graph_it - 1)->adj
@@ -417,16 +419,16 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                        (graph_it - _width)) ) {
         // left and top are connected
 
-        Point vertex = _midpoint(_midpoint(Point(x, y), Point(x - 1, y - 1)),
-                                 Point(x, y));
+        Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x - 1, y - 1)),
+                                 Point<T>(x, y));
         cells_it->vertices
-            .push_back(Point::adjust(vertex, .5, .5, true));
+            .push_back(_adjust(vertex, .5, .5, true));
     } else {
         // Connections don't affect the shape of this squared-like
         // pixel
 
-        Point vertex
-            = _midpoint(Point(x, y), Point(x - 1, y - 1)) + Point(.5, .5);
+        Point<T> vertex
+            = _midpoint(Point<T>(x, y), Point<T>(x - 1, y - 1)) + Point<T>(.5, .5);
 
         // compute smoothness
         if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
@@ -449,7 +451,7 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                         vertex.smooth = !foreign_is_contour;
                         break;
                     default:
-                        assert(("precondition failed", false));
+                        assert(((void)"precondition failed", false));
                     case 3: case 1: case 0:
                         // {this, left} is the pair with the angle closest to
                         // 180 degrees
@@ -482,7 +484,7 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                         vertex.smooth = !foreign_is_contour;
                         break;
                     default:
-                        assert(("precondition failed", false));
+                        assert(((void)"precondition failed", false));
                     case 3: case 1: case 0:
                         // {this, top} is the pair with the angle closest
                         // to 180 degrees
@@ -510,7 +512,7 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                     vertex.smooth = !foreign_is_contour;
                     break;
                 default:
-                    assert(("precondition failed", false));
+                    assert(((void)"precondition failed", false));
                 case 3: case 1: case 0:
                     // {left, top-left} is the pair with the angle closest to
                     // 180 degrees
@@ -531,7 +533,7 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                     vertex.smooth = !foreign_is_contour;
                     break;
                 default:
-                    assert(("precondition failed", false));
+                    assert(((void)"precondition failed", false));
                 case 3: case 1: case 0:
                     // {top, top-left} is the pair with the angle closest to
                     // 180 degrees
@@ -557,29 +559,29 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                              (graph_it - _width + 1)) ) {
         // this and bottom-right are connected
 
-        Point borderMid = _midpoint(Point(x, y), Point(x + 1, y - 1));
-        Point vertices[2] = {
-            _midpoint(borderMid, Point(x, y - 1)),
-            _midpoint(borderMid, Point(x + 1, y))
+        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1));
+        Point<T> vertices[2] = {
+            _midpoint(borderMid, Point<T>(x, y - 1)),
+            _midpoint(borderMid, Point<T>(x + 1, y))
         };
         for ( int k = 0 ; k != 2 ; ++k ) {
-            Point vertex = Point::adjust(vertices[k], .5, .5, true);
+            Point<T> vertex = _adjust(vertices[k], .5, .5, true);
             cells_it->vertices.push_back(vertex);
         }
     } else if ( (graph_it + 1)->adj
                 .count(const_cast<PixelGraph::Node*>(graph_it - _width)) ) {
         // right and top are connected
 
-        Point vertex = _midpoint(_midpoint(Point(x, y), Point(x + 1, y - 1)),
-                                 Point(x, y));
+        Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1)),
+                                 Point<T>(x, y));
         cells_it->vertices
-            .push_back(Point::adjust(vertex, .5, .5, true));
+            .push_back(_adjust(vertex, .5, .5, true));
     } else {
         // Connections don't affect the shape of this squared-like
         // pixel
 
-        Point vertex
-            = _midpoint(Point(x, y), Point(x + 1, y - 1)) + Point(.5, .5);
+        Point<T> vertex
+            = _midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1)) + Point<T>(.5, .5);
 
         // compute smoothness
         if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
@@ -602,7 +604,7 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                         vertex.smooth = !foreign_is_contour;
                         break;
                     default:
-                        assert(("precondition failed", false));
+                        assert(((void)"precondition failed", false));
                     case 3: case 1: case 0:
                         // {this, right} is the pair with the angle closest to
                         // 180 degrees
@@ -635,7 +637,7 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                         vertex.smooth = !foreign_is_contour;
                         break;
                     default:
-                        assert(("precondition failed", false));
+                        assert(((void)"precondition failed", false));
                     case 3: case 1: case 0:
                         // {this, top} is the pair with the angle closest to
                         // 180 degrees
@@ -663,7 +665,7 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                     vertex.smooth = !foreign_is_contour;
                     break;
                 default:
-                    assert(("precondition failed", false));
+                    assert(((void)"precondition failed", false));
                 case 3: case 1: case 0:
                     // {right, top-right} is the pair with the angle closest to
                     // 180 degrees
@@ -684,7 +686,7 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                     vertex.smooth = !foreign_is_contour;
                     break;
                 default:
-                    assert(("precondition failed", 0));
+                    assert(((void)"precondition failed", 0));
                 case 3: case 1: case 0:
                     // {top, top-right} is the pair with the angle closest to
                     // 180 degrees
@@ -710,29 +712,29 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
          .count(const_cast<PixelGraph::Node*>(graph_it + _width + 1)) ) {
         // this and bottom-right are connected
 
-        Point borderMid = _midpoint(Point(x, y), Point(x + 1, y + 1));
-        Point vertices[2] = {
-            _midpoint(borderMid, Point(x + 1, y)),
-            _midpoint(borderMid, Point(x, y + 1))
+        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1));
+        Point<T> vertices[2] = {
+            _midpoint(borderMid, Point<T>(x + 1, y)),
+            _midpoint(borderMid, Point<T>(x, y + 1))
         };
         for ( int k = 0 ; k != 2 ; ++k ) {
             cells_it->vertices
-                .push_back(Point::adjust(vertices[k], .5, .5, true));
+                .push_back(_adjust(vertices[k], .5, .5, true));
         }
     } else if ( (graph_it + 1)->adj
                 .count(const_cast<PixelGraph::Node*>(graph_it + _width)) ) {
         // right and bottom are connected
 
-        Point vertex = _midpoint(_midpoint(Point(x, y), Point(x + 1, y + 1)),
-                                 Point(x, y));
+        Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1)),
+                                 Point<T>(x, y));
         cells_it->vertices
-            .push_back(Point::adjust(vertex, .5, .5, true));
+            .push_back(_adjust(vertex, .5, .5, true));
     } else {
         // Connections don't affect the shape of this squared-like
         // pixel
 
-        Point vertex
-            = _midpoint(Point(x, y), Point(x + 1, y + 1)) + Point(.5, .5);
+        Point<T> vertex
+            = _midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1)) + Point<T>(.5, .5);
 
         // compute smoothness
         if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
@@ -755,7 +757,7 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                         vertex.smooth = !foreign_is_contour;
                         break;
                     default:
-                        assert(("precondition failed", false));
+                        assert(((void)"precondition failed", false));
                     case 3: case 1: case 0:
                         // {this, right} is the pair with the angle
                         // closest to 180 degrees
@@ -788,7 +790,7 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                         vertex.smooth = !foreign_is_contour;
                         break;
                     default:
-                        assert(("precondition failed", false));
+                        assert(((void)"precondition failed", false));
                     case 3: case 1: case 0:
                         // {this, bottom} is the pair with the angle
                         // closest to 180 degrees
@@ -816,7 +818,7 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                     vertex.smooth = !foreign_is_contour;
                     break;
                 default:
-                    assert(("precondition failed", false));
+                    assert(((void)"precondition failed", false));
                 case 3: case 1: case 0:
                     // {right, bottom-right} is the pair with the
                     // angle closest to 180 degrees
@@ -837,7 +839,7 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                     vertex.smooth = !foreign_is_contour;
                     break;
                 default:
-                    assert(("precondition failed", false));
+                    assert(((void)"precondition failed", false));
                 case 3: case 1: case 0:
                     // {bottom, bottom-right} is the pair with the
                     // angle closest to 180 degrees
@@ -863,29 +865,29 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                              (graph_it + _width - 1)) ) {
         // this and bottom-left are connected
 
-        Point borderMid = _midpoint(Point(x, y), Point(x - 1, y + 1));
-        Point vertices[2] = {
-            _midpoint(borderMid, Point(x, y + 1)),
-            _midpoint(borderMid, Point(x - 1, y))
+        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x - 1, y + 1));
+        Point<T> vertices[2] = {
+            _midpoint(borderMid, Point<T>(x, y + 1)),
+            _midpoint(borderMid, Point<T>(x - 1, y))
         };
         for ( int k = 0 ; k != 2 ; ++k ) {
-            Point vertex = Point::adjust(vertices[k], .5, .5, true);
+            Point<T> vertex = _adjust(vertices[k], .5, .5, true);
             cells_it->vertices.push_back(vertex);
         }
     } else if ( (graph_it - 1)->adj
                 .count(const_cast<PixelGraph::Node*>(graph_it + _width)) ) {
         // left and bottom are connected
 
-        Point vertex = _midpoint(_midpoint(Point(x, y), Point(x - 1, y + 1)),
-                                 Point(x, y));
+        Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x - 1, y + 1)),
+                                 Point<T>(x, y));
         cells_it->vertices
-            .push_back(Point::adjust(vertex, .5, .5, true));
+            .push_back(_adjust(vertex, .5, .5, true));
     } else {
         // Connections don't affect the shape of this squared-like
         // pixel
 
-        Point vertex
-            = _midpoint(Point(x, y), Point(x - 1, y + 1)) + Point(.5, .5);
+        Point<T> vertex
+            = _midpoint(Point<T>(x, y), Point<T>(x - 1, y + 1)) + Point<T>(.5, .5);
 
         // compute smoothness
         if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
@@ -908,7 +910,7 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                         vertex.smooth = !foreign_is_contour;
                         break;
                     default:
-                        assert(("precondition failed", false));
+                        assert(((void)"precondition failed", false));
                     case 3: case 1: case 0:
                         // {this, left} is the pair with the angle closest to
                         // 180 degrees
@@ -941,7 +943,7 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                         vertex.smooth = !foreign_is_contour;
                         break;
                     default:
-                        assert(("precondition failed", false));
+                        assert(((void)"precondition failed", false));
                     case 3: case 1: case 0:
                         // {this, bottom} is the pair with the angle closest to
                         // 180 degrees
@@ -969,7 +971,7 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                     vertex.smooth = !foreign_is_contour;
                     break;
                 default:
-                    assert(("precondition failed", false));
+                    assert(((void)"precondition failed", false));
                 case 3: case 1: case 0:
                     // {left, bottom-left} is the pair with the angle closest to
                     // 180 degrees
@@ -990,7 +992,7 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                     vertex.smooth = !foreign_is_contour;
                     break;
                 default:
-                    assert(("precondition failed", false));
+                    assert(((void)"precondition failed", false));
                 case 3: case 1: case 0:
                     // {bottom, bottom-left} is the pair with the angle closest
                     // to 180 degrees

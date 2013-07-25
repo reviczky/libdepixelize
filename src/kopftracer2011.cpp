@@ -26,8 +26,7 @@
 #include <algorithm>
 #include "kopftracer2011.h"
 #include "priv/yuv.h"
-#include "priv/pixelgraph.h"
-#include "priv/simplifiedvoronoi.h"
+#include "priv/splines.h"
 
 #define TODO_REMOVEME 1
 #ifdef TODO_REMOVEME
@@ -107,8 +106,11 @@ Kopf2011::Kopf2011(const std::string &filename)
 #endif
 
     SimplifiedVoronoi<double> voronoi(graph);
-    std::ofstream svg("test.svg");
-    Utils::print_svg(svg, voronoi);
+    //std::ofstream svg("test.svg");
+    //Utils::print_svg(svg, voronoi);
+
+    Splines<double> splines(voronoi);
+    (void)(splines);
 }
 
 inline void

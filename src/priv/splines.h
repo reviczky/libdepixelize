@@ -28,6 +28,7 @@
 #include "simplifiedvoronoi.h"
 #include "point.h"
 #include <algorithm>
+#include <utility>
 
 namespace Tracer {
 
@@ -48,28 +49,44 @@ public:
         guint8 rgba[4];
     };
 
+    typedef typename std::vector<Polygon>::iterator iterator;
+    typedef typename std::vector<Polygon>::const_iterator const_iterator;
+
     Splines(const SimplifiedVoronoi<T> &voronoi);
 
 private:
+    typedef typename SimplifiedVoronoi<T>::Cell Cell;
+    typedef std::vector< Point<T> > Points;
+    typedef typename SimplifiedVoronoi<T>::iterator voronoi_iter;
+    typedef typename SimplifiedVoronoi<T>::const_iterator voronoi_citer;
+    typedef typename Points::iterator points_iter;
+    typedef typename Points::const_iterator points_citer;
+    typedef std::pair<points_iter, points_iter> points_range;
+    typedef std::pair<points_citer, points_citer> points_crange;
+
+    struct CommonEdge
+    {
+        bool ok; //< share an edge
+        points_citer polygon_begin, polygon_end;
+        points_citer cell_begin, cell_end;
+    };
+
     /**
      * Return true if they share an edge (more than one point).
      */
-    bool _common_edge(const Polygon &polygon,
-                      const typename SimplifiedVoronoi<T>::Cell &cell);
+    CommonEdge _common_edge(const Polygon &polygon, const Cell &cell);
 
     /**
      * Return a polygon that shares a point with \p cell.
      *
      * If no such polygon is found, a empty one is created and returned.
      */
-    typename std::vector<Polygon>::iterator
-    _matching_polygon(const typename SimplifiedVoronoi<T>::Cell &cell);
+    iterator _matching_polygon(const Cell &cell);
 
     /*!
      * Add polygon represented by \p cell to \p polygon.
      */
-    void _polygon_union(Polygon &polygon,
-                        const typename SimplifiedVoronoi<T>::Cell &cell);
+    void _polygon_union(Polygon &polygon, const Cell &cell);
     /*!
      * Add polygon represented by \p points to \p polygon.
      *
@@ -78,8 +95,7 @@ private:
      *  - \p point's first element must be the last point of the edge shared
      *    with \p polygon
      */
-    void _polygon_union(Polygon &polygon,
-                        const std::vector< Point<T> > &points);
+    void _polygon_union(Polygon &polygon, const Points &points);
 
     std::vector<Polygon> _polygons;
 };
@@ -99,12 +115,9 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
     //    return;
 
     // Identify visible edges
-    // Need to be careful to avoid infinite loops
-    // Should prefer to explore nodes from the same line, to avoid cache misses
-    for ( typename SimplifiedVoronoi<T>::const_iterator it = voronoi.begin(),
-              end = voronoi.end() ; it != end ; ++it ) {
-        typename std::vector<Polygon>::iterator polygon
-            = _matching_polygon(*it);
+    for ( voronoi_citer it = voronoi.begin(), end = voronoi.end()
+              ; it != end ; ++it ) {
+        iterator polygon = _matching_polygon(*it);
 
         assert(polygon != _polygons.end());
 
@@ -120,45 +133,103 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
     // Step 3: Optimize the curves
 }
 
+// it can infinite loop if points of both entities are equal,
+// but this shouldn't happen if user has only access to Kopf2011 interface
 template<class T>
-bool Splines<T>::_common_edge(const Polygon &polygon,
-                              const typename SimplifiedVoronoi<T>::Cell &cell)
+typename Splines<T>::CommonEdge Splines<T>::_common_edge(const Polygon &polygon,
+                                                         const Cell &cell)
 {
     // It's an edge, then the points are closer together. After we find the
     // first point, there is no need for check against all points of the cell
     // a second time
 
-    typedef typename std::vector< Point<T> >::const_iterator iterator;
-    
-    for (  iterator it = polygon.vertices.begin(), end = polygon.vertices.end()
-               ; it != end ; ++it ) {
-        const iterator cell_points_begin = cell.vertices.begin();
-        const iterator cell_points_end = --cell.vertices.end();
+    const points_citer polygon_begin = polygon.vertices.begin();
+    const points_citer polygon_end = polygon.vertices.end();
 
-        iterator cell_points_it
-            = std::find(cell_points_begin, cell_points_end, *it);
+    const points_citer cell_begin = cell.vertices.begin();
+    const points_citer cell_end = cell.vertices.end();
 
-        if ( cell_points_it == cell_points_end )
-            return false;
+    for ( points_citer it = polygon_begin ; it != polygon_end ; ++it ) {
+        points_citer cell_it = std::find(cell_begin, cell_end - 1, *it);
 
-        ++it;
+        if ( cell_it == cell_end - 1 )
+            continue;
 
-        return (*it == *(cell_points_it + 1))
-            || (cell_points_it == cell_points_begin
-                && *it == *cell_points_end);
+        points_citer polygon_common_edge_begin = it;
+        points_citer polygon_common_edge_end = it;
+
+        points_citer cell_common_edge_begin = cell_it;
+        points_citer cell_common_edge_end = cell_it;
+
+        // iterate until find the beginning of the common edge range
+        while ( *polygon_common_edge_begin == *cell_common_edge_begin ) {
+            if ( polygon_common_edge_begin == polygon_begin )
+                polygon_common_edge_begin = polygon_end - 1;
+            else
+                --polygon_common_edge_begin;
+
+            if ( cell_common_edge_begin == cell_begin )
+                cell_common_edge_begin = cell_end - 1;
+            else
+                --cell_common_edge_begin;
+        }
+
+        // fix range's beginning
+        ++polygon_common_edge_begin;
+        if ( polygon_common_edge_begin == polygon_end )
+            polygon_common_edge_begin = polygon_begin;
+
+        ++cell_common_edge_begin;
+        if ( cell_common_edge_begin == cell_end )
+            cell_common_edge_begin = cell_begin;
+
+        // find the end of the common edge range
+        while ( *polygon_common_edge_end == *cell_common_edge_end ) {
+            ++polygon_common_edge_end;
+            if ( polygon_common_edge_end == polygon_end )
+                polygon_common_edge_end = polygon_begin;
+
+            ++cell_common_edge_end;
+            if ( cell_common_edge_end == cell_end )
+                cell_common_edge_end = cell_end;
+        }
+
+        // fix range's end
+        if ( polygon_common_edge_end == polygon_begin )
+            polygon_common_edge_end = polygon_end - 1;
+        else
+            --polygon_common_edge_end;
+
+        if ( cell_common_edge_end == cell_begin )
+            cell_common_edge_end = cell_end - 1;
+        else
+            --cell_common_edge_end;
+
+        CommonEdge ret;
+
+        // if more than one point in common
+        ret.ok = polygon_common_edge_begin != polygon_common_edge_end;
+
+        ret.polygon_begin = polygon_common_edge_begin;
+        ret.polygon_end = polygon_common_edge_end;
+        ret.cell_begin = cell_common_edge_begin;
+        ret.cell_end = cell_common_edge_end;
+
+        return ret;
     }
 
-    return false;
+    CommonEdge ret;
+    ret.ok = false;
+    return ret;
 }
 
 template<class T>
-typename std::vector<typename Splines<T>::Polygon>::iterator
-Splines<T>::_matching_polygon(const typename SimplifiedVoronoi<T>::Cell &cell)
+typename Splines<T>::iterator Splines<T>::_matching_polygon(const Cell &cell)
 {
-    for ( typename std::vector<Polygon>::iterator it = _polygons.begin(),
-              end = _polygons.end() ; it != end ; ++it ) {
+    for ( iterator it = _polygons.begin(), end = _polygons.end()
+              ; it != end ; ++it ) {
         if ( same_color(it->rgba, cell.rgba) ) {
-            if ( _common_edge(*it, cell) )
+            if ( _common_edge(*it, cell).ok )
                 return it;
         }
     }
@@ -167,41 +238,30 @@ Splines<T>::_matching_polygon(const typename SimplifiedVoronoi<T>::Cell &cell)
 }
 
 template<class T>
-inline void
-Splines<T>::_polygon_union(Polygon &polygon,
-                           const typename SimplifiedVoronoi<T>::Cell &cell)
+inline void Splines<T>::_polygon_union(Polygon &polygon, const Cell &cell)
 {
+    /* find polygon
+    typename std::vector<Polygon>::iterator polygon_it = _polygons.begin();
+    for ( typename std::vector<Polygon>::iterator end = _polygons.end()
+              ; polygon_it != end ; ++polygon_it ) {
+        if ( same_color(it->rgba, cell.rgba) )
+            break;
+    }*/
+
     if ( !polygon.vertices.size() ) {
         std::copy(cell.vertices.begin(), cell.vertices.end(),
                   polygon.vertices.end());
         return;
     }
 
-    /*typedef typename std::vector< Point<T> >::iterator iterator;
-    typedef typename std::vector< Point<T> >::const_iterator const_iterator;
+    /* TODO: find the polygon
+    Polygon &polygon;*/
 
-    for (  iterator it = polygon.vertices.begin(), end = polygon.vertices.end()
-               ; it != end ; ++it ) {
-        const iterator cell_points_begin = cell.vertices.begin();
-        const iterator cell_points_end = --cell.vertices.end();
-
-        iterator cell_points_it
-            = std::find(cell_points_begin, cell_points_end, *it);
-
-        if ( cell_points_it == cell_points_end )
-            return false;
-
-        ++it;
-
-        return (*it == *(cell_points_it + 1))
-            || (cell_points_it == cell_points_begin
-                && *it == *cell_points_end);
-    }*/
+    // TODO
 }
 
 template<class T>
-inline void Splines<T>::_polygon_union(Polygon &polygon,
-                                       const std::vector< Point<T> > &points)
+inline void Splines<T>::_polygon_union(Polygon &polygon, const Points &points)
 {
     // I stopped here
 }

@@ -137,8 +137,7 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
         }
         if ( !found ) {
             Polygon polygon;
-            std::copy(cell_it->vertices.begin(), cell_it->vertices.end(),
-                      polygon.vertices.end());
+            polygon.vertices = cell_it->vertices;
             _polygons.insert(_polygons.end(), polygon);
         }
     }

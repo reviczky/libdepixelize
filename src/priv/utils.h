@@ -108,26 +108,62 @@ inline void print_svg(std::ostream &svg, PixelGraph &graph)
 }
 
 template<class T>
-inline void print_svg(std::ostream &svg, SimplifiedVoronoi<T> &diagram)
+void print_svg(std::ostream &svg, const SimplifiedVoronoi<T> &diagram)
 {
     svg << "<svg xmlns=\"http://www.w3.org/2000/svg\""
         " width=\"" << diagram.width()
         << "px\" height=\"" << diagram.height()
         << "px\">";
 
-    for ( typename SimplifiedVoronoi<T>::iterator it = diagram.begin()
+    for ( typename SimplifiedVoronoi<T>::const_iterator it = diagram.begin()
               , end = diagram.end() ; it != end ; ++it ) {
-        typename std::vector<typename SimplifiedVoronoi<T>::Point>::iterator
+        typename std::vector< Point<T> >::const_iterator
             it2 = it->vertices.begin(), end2 = it->vertices.end();
         if ( it2 == end2 )
             continue;
 
-        svg << "<path d=\"M " << it2->x << ' ' << it2->y;
-        ++it2;
+        svg << "<path d=\"M";
 
-        for ( ; it2 != end2 ; ++it2 ) {
+        for ( ; it2 != end2 ; ++it2 )
             svg << ' ' << it2->x << ' ' << it2->y;
-        }
+
+        std::hex(svg);
+        svg << " z\" fill=\"#"
+            << std::setfill('0')
+            << std::setw(2) << int(it->rgba[0])
+            << std::setw(2) << int(it->rgba[1])
+            << std::setw(2) << int(it->rgba[2])
+            << std::setw(0) << std::setfill(' ') << "\" fill-opacity=\""
+            << double(it->rgba[3]) / 255.;
+        std::dec(svg);
+
+        svg << "\" />";
+    }
+
+    svg << "</svg>" << std::endl;
+}
+
+template<class T>
+void print_svg(std::ostream &svg, const Splines<T> &splines,
+               int width, int height,
+               bool smooth = false)
+{
+    svg << "<svg xmlns=\"http://www.w3.org/2000/svg\""
+        " width=\"" << width
+        << "px\" height=\"" << height
+        << "px\">";
+
+    for ( typename Splines<T>::const_iterator it = splines.begin(),
+              end = splines.end() ; it != end ; ++it ) {
+        typename std::vector< Point<T> >::const_iterator
+            it2 = it->vertices.begin(), end2 = it->vertices.end();
+        if ( it2 == end2 )
+            continue;
+
+        svg << "<path d=\"M";
+
+        for ( ; it2 != end2 ; ++it2 )
+            svg << ' ' << it2->x << ' ' << it2->y;
 
         std::hex(svg);
         svg << " z\" fill=\"#"

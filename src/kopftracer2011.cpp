@@ -110,7 +110,9 @@ Kopf2011::Kopf2011(const std::string &filename)
     //Utils::print_svg(svg, voronoi);
 
     Splines<double> splines(voronoi);
-    (void)(splines);
+
+    std::ofstream svg("test.svg");
+    Utils::print_svg(svg, splines, voronoi.width(), voronoi.height());
 }
 
 inline void

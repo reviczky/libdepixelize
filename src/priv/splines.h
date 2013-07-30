@@ -39,7 +39,7 @@ public:
     struct Polygon
     {
         Polygon() {}
-        Polygon(guint8 (&rgba)[4])
+        Polygon(const guint8 (&rgba)[4])
         {
             for ( int i = 0 ; i != 4 ; ++i )
                 this->rgba[i] = rgba[i];
@@ -53,6 +53,27 @@ public:
     typedef typename std::vector<Polygon>::const_iterator const_iterator;
 
     Splines(const SimplifiedVoronoi<T> &voronoi);
+
+    // Iterators
+    iterator begin()
+    {
+        return _polygons.begin();
+    }
+
+    const_iterator begin() const
+    {
+        return _polygons.begin();
+    }
+
+    iterator end()
+    {
+        return _polygons.end();
+    }
+
+    const_iterator end() const
+    {
+        return _polygons.end();
+    }
 
 private:
     typedef typename SimplifiedVoronoi<T>::Cell Cell;
@@ -117,8 +138,8 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
                     _polygon_union(common_edge);
                     found = true;
 
-                    for ( iterator polygon2_it ; polygon2_it != polygon_end
-                              ; ++polygon2_it ) {
+                    for ( iterator polygon2_it = polygon_it + 1
+                              ; polygon2_it != polygon_end ; ++polygon2_it ) {
                         if ( same_color(polygon_it->rgba, polygon2_it->rgba) ) {
                             CommonEdge common_edge2
                                 = _common_edge(polygon_it->vertices,
@@ -136,7 +157,7 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
             }
         }
         if ( !found ) {
-            Polygon polygon;
+            Polygon polygon(cell_it->rgba);
             polygon.vertices = cell_it->vertices;
             _polygons.insert(_polygons.end(), polygon);
         }
@@ -165,23 +186,44 @@ typename Splines<T>::CommonEdge Splines<T>::_common_edge(Points &dst,
     const points_citer src_end = src.end();
 
     for ( points_iter it = dst_begin ; it != dst_end ; ++it ) {
-        points_citer src_it = std::find(src_begin, src_end - 1, *it);
+        points_citer src_it = std::find(src_begin, src_end, *it);
 
-        if ( src_it == src_end - 1 )
+        if ( src_it == src_end )
             continue;
 
         points_iter dst_common_edge_begin = it;
-        points_iter dst_common_edge_end = it;
-
-        points_citer src_common_edge_begin = src_it;
         points_citer src_common_edge_end = src_it;
 
         // iterate until find the beginning of the common edge range
-        while ( *dst_common_edge_begin == *src_common_edge_begin ) {
+        while ( *dst_common_edge_begin == *src_common_edge_end ) {
             if ( dst_common_edge_begin == dst_begin )
                 dst_common_edge_begin = dst_end - 1;
             else
                 --dst_common_edge_begin;
+
+            ++src_common_edge_end;
+            if ( src_common_edge_end == src_end )
+                src_common_edge_end = src_begin;
+        }
+
+        // fix {dst_begin, src_end} range
+        ++dst_common_edge_begin;
+        if ( dst_common_edge_begin == dst_end )
+            dst_common_edge_begin = dst_begin;
+
+        if ( src_common_edge_end == src_begin )
+            src_common_edge_end = src_end - 1;
+        else
+            --src_common_edge_end;
+
+        points_iter dst_common_edge_end = it;
+        points_citer src_common_edge_begin = src_it;
+
+        // find the end of the common edge range
+        while ( *dst_common_edge_end == *src_common_edge_begin ) {
+            ++dst_common_edge_end;
+            if ( dst_common_edge_end == dst_end )
+                dst_common_edge_end = dst_begin;
 
             if ( src_common_edge_begin == src_begin )
                 src_common_edge_begin = src_end - 1;
@@ -189,41 +231,23 @@ typename Splines<T>::CommonEdge Splines<T>::_common_edge(Points &dst,
                 --src_common_edge_begin;
         }
 
-        // fix range's beginning
-        ++dst_common_edge_begin;
-        if ( dst_common_edge_begin == dst_end )
-            dst_common_edge_begin = dst_begin;
-
-        ++src_common_edge_begin;
-        if ( src_common_edge_begin == src_end )
-            src_common_edge_begin = src_begin;
-
-        // find the end of the common edge range
-        while ( *dst_common_edge_end == *src_common_edge_end ) {
-            ++dst_common_edge_end;
-            if ( dst_common_edge_end == dst_end )
-                dst_common_edge_end = dst_begin;
-
-            ++src_common_edge_end;
-            if ( src_common_edge_end == src_end )
-                src_common_edge_end = src_end;
-        }
-
-        // fix range's end
+        // fix {dst_end, src_begin} range
         if ( dst_common_edge_end == dst_begin )
             dst_common_edge_end = dst_end - 1;
         else
             --dst_common_edge_end;
 
-        if ( src_common_edge_end == src_begin )
-            src_common_edge_end = src_end - 1;
-        else
-            --src_common_edge_end;
+        ++src_common_edge_begin;
+        if ( src_common_edge_begin == src_end )
+            src_common_edge_begin = src_begin;
 
         CommonEdge ret;
 
-        // if more than one point in common
-        ret.ok = dst_common_edge_begin != dst_common_edge_end;
+        // if only one point in common
+        if ( dst_common_edge_begin == dst_common_edge_end )
+            continue;
+
+        ret.ok = true;
 
         ret.dst = &dst;
         ret.dst_begin = dst_common_edge_begin;
@@ -304,4 +328,3 @@ void Splines<T>::_polygon_union(CommonEdge common_edge)
   End:
 */
 // vim: filetype=cpp:expandtab:shiftwidth=4:tabstop=8:softtabstop=4:encoding=utf-8:textwidth=99 :
-

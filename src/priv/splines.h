@@ -79,7 +79,7 @@ private:
     /**
      * Return true if they share an edge (more than one point).
      */
-    CommonEdge _common_edge(Polygon &polygon, const Cell &cell);
+    CommonEdge _common_edge(Points &dst, const Points &src);
 
     /*!
      * Add polygon represented by \p cell to \p polygon.
@@ -103,7 +103,7 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
     //if (!voronoi.size())
     //    return;
 
-    // Identify visible edges
+    // Identify visible edges (group polygons with the same color)
     for ( voronoi_citer cell_it = voronoi.begin(), cell_end = voronoi.end()
               ; cell_it != cell_end ; ++cell_it ) {
         bool found = false;
@@ -111,12 +111,26 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
                   polygon_end = _polygons.end()
                   ; polygon_it != polygon_end ; ++polygon_it ) {
             if ( same_color(polygon_it->rgba, cell_it->rgba) ) {
-                CommonEdge common_edge = _common_edge(*polygon_it, *cell_it);
+                CommonEdge common_edge = _common_edge(polygon_it->vertices,
+                                                      cell_it->vertices);
                 if ( common_edge.ok ) {
-                    // TODO: check if two polygons of the same color share a
-                    // common edge after this polygon union
                     _polygon_union(common_edge);
                     found = true;
+
+                    for ( iterator polygon2_it ; polygon2_it != polygon_end
+                              ; ++polygon2_it ) {
+                        if ( same_color(polygon_it->rgba, polygon2_it->rgba) ) {
+                            CommonEdge common_edge2
+                                = _common_edge(polygon_it->vertices,
+                                               polygon2_it->vertices);
+                            if ( common_edge2.ok ) {
+                                _polygon_union(common_edge2);
+                                _polygons.erase(polygon2_it);
+                                break;
+                            }
+                        }
+                    }
+
                     break;
                 }
             }
@@ -138,87 +152,87 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
 // it can infinite loop if points of both entities are equal,
 // but this shouldn't happen if user has only access to Kopf2011 interface
 template<class T>
-typename Splines<T>::CommonEdge Splines<T>::_common_edge(Polygon &polygon,
-                                                         const Cell &cell)
+typename Splines<T>::CommonEdge Splines<T>::_common_edge(Points &dst,
+                                                         const Points &src)
 {
     // It's an edge, then the points are closer together. After we find the
-    // first point, there is no need for check against all points of the cell
+    // first point, there is no need for check against all points of the src
     // a second time
 
-    const points_iter polygon_begin = polygon.vertices.begin();
-    const points_iter polygon_end = polygon.vertices.end();
+    const points_iter dst_begin = dst.begin();
+    const points_iter dst_end = dst.end();
 
-    const points_citer cell_begin = cell.vertices.begin();
-    const points_citer cell_end = cell.vertices.end();
+    const points_citer src_begin = src.begin();
+    const points_citer src_end = src.end();
 
-    for ( points_iter it = polygon_begin ; it != polygon_end ; ++it ) {
-        points_citer cell_it = std::find(cell_begin, cell_end - 1, *it);
+    for ( points_iter it = dst_begin ; it != dst_end ; ++it ) {
+        points_citer src_it = std::find(src_begin, src_end - 1, *it);
 
-        if ( cell_it == cell_end - 1 )
+        if ( src_it == src_end - 1 )
             continue;
 
-        points_iter polygon_common_edge_begin = it;
-        points_iter polygon_common_edge_end = it;
+        points_iter dst_common_edge_begin = it;
+        points_iter dst_common_edge_end = it;
 
-        points_citer cell_common_edge_begin = cell_it;
-        points_citer cell_common_edge_end = cell_it;
+        points_citer src_common_edge_begin = src_it;
+        points_citer src_common_edge_end = src_it;
 
         // iterate until find the beginning of the common edge range
-        while ( *polygon_common_edge_begin == *cell_common_edge_begin ) {
-            if ( polygon_common_edge_begin == polygon_begin )
-                polygon_common_edge_begin = polygon_end - 1;
+        while ( *dst_common_edge_begin == *src_common_edge_begin ) {
+            if ( dst_common_edge_begin == dst_begin )
+                dst_common_edge_begin = dst_end - 1;
             else
-                --polygon_common_edge_begin;
+                --dst_common_edge_begin;
 
-            if ( cell_common_edge_begin == cell_begin )
-                cell_common_edge_begin = cell_end - 1;
+            if ( src_common_edge_begin == src_begin )
+                src_common_edge_begin = src_end - 1;
             else
-                --cell_common_edge_begin;
+                --src_common_edge_begin;
         }
 
         // fix range's beginning
-        ++polygon_common_edge_begin;
-        if ( polygon_common_edge_begin == polygon_end )
-            polygon_common_edge_begin = polygon_begin;
+        ++dst_common_edge_begin;
+        if ( dst_common_edge_begin == dst_end )
+            dst_common_edge_begin = dst_begin;
 
-        ++cell_common_edge_begin;
-        if ( cell_common_edge_begin == cell_end )
-            cell_common_edge_begin = cell_begin;
+        ++src_common_edge_begin;
+        if ( src_common_edge_begin == src_end )
+            src_common_edge_begin = src_begin;
 
         // find the end of the common edge range
-        while ( *polygon_common_edge_end == *cell_common_edge_end ) {
-            ++polygon_common_edge_end;
-            if ( polygon_common_edge_end == polygon_end )
-                polygon_common_edge_end = polygon_begin;
+        while ( *dst_common_edge_end == *src_common_edge_end ) {
+            ++dst_common_edge_end;
+            if ( dst_common_edge_end == dst_end )
+                dst_common_edge_end = dst_begin;
 
-            ++cell_common_edge_end;
-            if ( cell_common_edge_end == cell_end )
-                cell_common_edge_end = cell_end;
+            ++src_common_edge_end;
+            if ( src_common_edge_end == src_end )
+                src_common_edge_end = src_end;
         }
 
         // fix range's end
-        if ( polygon_common_edge_end == polygon_begin )
-            polygon_common_edge_end = polygon_end - 1;
+        if ( dst_common_edge_end == dst_begin )
+            dst_common_edge_end = dst_end - 1;
         else
-            --polygon_common_edge_end;
+            --dst_common_edge_end;
 
-        if ( cell_common_edge_end == cell_begin )
-            cell_common_edge_end = cell_end - 1;
+        if ( src_common_edge_end == src_begin )
+            src_common_edge_end = src_end - 1;
         else
-            --cell_common_edge_end;
+            --src_common_edge_end;
 
         CommonEdge ret;
 
         // if more than one point in common
-        ret.ok = polygon_common_edge_begin != polygon_common_edge_end;
+        ret.ok = dst_common_edge_begin != dst_common_edge_end;
 
-        ret.dst = &polygon.vertices;
-        ret.dst_begin = polygon_common_edge_begin;
-        ret.dst_end = polygon_common_edge_end;
+        ret.dst = &dst;
+        ret.dst_begin = dst_common_edge_begin;
+        ret.dst_end = dst_common_edge_end;
 
-        ret.src = &cell.vertices;
-        ret.src_begin = cell_common_edge_begin;
-        ret.src_end = cell_common_edge_end;
+        ret.src = &src;
+        ret.src_begin = src_common_edge_begin;
+        ret.src_end = src_common_edge_end;
 
         return ret;
     }

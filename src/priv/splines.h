@@ -98,12 +98,12 @@ private:
     };
 
     /**
-     * Return true if they share an edge (more than one point).
+     * Return ok == true if they share an edge (more than one point).
      */
     CommonEdge _common_edge(Points &dst, const Points &src);
 
     /*!
-     * Add polygon represented by \p cell to \p polygon.
+     * Add polygon represented by \p common_edge.src to \p common_edge.dst.
      */
     void _polygon_union(CommonEdge common_edge);
 

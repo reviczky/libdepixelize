@@ -443,19 +443,15 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it - _width)->rgba,
                                    (graph_it - _width - 1)->rgba);
 
-                switch ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
-                         + contour_edge((graph_it - 1)->rgba,
-                                        (graph_it - _width - 1)->rgba)
-                         + foreign_is_contour ) {
-                    case 2:
-                        vertex.smooth = !foreign_is_contour;
-                        break;
-                    default:
-                        assert(((void)"precondition failed", false));
-                    case 3: case 1: case 0:
-                        // {this, left} is the pair with the angle closest to
-                        // 180 degrees
-                        vertex.smooth = true;
+                if ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                     + contour_edge((graph_it - 1)->rgba,
+                                    (graph_it - _width - 1)->rgba)
+                     + foreign_is_contour == 2 ) {
+                    vertex.smooth = !foreign_is_contour;
+                } else {
+                    // {this, left} is the pair with the angle closest to
+                    // 180 degrees
+                    vertex.smooth = true;
                 }
             } else {
                 // there might be 2-color, then vertex.smooth = true
@@ -476,19 +472,15 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it - 1)->rgba,
                                    (graph_it - _width - 1)->rgba);
 
-                switch ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
-                         + contour_edge((graph_it - _width)->rgba,
-                                        (graph_it - _width - 1)->rgba)
-                         + foreign_is_contour ) {
-                    case 2:
-                        vertex.smooth = !foreign_is_contour;
-                        break;
-                    default:
-                        assert(((void)"precondition failed", false));
-                    case 3: case 1: case 0:
-                        // {this, top} is the pair with the angle closest
-                        // to 180 degrees
-                        vertex.smooth = true;
+                if ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                     + contour_edge((graph_it - _width)->rgba,
+                                    (graph_it - _width - 1)->rgba)
+                     + foreign_is_contour == 2 ) {
+                    vertex.smooth = !foreign_is_contour;
+                } else {
+                    // {this, top} is the pair with the angle closest
+                    // to 180 degrees
+                    vertex.smooth = true;
                 }
             } else {
                 // there might be 2-color, then vertex.smooth = true
@@ -505,18 +497,14 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                 = contour_edge((graph_it - _width)->rgba,
                                (graph_it - _width - 1)->rgba);
 
-            switch ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
-                     + contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
-                     + foreign_is_contour ) {
-                case 2:
-                    vertex.smooth = !foreign_is_contour;
-                    break;
-                default:
-                    assert(((void)"precondition failed", false));
-                case 3: case 1: case 0:
-                    // {left, top-left} is the pair with the angle closest to
-                    // 180 degrees
-                    vertex.smooth = false;
+            if ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                 + contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                 + foreign_is_contour == 2 ) {
+                vertex.smooth = !foreign_is_contour;
+            } else {
+                // {left, top-left} is the pair with the angle closest to
+                // 180 degrees
+                vertex.smooth = false;
             }
         } else if ( (graph_it - _width)->adj.count(const_cast<PixelGraph::Node*>
                                                    (graph_it - _width - 1)) ) {
@@ -526,18 +514,14 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                 = contour_edge((graph_it - 1)->rgba,
                                (graph_it - _width - 1)->rgba);
 
-            switch ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
-                     + contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
-                     + foreign_is_contour ) {
-                case 2:
-                    vertex.smooth = !foreign_is_contour;
-                    break;
-                default:
-                    assert(((void)"precondition failed", false));
-                case 3: case 1: case 0:
-                    // {top, top-left} is the pair with the angle closest to
-                    // 180 degrees
-                    vertex.smooth = false;
+            if ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                 + contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                 + foreign_is_contour == 2 ) {
+                vertex.smooth = !foreign_is_contour;
+            } else {
+                // {top, top-left} is the pair with the angle closest to
+                // 180 degrees
+                vertex.smooth = false;
             }
         } else {
             // there is a 4-color pattern, where the current node won't be
@@ -596,19 +580,15 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it - _width)->rgba,
                                    (graph_it - _width + 1)->rgba);
 
-                switch ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
-                         + contour_edge((graph_it + 1)->rgba,
-                                        (graph_it - _width + 1)->rgba)
-                         + foreign_is_contour ) {
-                    case 2:
-                        vertex.smooth = !foreign_is_contour;
-                        break;
-                    default:
-                        assert(((void)"precondition failed", false));
-                    case 3: case 1: case 0:
-                        // {this, right} is the pair with the angle closest to
-                        // 180 degrees
-                        vertex.smooth = true;
+                if ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                     + contour_edge((graph_it + 1)->rgba,
+                                    (graph_it - _width + 1)->rgba)
+                     + foreign_is_contour == 2 ) {
+                    vertex.smooth = !foreign_is_contour;
+                } else {
+                    // {this, right} is the pair with the angle closest to
+                    // 180 degrees
+                    vertex.smooth = true;
                 }
             } else {
                 // there might be 2-color, then vertex.smooth = true
@@ -629,19 +609,15 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it + 1)->rgba,
                                    (graph_it - _width + 1)->rgba);
 
-                switch ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
-                         + contour_edge((graph_it - _width)->rgba,
-                                        (graph_it - _width + 1)->rgba)
-                         + foreign_is_contour ) {
-                    case 2:
-                        vertex.smooth = !foreign_is_contour;
-                        break;
-                    default:
-                        assert(((void)"precondition failed", false));
-                    case 3: case 1: case 0:
-                        // {this, top} is the pair with the angle closest to
-                        // 180 degrees
-                        vertex.smooth = true;
+                if ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                     + contour_edge((graph_it - _width)->rgba,
+                                    (graph_it - _width + 1)->rgba)
+                     + foreign_is_contour == 2 ) {
+                    vertex.smooth = !foreign_is_contour;
+                } else {
+                    // {this, top} is the pair with the angle closest to
+                    // 180 degrees
+                    vertex.smooth = true;
                 }
             } else {
                 // there might be 2-color, then vertex.smooth = true
@@ -658,18 +634,14 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 = contour_edge((graph_it - _width)->rgba,
                                (graph_it - _width + 1)->rgba);
 
-            switch ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
-                     + contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
-                     + foreign_is_contour ) {
-                case 2:
-                    vertex.smooth = !foreign_is_contour;
-                    break;
-                default:
-                    assert(((void)"precondition failed", false));
-                case 3: case 1: case 0:
-                    // {right, top-right} is the pair with the angle closest to
-                    // 180 degrees
-                    vertex.smooth = false;
+            if ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                 + contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                 + foreign_is_contour == 2 ) {
+                vertex.smooth = !foreign_is_contour;
+            } else {
+                // {right, top-right} is the pair with the angle closest to
+                // 180 degrees
+                vertex.smooth = false;
             }
         } else if ( (graph_it - _width)->adj.count(const_cast<PixelGraph::Node*>
                                                    (graph_it - _width + 1)) ) {
@@ -679,18 +651,14 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 = contour_edge((graph_it + 1)->rgba,
                                (graph_it - _width + 1)->rgba);
 
-            switch ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
-                     + contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
-                     + foreign_is_contour ) {
-                case 2:
-                    vertex.smooth = !foreign_is_contour;
-                    break;
-                default:
-                    assert(((void)"precondition failed", 0));
-                case 3: case 1: case 0:
-                    // {top, top-right} is the pair with the angle closest to
-                    // 180 degrees
-                    vertex.smooth = false;
+            if ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                 + contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                 + foreign_is_contour == 2 ) {
+                vertex.smooth = !foreign_is_contour;
+            } else {
+                // {top, top-right} is the pair with the angle closest to
+                // 180 degrees
+                vertex.smooth = false;
             }
         } else {
             // there is a 4-color pattern, where the current node
@@ -749,19 +717,15 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                     = contour_edge((graph_it + _width)->rgba,
                                    (graph_it + _width + 1)->rgba);
 
-                switch ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
-                         + contour_edge((graph_it + 1)->rgba,
-                                        (graph_it + _width + 1)->rgba)
-                         + foreign_is_contour ) {
-                    case 2:
-                        vertex.smooth = !foreign_is_contour;
-                        break;
-                    default:
-                        assert(((void)"precondition failed", false));
-                    case 3: case 1: case 0:
-                        // {this, right} is the pair with the angle
-                        // closest to 180 degrees
-                        vertex.smooth = true;
+                if ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                     + contour_edge((graph_it + 1)->rgba,
+                                    (graph_it + _width + 1)->rgba)
+                     + foreign_is_contour == 2 ) {
+                    vertex.smooth = !foreign_is_contour;
+                } else {
+                    // {this, right} is the pair with the angle
+                    // closest to 180 degrees
+                    vertex.smooth = true;
                 }
             } else {
                 // there might be 2-color, then vertex.smooth = true
@@ -782,19 +746,15 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                     = contour_edge((graph_it + 1)->rgba,
                                    (graph_it + _width + 1)->rgba);
 
-                switch ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
-                         + contour_edge((graph_it + _width)->rgba,
-                                        (graph_it + _width + 1)->rgba)
-                         + foreign_is_contour ) {
-                    case 2:
-                        vertex.smooth = !foreign_is_contour;
-                        break;
-                    default:
-                        assert(((void)"precondition failed", false));
-                    case 3: case 1: case 0:
-                        // {this, bottom} is the pair with the angle
-                        // closest to 180 degrees
-                        vertex.smooth = true;
+                if ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                     + contour_edge((graph_it + _width)->rgba,
+                                    (graph_it + _width + 1)->rgba)
+                     + foreign_is_contour == 2 ) {
+                    vertex.smooth = !foreign_is_contour;
+                } else {
+                    // {this, bottom} is the pair with the angle
+                    // closest to 180 degrees
+                    vertex.smooth = true;
                 }
             } else {
                 // there might be 2-color, then vertex.smooth = true
@@ -811,18 +771,14 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 = contour_edge((graph_it + _width)->rgba,
                                (graph_it + _width + 1)->rgba);
 
-            switch ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
-                     + contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
-                     + foreign_is_contour ) {
-                case 2:
-                    vertex.smooth = !foreign_is_contour;
-                    break;
-                default:
-                    assert(((void)"precondition failed", false));
-                case 3: case 1: case 0:
-                    // {right, bottom-right} is the pair with the
-                    // angle closest to 180 degrees
-                    vertex.smooth = false;
+            if ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                 + contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                 + foreign_is_contour == 2 ) {
+                vertex.smooth = !foreign_is_contour;
+            } else {
+                // {right, bottom-right} is the pair with the
+                // angle closest to 180 degrees
+                vertex.smooth = false;
             }
         } else if ( (graph_it + _width)->adj.count(const_cast<PixelGraph::Node*>
                                                    (graph_it + _width + 1)) ) {
@@ -832,18 +788,14 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 = contour_edge((graph_it + 1)->rgba,
                                (graph_it + _width + 1)->rgba);
 
-            switch ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
-                     + contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
-                     + foreign_is_contour ) {
-                case 2:
-                    vertex.smooth = !foreign_is_contour;
-                    break;
-                default:
-                    assert(((void)"precondition failed", false));
-                case 3: case 1: case 0:
-                    // {bottom, bottom-right} is the pair with the
-                    // angle closest to 180 degrees
-                    vertex.smooth = false;
+            if ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                 + contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+                 + foreign_is_contour == 2 ) {
+                vertex.smooth = !foreign_is_contour;
+            } else {
+                // {bottom, bottom-right} is the pair with the
+                // angle closest to 180 degrees
+                vertex.smooth = false;
             }
         } else {
             // there is a 4-color pattern, where the current node
@@ -902,19 +854,15 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it + _width)->rgba,
                                    (graph_it + _width - 1)->rgba);
 
-                switch ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
-                         + contour_edge((graph_it - 1)->rgba,
-                                        (graph_it + _width - 1)->rgba)
-                         + foreign_is_contour ) {
-                    case 2:
-                        vertex.smooth = !foreign_is_contour;
-                        break;
-                    default:
-                        assert(((void)"precondition failed", false));
-                    case 3: case 1: case 0:
-                        // {this, left} is the pair with the angle closest to
-                        // 180 degrees
-                        vertex.smooth = true;
+                if ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                     + contour_edge((graph_it - 1)->rgba,
+                                    (graph_it + _width - 1)->rgba)
+                     + foreign_is_contour == 2 ) {
+                    vertex.smooth = !foreign_is_contour;
+                } else {
+                    // {this, left} is the pair with the angle closest to
+                    // 180 degrees
+                    vertex.smooth = true;
                 }
             } else {
                 // there might be 2-color, then vertex.smooth = true
@@ -935,19 +883,15 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it - 1)->rgba,
                                    (graph_it + _width - 1)->rgba);
 
-                switch ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
-                         + contour_edge((graph_it + _width)->rgba,
-                                        (graph_it + _width - 1)->rgba)
-                         + foreign_is_contour ) {
-                    case 2:
-                        vertex.smooth = !foreign_is_contour;
-                        break;
-                    default:
-                        assert(((void)"precondition failed", false));
-                    case 3: case 1: case 0:
-                        // {this, bottom} is the pair with the angle closest to
-                        // 180 degrees
-                        vertex.smooth = true;
+                if ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                     + contour_edge((graph_it + _width)->rgba,
+                                    (graph_it + _width - 1)->rgba)
+                     + foreign_is_contour == 2 ) {
+                    vertex.smooth = !foreign_is_contour;
+                } else {
+                    // {this, bottom} is the pair with the angle closest to
+                    // 180 degrees
+                    vertex.smooth = true;
                 }
             } else {
                 // there might be 2-color, then vertex.smooth = true
@@ -964,18 +908,14 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 = contour_edge((graph_it + _width)->rgba,
                                (graph_it + _width - 1)->rgba);
 
-            switch ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
-                     + contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
-                     + foreign_is_contour ) {
-                case 2:
-                    vertex.smooth = !foreign_is_contour;
-                    break;
-                default:
-                    assert(((void)"precondition failed", false));
-                case 3: case 1: case 0:
-                    // {left, bottom-left} is the pair with the angle closest to
-                    // 180 degrees
-                    vertex.smooth = false;
+            if ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                 + contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                 + foreign_is_contour == 2 ) {
+                vertex.smooth = !foreign_is_contour;
+            } else {
+                // {left, bottom-left} is the pair with the angle closest to
+                // 180 degrees
+                vertex.smooth = false;
             }
         } else if ( (graph_it + _width)->adj.count(const_cast<PixelGraph::Node*>
                                                    (graph_it + _width - 1)) ) {
@@ -985,18 +925,14 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 = contour_edge((graph_it - 1)->rgba,
                                (graph_it + _width - 1)->rgba);
 
-            switch ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
-                     + contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
-                     + foreign_is_contour ) {
-                case 2:
-                    vertex.smooth = !foreign_is_contour;
-                    break;
-                default:
-                    assert(((void)"precondition failed", false));
-                case 3: case 1: case 0:
-                    // {bottom, bottom-left} is the pair with the angle closest
-                    // to 180 degrees
-                    vertex.smooth = false;
+            if ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                 + contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                 + foreign_is_contour == 2 ) {
+                vertex.smooth = !foreign_is_contour;
+            } else {
+                // {bottom, bottom-left} is the pair with the angle closest
+                // to 180 degrees
+                vertex.smooth = false;
             }
         } else {
             // there is a 4-color pattern, where the current node

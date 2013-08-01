@@ -41,6 +41,11 @@ struct Point
         return Point(x + rhs.x, y + rhs.y);
     }
 
+    Point operator/(T foo)
+    {
+        return Point(x / foo, y / foo);
+    }
+
     bool smooth;
 
     T x, y;

@@ -162,8 +162,33 @@ void print_svg(std::ostream &svg, const Splines<T> &splines,
 
         svg << "<path d=\"M";
 
-        for ( ; it2 != end2 ; ++it2 )
-            svg << ' ' << it2->x << ' ' << it2->y;
+        if ( smooth ) {
+            Point<T> last = *it2;
+            ++it2;
+            {
+                Point<T> middle = (last + *it2) / 2;
+                svg << ' ' << middle.x << ' ' << middle.y;
+            }
+            last = *it2;
+            ++it2;
+            for ( ; it2 != end2 ; ++it2 ) {
+                Point<T> middle = (last + *it2) / 2;
+                svg << " Q " << last.x << ' ' << last.y << ' ' << middle.x
+                    << ' ' << middle.y;
+                last = *it2;
+            }
+            it2 = it->vertices.begin();
+            for ( int i = 0 ; i != 2; ++i ) {
+                Point<T> middle = (last + *it2) / 2;
+                svg << " Q " << last.x << ' ' << last.y << ' ' << middle.x
+                    << ' ' << middle.y;
+                last = *it2;
+                ++it2;
+            }
+        } else {
+            for ( ; it2 != end2 ; ++it2 )
+                svg << ' ' << it2->x << ' ' << it2->y;
+        }
 
         std::hex(svg);
         svg << " z\" fill=\"#"

@@ -46,14 +46,14 @@ namespace Tracer {
 namespace Heuristics {
 
 int curves(PixelGraph &graph, PixelGraph::Node *a, PixelGraph::Node *b);
-int islands(PixelGraph &graph, PixelGraph::Node *a, PixelGraph::Node *b);
+bool islands(PixelGraph &graph, PixelGraph::Node *a, PixelGraph::Node *b);
 
 struct SparsePixels
 {
     typedef std::pair<PixelGraph::Node*, PixelGraph::Node*> Edge;
     typedef std::pair<Edge, int> EdgeWeight;
 
-    void operator()(PixelGraph &graph);
+    void operator()(PixelGraph &graph, int radius);
 
     static bool similar_colors(PixelGraph::Node *n, Edge edge);
 
@@ -62,7 +62,8 @@ struct SparsePixels
 
 } // namespace Heuristics
 
-Kopf2011::Kopf2011(const std::string &filename)
+Kopf2011::Kopf2011(const std::string &filename,
+                   const HeuristicsOptions &heuristicsOptions)
 {
     Glib::RefPtr<Gdk::Pixbuf> buf = Gdk::Pixbuf::create_from_file(filename);
     PixelGraph graph(buf);
@@ -99,7 +100,7 @@ Kopf2011::Kopf2011(const std::string &filename)
     graph.checkConsistency();
 #endif
 
-    _remove_crossing_edges_unsafe(graph);
+    _remove_crossing_edges_unsafe(graph, heuristicsOptions);
 
 #ifndef NDEBUG
     graph.checkConsistency();
@@ -185,7 +186,8 @@ inline void Kopf2011::_remove_crossing_edges_safe(PixelGraph &graph)
 /**
  * This method removes crossing edges using the heuristics.
  */
-inline void Kopf2011::_remove_crossing_edges_unsafe(PixelGraph &graph)
+inline void Kopf2011::_remove_crossing_edges_unsafe(
+    PixelGraph &graph, const HeuristicsOptions &heuristicsOptions)
 {
     if ( graph.width() < 2 || graph.height() < 2 )
         return;
@@ -219,18 +221,26 @@ inline void Kopf2011::_remove_crossing_edges_unsafe(PixelGraph &graph)
                 PixelGraph::Node *a = diagonals[i].first.first;
                 PixelGraph::Node *b = diagonals[i].first.second;
 
-                diagonals[i].second += Heuristics::curves(graph, a, b);
-                diagonals[i].second += Heuristics::islands(graph, a, b);
+                diagonals[i].second += Heuristics::curves(graph, a, b)
+                    * heuristicsOptions.curvesMultiplier;
+
+                diagonals[i].second += Heuristics::islands(graph, a, b)
+                    * heuristicsOptions.islandsWeight;
             }
 
             {
                 // Sparse pixels heuristic
                 Heuristics::SparsePixels sparse_pixels;
+
                 for ( int i = 0 ; i != 2 ; ++i )
                     sparse_pixels.diagonals[i] = diagonals[i];
-                sparse_pixels(graph);
-                for ( int i = 0 ; i != 2 ; ++i )
-                    diagonals[i].second += sparse_pixels.diagonals[i].second;
+
+                sparse_pixels(graph, heuristicsOptions.sparsePixelsRadius);
+
+                for ( int i = 0 ; i != 2 ; ++i ) {
+                    diagonals[i].second += sparse_pixels.diagonals[i].second
+                        * heuristicsOptions.sparsePixelsMultiplier;
+                }
             }
 
             // Remove edges with lower weight
@@ -290,7 +300,7 @@ inline int Heuristics::curves(PixelGraph &graph, PixelGraph::Node *a,
     return count;
 }
 
-inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
+inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph, int radius)
 {
     if ( !graph.width() || !graph.height() )
         return;
@@ -299,12 +309,8 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
     for ( int i = 0 ; i != 2 ; ++i )
         diagonals[i].second = 0;
 
-    // Compute begin and end nodes under a 8x8 window
+    // Compute begin and end nodes under a (2*radius)^2 window
     std::pair<int, int> begin(0, 0);
-
-    // TODO: change API to allow custom window_size values
-    const int window_size = 8;
-    const int half_window_size = window_size / 2;
 
     // Get midpoint
     {
@@ -319,18 +325,18 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph)
         begin.second = y1 + (y1 < y2);
     }
 
-    std::pair<int, int> end(begin.first + half_window_size,
-                            begin.second + half_window_size);
+    std::pair<int, int> end(begin.first + radius,
+                            begin.second + radius);
 
     // Get beginning point
     {
         // Branch misprediction proof operations
-        int aux = begin.first >= half_window_size;
-        begin.first -= half_window_size;
+        int aux = begin.first >= radius;
+        begin.first -= radius;
         begin.first *= aux;
 
-        aux = begin.second >= half_window_size;
-        begin.second -= half_window_size;
+        aux = begin.second >= radius;
+        begin.second -= radius;
         begin.second *= aux;
     }
 
@@ -368,14 +374,13 @@ Heuristics::SparsePixels::similar_colors(PixelGraph::Node *n,
             || similar_colors(n->rgba, edge.second->rgba));
 }
 
-inline int Heuristics::islands(PixelGraph &graph, PixelGraph::Node *a,
+inline bool Heuristics::islands(PixelGraph &graph, PixelGraph::Node *a,
                                PixelGraph::Node *b)
 {
     if ( a->adj.size() == 1 || b->adj.size() == 1 )
-        // Magic number is an empirically determined value
-        return 5;
+        return true;
 
-    return 0;
+    return false;
 }
 
 inline size_t Kopf2011::_count_edges(PixelGraph &graph)

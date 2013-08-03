@@ -38,18 +38,35 @@ class PixelGraph;
 class Kopf2011
 {
 public:
+    struct HeuristicsOptions
+    {
+        HeuristicsOptions() :
+            curvesMultiplier(1),
+            islandsWeight(5),
+            sparsePixelsMultiplier(1),
+            sparsePixelsRadius(4)
+        {}
+
+        int curvesMultiplier;
+        int islandsWeight;
+        int sparsePixelsMultiplier;
+        int sparsePixelsRadius;
+    };
+
     /**
      * # Exceptions
      *
      * Glib::FileError
      * Gdk::PixbufError
      */
-    Kopf2011(const std::string &filename);
+    Kopf2011(const std::string &filename,
+             const HeuristicsOptions &heuristicsOptions = HeuristicsOptions());
 
 private:
     static void _disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph);
     static void _remove_crossing_edges_safe(PixelGraph &graph);
-    static void _remove_crossing_edges_unsafe(PixelGraph &graph);
+    static void _remove_crossing_edges_unsafe(PixelGraph &graph,
+                                              const HeuristicsOptions &heuristicsOptions);
 
 #define TODO_REMOVEME 1
 #ifdef TODO_REMOVEME

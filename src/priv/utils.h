@@ -163,27 +163,24 @@ void print_svg(std::ostream &svg, const Splines<T> &splines,
         svg << "<path d=\"M";
 
         if ( smooth ) {
-            Point<T> last = *it2;
-            ++it2;
-            {
-                Point<T> middle = (last + *it2) / 2;
-                svg << ' ' << middle.x << ' ' << middle.y;
-            }
-            last = *it2;
-            ++it2;
+            Point<T> last = it->vertices.back();
+
             for ( ; it2 != end2 ; ++it2 ) {
                 Point<T> middle = (last + *it2) / 2;
-                svg << " Q " << last.x << ' ' << last.y << ' ' << middle.x
-                    << ' ' << middle.y;
+
+                svg << ' ' << middle.x << ' ' << middle.y;
+
+                if ( it2->smooth )
+                    svg << " Q";
+
+                svg << ' ' << it2->x << ' ' << it2->y;
+
                 last = *it2;
             }
-            it2 = it->vertices.begin();
-            for ( int i = 0 ; i != 2; ++i ) {
-                Point<T> middle = (last + *it2) / 2;
-                svg << " Q " << last.x << ' ' << last.y << ' ' << middle.x
-                    << ' ' << middle.y;
-                last = *it2;
-                ++it2;
+
+            {
+                Point<T> middle = (last + it->vertices.front()) / 2;
+                svg << ' ' << middle.x << ' ' << middle.y;
             }
         } else {
             for ( ; it2 != end2 ; ++it2 )

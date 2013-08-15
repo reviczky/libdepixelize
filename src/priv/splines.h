@@ -46,6 +46,12 @@ public:
         }
 
         std::vector< Point<T> > vertices;
+
+        /**
+         * It may be benefited from C++11 move references.
+         */
+        std::vector< std::vector< Point<T> > > holes;
+
         guint8 rgba[4];
     };
 
@@ -78,10 +84,15 @@ public:
 private:
     typedef typename SimplifiedVoronoi<T>::Cell Cell;
     typedef std::vector< Point<T> > Points;
+
     typedef typename SimplifiedVoronoi<T>::iterator voronoi_iter;
     typedef typename SimplifiedVoronoi<T>::const_iterator voronoi_citer;
+
     typedef typename Points::iterator points_iter;
     typedef typename Points::const_iterator points_citer;
+    typedef typename Points::reverse_iterator points_riter;
+    typedef typename Points::const_reverse_iterator points_criter;
+
     typedef std::pair<points_iter, points_iter> points_range;
     typedef std::pair<points_citer, points_citer> points_crange;
 
@@ -97,10 +108,31 @@ private:
         points_citer src_begin, src_end;
     };
 
+    struct SelfCommonEdge
+    {
+        bool ok; //< share an edge
+
+        // Greater range. The one that should be erased from the vector.
+        points_riter grt_begin, grt_end;
+
+        // Smaller range. The one that should be used to create a new vector.
+        points_riter sml_begin, sml_end;
+    };
+
     /**
      * Return ok == true if they share an edge (more than one point).
      */
     CommonEdge _common_edge(Points &dst, const Points &src);
+
+    /**
+     * Return ok == true if they share an edge (more than one point).
+     *
+     *  - [dst_begin, dst_end) will contain the hole polygon
+     *  - [src_begin, src_end) will contain the range to be erased
+     *
+     * It's required to do the search in backward order.
+     */
+    SelfCommonEdge _common_edge(Points &points, points_riter it);
 
     /*!
      * Add polygon represented by \p common_edge.src to \p common_edge.dst.
@@ -131,7 +163,14 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
         for ( iterator polygon_it = _polygons.begin(),
                   polygon_end = _polygons.end()
                   ; polygon_it != polygon_end ; ++polygon_it ) {
+#ifdef BETA_MOTHERFUCKER_ALGORITHM
             if ( same_color(polygon_it->rgba, cell_it->rgba) ) {
+#else
+            if ( colorspace::similar_colors(polygon_it->rgba, cell_it->rgba) ) {
+#endif // BETA_FUCKYEAH_ALGORITHM
+#if 0
+            } // fixes identing for moron tools
+#endif
                 CommonEdge common_edge = _common_edge(polygon_it->vertices,
                                                       cell_it->vertices);
                 if ( common_edge.ok ) {
@@ -160,6 +199,19 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
             Polygon polygon(cell_it->rgba);
             polygon.vertices = cell_it->vertices;
             _polygons.insert(_polygons.end(), polygon);
+        }
+    }
+
+    // Find polygons with holes and fix them
+    // This iteration became "strangely elegant"
+    for ( typename std::vector<Polygon>::iterator it = _polygons.begin(),
+              end = _polygons.end() ; it != end ; ++it ) {
+        SelfCommonEdge ce = _common_edge(it->vertices, it->vertices.rbegin());
+        while ( ce.ok ) {
+            it->holes.push_back(Points(ce.sml_end.base() + 1,
+                                       ce.sml_begin.base()));
+            it->vertices.erase(ce.grt_end.base() + 1, ce.grt_begin.base());
+            ce = _common_edge(it->vertices, ce.grt_end);
         }
     }
 
@@ -261,6 +313,42 @@ typename Splines<T>::CommonEdge Splines<T>::_common_edge(Points &dst,
     }
 
     CommonEdge ret;
+    ret.ok = false;
+    return ret;
+}
+
+template<class T>
+typename Splines<T>::SelfCommonEdge
+Splines<T>::_common_edge(Points &points, points_riter it)
+{
+    SelfCommonEdge ret;
+
+    ret.grt_end = points.rend();
+
+    for ( ; it != ret.grt_end ; ++it ) {
+        ret.sml_end = std::find(it + 1, ret.grt_end, *it);
+
+        if ( ret.sml_end == ret.grt_end )
+            continue;
+
+        ret.grt_begin = it;
+        ret.grt_end = ret.sml_end + 1;
+
+        ret.sml_begin = it;
+
+        while ( *ret.sml_begin == *ret.sml_end ) {
+            ++ret.sml_begin;
+            --ret.sml_end;
+        }
+
+        --ret.sml_begin;
+        ++ret.sml_end;
+        ++ret.sml_end;
+
+        ret.ok = true;
+        return ret;
+    }
+
     ret.ok = false;
     return ret;
 }

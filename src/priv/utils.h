@@ -187,6 +187,45 @@ void print_svg(std::ostream &svg, const Splines<T> &splines,
                 svg << ' ' << it2->x << ' ' << it2->y;
         }
 
+        for ( typename std::vector< std::vector< Point<T> > >::const_iterator
+                  it3 = it->holes.begin(), end3 = it->holes.end() ; it3 != end3
+                  ; ++it3 ) {
+            svg << " M";
+
+            it2 = it3->begin();
+            end2 = it3->end();
+
+            if ( smooth ) {
+                Point<T> last = it3->back();
+
+                for ( ; it2 != end2 ; ++it2 ) {
+                    Point<T> middle = (last + *it2) / 2;
+
+                    svg << ' ' << middle.x << ' ' << middle.y;
+
+                    if ( it2->smooth )
+                        svg << " Q";
+
+                    svg << ' ' << it2->x << ' ' << it2->y;
+
+                    last = *it2;
+                }
+
+                {
+                    Point<T> middle = (last + it3->front()) / 2;
+                    svg << ' ' << middle.x << ' ' << middle.y;
+                }
+            } else {
+                svg << " M";
+
+                it2 = it3->begin();
+                end2 = it3->end();
+
+                for ( ; it2 != end2 ; ++it2 )
+                    svg << ' ' << it2->x << ' ' << it2->y;
+            }
+        }
+
         std::hex(svg);
         svg << " z\" fill=\"#"
             << std::setfill('0')

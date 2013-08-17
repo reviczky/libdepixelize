@@ -139,6 +139,16 @@ private:
      */
     void _polygon_union(CommonEdge common_edge);
 
+    /**
+     * Weird recursive function created to solve the complex problem to fill
+     * polygons holes without the need to store temporaries on the heap nor
+     * changing requirements to some data type that don't invalidate iterators
+     * that point before the current element (maybe I'll write some poetry about
+     * the problem someday).
+     */
+    void _fill_holes(std::vector<Points> holes,
+                     points_riter region_begin, points_riter region_end);
+
     std::vector<Polygon> _polygons;
 };
 
@@ -203,13 +213,14 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
     }
 
     // Find polygons with holes and fix them
-    // This iteration became "strangely elegant"
+    // This iteration runs such complex time-consuming algorithm, but each
+    // polygon has an independent result. They wouldn't even need to share/sync
+    // results and the only waste would be a join at the end of the for.
     for ( typename std::vector<Polygon>::iterator it = _polygons.begin(),
               end = _polygons.end() ; it != end ; ++it ) {
         SelfCommonEdge ce = _common_edge(it->vertices, it->vertices.rbegin());
         while ( ce.ok ) {
-            it->holes.push_back(Points(ce.sml_end.base() + 1,
-                                       ce.sml_begin.base()));
+            _fill_holes(ce.sml_begin, ce.sml_end);
             it->vertices.erase(ce.grt_end.base() + 1, ce.grt_begin.base());
             ce = _common_edge(it->vertices, ce.grt_end);
         }
@@ -400,6 +411,24 @@ void Splines<T>::_polygon_union(CommonEdge common_edge)
         dst.insert(dst.begin() + index,
                    common_edge.src_end, common_edge.src_begin + 1);
     }
+}
+
+// The following piece of code is so evil that you could end up invoking an
+// ancient beast if you proceed to read it, but I'll be able to explain it in
+// the form of some video (text is not so representative as an image).
+template<class T>
+void Splines<T>::_fill_holes(std::vector<Points> holes,
+                             points_riter region_begin, points_riter region_end)
+{
+    // the exact location might not always be back and iterators will be
+    // invalidated after some insertions, then the index is required
+    typename std::vector<Points>::size_type hole_index = holes.size();
+    holes.resize(hole_index + 1);
+
+    // I stopped here
+
+    // TODO
+    // it->holes.push_back(Points(ce.sml_end.base() + 1, ce.sml_begin.base()));
 }
 
 } // namespace Tracer

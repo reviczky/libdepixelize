@@ -146,8 +146,8 @@ private:
      * that point before the current element (maybe I'll write some poetry about
      * the problem someday).
      */
-    void _fill_holes(std::vector<Points> holes,
-                     points_riter region_begin, points_riter region_end);
+    void _fill_holes(std::vector<Points> &holes, points_iter region_begin,
+                     points_iter region_end);
 
     std::vector<Polygon> _polygons;
 };
@@ -220,7 +220,7 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
               end = _polygons.end() ; it != end ; ++it ) {
         SelfCommonEdge ce = _common_edge(it->vertices, it->vertices.rbegin());
         while ( ce.ok ) {
-            _fill_holes(ce.sml_begin, ce.sml_end);
+            _fill_holes(it->holes, ce.sml_end.base(), ce.sml_begin.base());
             it->vertices.erase(ce.grt_end.base() + 1, ce.grt_begin.base());
             ce = _common_edge(it->vertices, ce.grt_end);
         }
@@ -417,18 +417,36 @@ void Splines<T>::_polygon_union(CommonEdge common_edge)
 // ancient beast if you proceed to read it, but I'll be able to explain it in
 // the form of some video (text is not so representative as an image).
 template<class T>
-void Splines<T>::_fill_holes(std::vector<Points> holes,
-                             points_riter region_begin, points_riter region_end)
+void Splines<T>::_fill_holes(std::vector<Points> &holes,
+                             points_iter region_begin, points_iter region_end)
 {
     // the exact location might not always be back and iterators will be
     // invalidated after some insertions, then the index is required
-    typename std::vector<Points>::size_type hole_index = holes.size();
+    const typename std::vector<Points>::size_type hole_index = holes.size();
     holes.resize(hole_index + 1);
 
-    // I stopped here
+    for ( points_iter it = region_begin + 1 ; it != region_end ; ++it ) {
+        points_iter res = std::find(it + 1, region_end, *it);
+        if ( res == region_end )
+            continue;
 
-    // TODO
-    // it->holes.push_back(Points(ce.sml_end.base() + 1, ce.sml_begin.base()));
+        holes[hole_index].insert(holes[hole_index].end(), region_begin,
+                                 it);
+        region_begin = res;
+
+        {
+            do {
+                ++it;
+                --res;
+            } while ( *it == *res );
+            _fill_holes(holes, it - 1, res + 2);
+        }
+
+        it = region_begin;
+    }
+
+    holes[hole_index].insert(holes[hole_index].end(), region_begin,
+                             region_end - 1);
 }
 
 } // namespace Tracer

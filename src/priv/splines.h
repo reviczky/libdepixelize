@@ -434,13 +434,11 @@ void Splines<T>::_fill_holes(std::vector<Points> &holes,
                                  it);
         region_begin = res;
 
-        {
-            do {
-                ++it;
-                --res;
-            } while ( *it == *res );
-            _fill_holes(holes, it - 1, res + 2);
-        }
+        do {
+            ++it;
+            --res;
+        } while ( *it == *res );
+        _fill_holes(holes, it - 1, res + 2);
 
         it = region_begin;
     }

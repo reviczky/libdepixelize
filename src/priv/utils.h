@@ -216,11 +216,6 @@ void print_svg(std::ostream &svg, const Splines<T> &splines,
                     svg << ' ' << middle.x << ' ' << middle.y;
                 }
             } else {
-                svg << " M";
-
-                it2 = it3->begin();
-                end2 = it3->end();
-
                 for ( ; it2 != end2 ; ++it2 )
                     svg << ' ' << it2->x << ' ' << it2->y;
             }

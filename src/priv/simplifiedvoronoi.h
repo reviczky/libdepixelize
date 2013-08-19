@@ -35,24 +35,6 @@ template<typename T>
 class SimplifiedVoronoi
 {
 public:
-    /*struct Point
-    {
-        Point() {}
-        Point(T x, T y) : x(x), y(y) {}
-        Point(T x, T y, bool smooth) : smooth(smooth), x(x), y(y) {}
-
-        Point operator+(const Point &rhs)
-        {
-            return Point(x + rhs.x, y + rhs.y);
-        }
-
-        
-
-        bool smooth;
-
-        T x, y;
-    };*/
-
     /**
      * The "smooth" attribute of each vertex is only accurate if edge is
      * visible. This decision was made because invisible edges will disappear

@@ -77,8 +77,8 @@ inline bool shading_edge(const guint8 a[], const guint8 b[])
     // Magic numbers taken from Kopf-Lischinski algorithm
     // Only used to describe the level of tolerance
     return abs(yuv[0][0] - yuv[1][0]) <= 100
-        || abs(yuv[0][1] - yuv[1][1]) <= 100
-        || abs(yuv[0][2] - yuv[1][2]) <= 100;
+        && abs(yuv[0][1] - yuv[1][1]) <= 100
+        && abs(yuv[0][2] - yuv[1][2]) <= 100;
 }
 
 inline bool contour_edge(const guint8 a[], const guint8 b[])

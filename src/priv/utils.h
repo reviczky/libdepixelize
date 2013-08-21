@@ -165,26 +165,44 @@ void print_svg(std::ostream &svg, const Splines<T> &splines,
         if ( smooth ) {
             Point<T> last = it->vertices.back();
 
+            {
+                Point<T> middle = (last + *it2) / 2;
+
+                svg << ' ' << middle.x << ',' << middle.y;
+
+                svg << (it2->smooth ? " Q" : " L");
+
+                svg << ' ' << it2->x << ',' << it2->y;
+
+                last = *it2;
+                ++it2;
+            }
+
             for ( ; it2 != end2 ; ++it2 ) {
                 Point<T> middle = (last + *it2) / 2;
 
-                svg << ' ' << middle.x << ' ' << middle.y;
+                if ( !last.smooth )
+                    svg << " L";
 
-                if ( it2->smooth )
-                    svg << " Q";
+                svg << ' ' << middle.x << ',' << middle.y;
 
-                svg << ' ' << it2->x << ' ' << it2->y;
+                svg << (it2->smooth ? " Q" : " L");
+
+                svg << ' ' << it2->x << ',' << it2->y;
 
                 last = *it2;
             }
 
+            if ( !last.smooth )
+                svg << " L";
+
             {
                 Point<T> middle = (last + it->vertices.front()) / 2;
-                svg << ' ' << middle.x << ' ' << middle.y;
+                svg << ' ' << middle.x << ',' << middle.y;
             }
         } else {
             for ( ; it2 != end2 ; ++it2 )
-                svg << ' ' << it2->x << ' ' << it2->y;
+                svg << ' ' << it2->x << ',' << it2->y;
         }
 
         for ( typename std::vector< std::vector< Point<T> > >::const_iterator
@@ -198,31 +216,49 @@ void print_svg(std::ostream &svg, const Splines<T> &splines,
             if ( smooth ) {
                 Point<T> last = it3->back();
 
+                {
+                    Point<T> middle = (last + *it2) / 2;
+
+                    svg << ' ' << middle.x << ',' << middle.y;
+
+                    svg << (it2->smooth ? " Q" : " L");
+
+                    svg << ' ' << it2->x << ',' << it2->y;
+
+                    last = *it2;
+                    ++it2;
+                }
+
                 for ( ; it2 != end2 ; ++it2 ) {
                     Point<T> middle = (last + *it2) / 2;
 
-                    svg << ' ' << middle.x << ' ' << middle.y;
+                    if ( !last.smooth )
+                        svg << " L";
 
-                    if ( it2->smooth )
-                        svg << " Q";
+                    svg << ' ' << middle.x << ',' << middle.y;
 
-                    svg << ' ' << it2->x << ' ' << it2->y;
+                    svg << (it2->smooth ? " Q" : " L");
+
+                    svg << ' ' << it2->x << ',' << it2->y;
 
                     last = *it2;
                 }
 
+                if ( !last.smooth )
+                    svg << " L";
+
                 {
                     Point<T> middle = (last + it3->front()) / 2;
-                    svg << ' ' << middle.x << ' ' << middle.y;
+                    svg << ' ' << middle.x << ',' << middle.y;
                 }
             } else {
                 for ( ; it2 != end2 ; ++it2 )
-                    svg << ' ' << it2->x << ' ' << it2->y;
+                    svg << ' ' << it2->x << ',' << it2->y;
             }
         }
 
         std::hex(svg);
-        svg << " z\" fill=\"#"
+        svg << "\" fill=\"#"
             << std::setfill('0')
             << std::setw(2) << int(it->rgba[0])
             << std::setw(2) << int(it->rgba[1])

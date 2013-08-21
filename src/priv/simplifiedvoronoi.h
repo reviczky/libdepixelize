@@ -197,10 +197,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->rgba[j] = graph_it->rgba[j];
 
             // Top-left
-            cells_it->vertices.push_back(Point<T>(i, 0));
+            cells_it->vertices.push_back(Point<T>(i, 0, false));
 
             // Top-right
-            cells_it->vertices.push_back(Point<T>(i + 1, 0));
+            cells_it->vertices.push_back(Point<T>(i + 1, 0, false));
 
             // Bottom-right
             _complexBottomRight(graph_it, cells_it, i, 0);
@@ -228,10 +228,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             _complexTopRight(graph_it, cells_it, i, _height - 1);
 
             // Bottom-right
-            cells_it->vertices.push_back(Point<T>(i + 1, _height));
+            cells_it->vertices.push_back(Point<T>(i + 1, _height, false));
 
             // Bottom-left
-            cells_it->vertices.push_back(Point<T>(i, _height));
+            cells_it->vertices.push_back(Point<T>(i, _height, false));
         }
     }
 
@@ -245,7 +245,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->rgba[j] = graph_it->rgba[j];
 
             // Top-left
-            cells_it->vertices.push_back(Point<T>(0, i));
+            cells_it->vertices.push_back(Point<T>(0, i, false));
 
             // Top-right
             _complexTopRight(graph_it, cells_it, 0, i);
@@ -254,7 +254,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             _complexBottomRight(graph_it, cells_it, 0, i);
 
             // Bottom-left
-            cells_it->vertices.push_back(Point<T>(0, i + 1));
+            cells_it->vertices.push_back(Point<T>(0, i + 1, false));
 
             graph_it += _width;
             cells_it += _width;
@@ -274,10 +274,10 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             _complexTopLeft(graph_it, cells_it, _width - 1, i);
 
             // Top-right
-            cells_it->vertices.push_back(Point<T>(_width, i));
+            cells_it->vertices.push_back(Point<T>(_width, i, false));
 
             // Bottom-right
-            cells_it->vertices.push_back(Point<T>(_width, i + 1));
+            cells_it->vertices.push_back(Point<T>(_width, i + 1, false));
 
             // Bottom-left
             _complexBottomLeft(graph_it, cells_it, _width - 1, i);
@@ -288,6 +288,7 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
     }
 
     //  ...and the 4 corner nodes
+    // top-left
     {
         const PixelGraph::Node *graph_it = &*graph.begin();
         Cell *cells_it = &_cells.front();
@@ -296,18 +297,22 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->rgba[i] = graph_it->rgba[i];
 
         // Top-left
-        cells_it->vertices.push_back(Point<T>(0, 0));
+        cells_it->vertices.push_back(Point<T>(0, 0, false));
 
         // Top-right
-        cells_it->vertices.push_back(Point<T>(1, 0));
+        cells_it->vertices.push_back(Point<T>(1, 0, false));
 
         // Bottom-right
-        _complexBottomRight(graph_it, cells_it, 0, 0);
+        if ( _width > 1 && _height > 1 )
+            _complexBottomRight(graph_it, cells_it, 0, 0);
+        else
+            cells_it->vertices.push_back(Point<T>(1, 1, false));
 
         // Bottom-left
-        cells_it->vertices.push_back(Point<T>(0, 1));
+        cells_it->vertices.push_back(Point<T>(0, 1, false));
     }
 
+    // top-right
     if ( _width > 1 ) {
         const PixelGraph::Node *graph_it = &*graph.begin() + _width - 1;
         Cell *cells_it = &_cells.front() + _width - 1;
@@ -316,21 +321,22 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->rgba[i] = graph_it->rgba[i];
 
         // Top-left
-        cells_it->vertices.push_back(Point<T>(_width - 1, 0));
+        cells_it->vertices.push_back(Point<T>(_width - 1, 0, false));
 
         // Top-right
-        cells_it->vertices.push_back(Point<T>(_width, 0));
+        cells_it->vertices.push_back(Point<T>(_width, 0, false));
 
         // Bottom-right
-        cells_it->vertices.push_back(Point<T>(_width, 1));
+        cells_it->vertices.push_back(Point<T>(_width, 1, false));
 
         // Bottom-left
         if ( _height > 1 )
             _complexBottomLeft(graph_it, cells_it, _width - 1, 0);
         else
-            cells_it->vertices.push_back(Point<T>(_width - 1, 1));
+            cells_it->vertices.push_back(Point<T>(_width - 1, 1, false));
     }
 
+    // bottom-left
     if ( _height > 1 ) {
         const PixelGraph::Node *graph_it
             = &*graph.begin() + (_height - 1) * _width;
@@ -340,21 +346,22 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->rgba[i] = graph_it->rgba[i];
 
         // Top-left
-        cells_it->vertices.push_back(Point<T>(0, _height - 1));
+        cells_it->vertices.push_back(Point<T>(0, _height - 1, false));
 
         // Top-right
         if ( _width > 1)
             _complexTopRight(graph_it, cells_it, 0, _height - 1);
         else
-            cells_it->vertices.push_back(Point<T>(1, _height - 1));
+            cells_it->vertices.push_back(Point<T>(1, _height - 1, false));
 
         // Bottom-right
-        cells_it->vertices.push_back(Point<T>(1, _height));
+        cells_it->vertices.push_back(Point<T>(1, _height, false));
 
         // Bottom-left
-        cells_it->vertices.push_back(Point<T>(0, _height));
+        cells_it->vertices.push_back(Point<T>(0, _height, false));
     }
 
+    // bottom-right
     if ( _width > 1 && _height > 1 ) {
         const PixelGraph::Node *graph_it
             = &*graph.begin() + _height * _width - 1;
@@ -367,13 +374,13 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
         _complexTopLeft(graph_it, cells_it, _width - 1, _height - 1);
 
         // Top-right
-        cells_it->vertices.push_back(Point<T>(_width, _height - 1));
+        cells_it->vertices.push_back(Point<T>(_width, _height - 1, false));
 
         // Bottom-right
-        cells_it->vertices.push_back(Point<T>(_width, _height));
+        cells_it->vertices.push_back(Point<T>(_width, _height, false));
 
         // Bottom-left
-        cells_it->vertices.push_back(Point<T>(_width - 1, _height));
+        cells_it->vertices.push_back(Point<T>(_width - 1, _height, false));
     }
 }
 

@@ -1,7 +1,7 @@
 set(lib_SRC
   kopftracer2011.cpp)
 
-#add_definitions(-DBETA_MOTHERFUCKER_ALGORITHM)
+add_definitions(-DBETA_MOTHERFUCKER_ALGORITHM)
 
 link_directories(
   ${GDKMM_LIBRARY_DIRS}

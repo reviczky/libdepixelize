@@ -30,6 +30,7 @@
 // Contains exception definitions
 #include <glibmm/fileutils.h>
 #include <gdkmm/pixbuf.h>
+#include <2geom/pathvector.h>
 
 namespace Tracer {
 
@@ -53,6 +54,20 @@ public:
         int sparsePixelsRadius;
     };
 
+    struct SplinesIter
+    {
+        guint8 *color() const;
+        Geom::PathVector path() const;
+
+        SplinesIter operator++();
+
+    private:
+        struct P;
+        P *p;
+
+        friend class Kopf2011;
+    };
+
     /**
      * # Exceptions
      *
@@ -61,6 +76,10 @@ public:
      */
     Kopf2011(const std::string &filename,
              const HeuristicsOptions &heuristicsOptions = HeuristicsOptions());
+
+    void begin();
+
+    void end();
 
 private:
     static void _disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph);

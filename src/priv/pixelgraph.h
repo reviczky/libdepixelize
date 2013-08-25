@@ -361,7 +361,7 @@ inline void PixelGraph::connectAllNeighbors()
         }
     }
 
-    //  ...then the "down" nodes...
+    //  ...then the "bottom" nodes...
     if ( _width > 2 && _height > 1 ) {
         Node *it = &((*this)[1][_height - 1]);
         for ( int i = 1 ; i != _width - 1 ; ++i ) {
@@ -383,7 +383,7 @@ inline void PixelGraph::connectAllNeighbors()
             it->adj.topright = 1;
             it->adj.right = 1;
             it->adj.bottomright = 1;
-            it->adj.bottomleft = 1;
+            it->adj.bottom = 1;
 
             it = _nodeDown(it);
         }

@@ -390,8 +390,7 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
 {
     using colorspace::contour_edge;
 
-    if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                             (graph_it - _width - 1)) ) {
+    if ( graph_it->adj.topleft ) {
         // this and top-left are connected
 
         Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x - 1, y - 1));
@@ -403,9 +402,7 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
             Point<T> vertex = _adjust(vertices[k], .5, .5, true);
             cells_it->vertices.push_back(vertex);
         }
-    } else if ( (graph_it - 1)->adj
-                .count(const_cast<PixelGraph::Node*>
-                       (graph_it - _width)) ) {
+    } else if ( (graph_it - 1)->adj.topright ) {
         // left and top are connected
 
         Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x - 1, y - 1)),
@@ -420,12 +417,10 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
             = _midpoint(Point<T>(x, y), Point<T>(x - 1, y - 1)) + Point<T>(.5, .5);
 
         // compute smoothness
-        if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                 (graph_it - 1)) ) {
+        if ( graph_it->adj.left ) {
             // this and left are connected
 
-            if ( !(graph_it - _width)->adj.count(const_cast<PixelGraph::Node*>
-                                                 (graph_it - _width - 1)) ) {
+            if ( !(graph_it - _width)->adj.left ) {
                 // top and top-left are disconnected
 
                 bool foreign_is_contour
@@ -449,12 +444,10 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                 // because the current node will disappear
                 vertex.smooth = true;
             }
-        } else if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                        (graph_it - _width)) ) {
+        } else if ( graph_it->adj.top ) {
             // this and top are connected
 
-            if ( !(graph_it - 1)->adj.count(const_cast<PixelGraph::Node*>
-                                            (graph_it - _width - 1)) ) {
+            if ( !(graph_it - 1)->adj.top ) {
                 // left and top-left are disconnected
 
                 bool foreign_is_contour
@@ -478,8 +471,7 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                 // because the current node will disappear
                 vertex.smooth = true;
             }
-        } else if ( (graph_it - 1)->adj.count(const_cast<PixelGraph::Node*>
-                                              (graph_it - _width - 1)) ) {
+        } else if ( (graph_it - 1)->adj.top ) {
             // left and top-left are connected
 
             bool foreign_is_contour
@@ -495,8 +487,7 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                 // 180 degrees
                 vertex.smooth = false;
             }
-        } else if ( (graph_it - _width)->adj.count(const_cast<PixelGraph::Node*>
-                                                   (graph_it - _width - 1)) ) {
+        } else if ( (graph_it - _width)->adj.left ) {
             // top and top-left are connected
 
             bool foreign_is_contour
@@ -528,9 +519,8 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
 {
     using colorspace::contour_edge;
 
-    if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                             (graph_it - _width + 1)) ) {
-        // this and bottom-right are connected
+    if ( graph_it->adj.topright ) {
+        // this and top-right are connected
 
         Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1));
         Point<T> vertices[2] = {
@@ -541,8 +531,7 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
             Point<T> vertex = _adjust(vertices[k], .5, .5, true);
             cells_it->vertices.push_back(vertex);
         }
-    } else if ( (graph_it + 1)->adj
-                .count(const_cast<PixelGraph::Node*>(graph_it - _width)) ) {
+    } else if ( (graph_it + 1)->adj.topleft ) {
         // right and top are connected
 
         Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1)),
@@ -557,12 +546,10 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
             = _midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1)) + Point<T>(.5, .5);
 
         // compute smoothness
-        if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                 (graph_it + 1)) ) {
+        if ( graph_it->adj.right ) {
             // this and right are connected
 
-            if ( !(graph_it - _width)->adj.count(const_cast<PixelGraph::Node*>
-                                                (graph_it - _width + 1)) ) {
+            if ( !(graph_it - _width)->adj.right ) {
                 // top and top-right are disconnected
 
                 bool foreign_is_contour
@@ -586,12 +573,10 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 // because the current node will disappear
                 vertex.smooth = true;
             }
-        } else if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                        (graph_it - _width)) ) {
+        } else if ( graph_it->adj.top ) {
             // this and top are connected
 
-            if ( !(graph_it + 1)->adj.count(const_cast<PixelGraph::Node*>
-                                            (graph_it - _width + 1)) ) {
+            if ( !(graph_it + 1)->adj.top ) {
                 // right and top-right are disconnected
 
                 bool foreign_is_contour
@@ -615,8 +600,7 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 // because the current node will disappear
                 vertex.smooth = true;
             }
-        } else if ( (graph_it + 1)->adj.count(const_cast<PixelGraph::Node*>
-                                              (graph_it - _width + 1)) ) {
+        } else if ( (graph_it + 1)->adj.top ) {
             // right and top-right are connected
 
             bool foreign_is_contour
@@ -632,8 +616,7 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 // 180 degrees
                 vertex.smooth = false;
             }
-        } else if ( (graph_it - _width)->adj.count(const_cast<PixelGraph::Node*>
-                                                   (graph_it - _width + 1)) ) {
+        } else if ( (graph_it - _width)->adj.right ) {
             // top and top-right are connected
 
             bool foreign_is_contour
@@ -665,8 +648,7 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
 {
     using colorspace::contour_edge;
 
-    if ( graph_it->adj
-         .count(const_cast<PixelGraph::Node*>(graph_it + _width + 1)) ) {
+    if ( graph_it->adj.bottomright ) {
         // this and bottom-right are connected
 
         Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1));
@@ -678,8 +660,7 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
             cells_it->vertices
                 .push_back(_adjust(vertices[k], .5, .5, true));
         }
-    } else if ( (graph_it + 1)->adj
-                .count(const_cast<PixelGraph::Node*>(graph_it + _width)) ) {
+    } else if ( (graph_it + 1)->adj.bottomleft ) {
         // right and bottom are connected
 
         Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1)),
@@ -694,12 +675,10 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
             = _midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1)) + Point<T>(.5, .5);
 
         // compute smoothness
-        if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                 (graph_it + 1)) ) {
+        if ( graph_it->adj.right ) {
             // this and right are connected
 
-            if ( !(graph_it + _width)->adj.count(const_cast<PixelGraph::Node*>
-                                                 (graph_it + _width + 1)) ) {
+            if ( !(graph_it + _width)->adj.right ) {
                 // bottom and bottom-right are disconnected
 
                 bool foreign_is_contour
@@ -723,12 +702,10 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 // because the current node will disappear
                 vertex.smooth = true;
             }
-        } else if ( graph_it->adj
-                    .count(const_cast<PixelGraph::Node*>(graph_it + _width)) ) {
+        } else if ( graph_it->adj.bottom ) {
             // this and bottom are connected
 
-            if ( !(graph_it + 1)->adj
-                 .count(const_cast<PixelGraph::Node*>(graph_it + _width + 1))) {
+            if ( !(graph_it + 1)->adj.bottom ) {
                 // right and bottom-right are disconnected
 
                 bool foreign_is_contour
@@ -752,8 +729,7 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 // because the current node will disappear
                 vertex.smooth = true;
             }
-        } else if ( (graph_it + 1)->adj.count(const_cast<PixelGraph::Node*>
-                                              (graph_it + _width + 1)) ) {
+        } else if ( (graph_it + 1)->adj.bottom ) {
             // right and bottom-right are connected
 
             bool foreign_is_contour
@@ -792,8 +768,7 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 // angle closest to 180 degrees
                 vertex.smooth = false;
             }
-        } else if ( (graph_it + _width)->adj.count(const_cast<PixelGraph::Node*>
-                                                   (graph_it + _width + 1)) ) {
+        } else if ( (graph_it + _width)->adj.right ) {
             // bottom and bottom-right are connected
 
             bool foreign_is_contour
@@ -846,8 +821,7 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
 {
     using colorspace::contour_edge;
 
-    if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                             (graph_it + _width - 1)) ) {
+    if ( graph_it->adj.bottomleft ) {
         // this and bottom-left are connected
 
         Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x - 1, y + 1));
@@ -859,8 +833,7 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
             Point<T> vertex = _adjust(vertices[k], .5, .5, true);
             cells_it->vertices.push_back(vertex);
         }
-    } else if ( (graph_it - 1)->adj
-                .count(const_cast<PixelGraph::Node*>(graph_it + _width)) ) {
+    } else if ( (graph_it - 1)->adj.bottomright ) {
         // left and bottom are connected
 
         Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x - 1, y + 1)),
@@ -875,12 +848,10 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
             = _midpoint(Point<T>(x, y), Point<T>(x - 1, y + 1)) + Point<T>(.5, .5);
 
         // compute smoothness
-        if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                 (graph_it - 1)) ) {
+        if ( graph_it->adj.left ) {
             // this and left are connected
 
-            if ( !(graph_it + _width)->adj.count(const_cast<PixelGraph::Node*>
-                                                 (graph_it + _width - 1)) ) {
+            if ( !(graph_it + _width)->adj.left ) {
                 // bottom and bottom-left are disconnected
 
                 bool foreign_is_contour
@@ -904,12 +875,10 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 // because the current node will disappear
                 vertex.smooth = true;
             }
-        } else if ( graph_it->adj.count(const_cast<PixelGraph::Node*>
-                                        (graph_it + _width)) ) {
+        } else if ( graph_it->adj.bottom ) {
             // this and bottom are connected
 
-            if ( !(graph_it - 1)->adj.count(const_cast<PixelGraph::Node*>
-                                            (graph_it + _width - 1)) ) {
+            if ( !(graph_it - 1)->adj.bottom ) {
                 // left and bottom-left are disconnected
 
                 bool foreign_is_contour
@@ -933,8 +902,7 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 // because the current node will disappear
                 vertex.smooth = true;
             }
-        } else if ( (graph_it - 1)->adj.count(const_cast<PixelGraph::Node*>
-                                              (graph_it + _width - 1)) ) {
+        } else if ( (graph_it - 1)->adj.bottom ) {
             // left and bottom-left are connected
 
             bool foreign_is_contour
@@ -950,8 +918,7 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 // 180 degrees
                 vertex.smooth = false;
             }
-        } else if ( (graph_it + _width)->adj.count(const_cast<PixelGraph::Node*>
-                                                   (graph_it + _width - 1)) ) {
+        } else if ( (graph_it + _width)->adj.left ) {
             // bottom and bottom-left are connected
 
             bool foreign_is_contour

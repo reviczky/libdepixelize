@@ -116,22 +116,38 @@ Kopf2011::Kopf2011(const std::string &filename,
     Utils::print_svg(svg, splines, voronoi.width(), voronoi.height(), true);
 }
 
+// TODO: move this function (plus connectAllNeighbors) to PixelGraph constructor
 inline void
 Kopf2011::_disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph)
 {
+    using colorspace::similar_colors;
     for ( PixelGraph::iterator it = graph.begin(), end = graph.end() ; it != end
               ; ++it ) {
-        for ( std::set<PixelGraph::Node*>::iterator adj_it = it->adj.begin(),
-                 adj_end = it->adj.end() ; adj_it != adj_end ; ++adj_it ) {
-            if (colorspace::dissimilar_colors(it->rgba, (*adj_it)->rgba)) {
-                int count = it->adj.erase(*adj_it);
-                assert(count == (*adj_it)->adj.count(&*it));
-                // The following line could be removed and we could wait until
-                // 'adj_it' is iterated to remove 'it' from its adj's set, but
-                // this behaviour would increase the number of iterations and
-                // decrease the performance
-                (*adj_it)->adj.erase(&*it);
-            }
+        if ( it->adj.top )
+            it->adj.top = similar_colors(it->rgba, (it - graph.width())->rgba);
+        if ( it->adj.topright ) {
+            it->adj.topright
+                = similar_colors(it->rgba, (it - graph.width() + 1)->rgba);
+        }
+        if ( it->adj.right )
+            it->adj.right = similar_colors(it->rgba, (it + 1)->rgba);
+        if ( it->adj.bottomright ) {
+            it->adj.bottomright
+                = similar_colors(it->rgba, (it + graph.width() + 1)->rgba);
+        }
+        if ( it->adj.bottom ) {
+            it->adj.bottom
+                = similar_colors(it->rgba, (it + graph.width())->rgba);
+        }
+        if ( it->adj.bottomleft ) {
+            it->adj.bottomleft
+                = similar_colors(it->rgba, (it + graph.width() - 1)->rgba);
+        }
+        if ( it->adj.left )
+            it->adj.left = similar_colors(it->rgba, (it - 1)->rgba);
+        if ( it->adj.topleft ) {
+            it->adj.topleft = similar_colors(it->rgba,
+                                             (it - graph.width() - 1)->rgba);
         }
     }
 }
@@ -141,6 +157,8 @@ Kopf2011::_disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph)
  *
  * In this case the two diagonal connections can be safely removed without
  * affecting the final result.
+ *
+ * \TODO: It should remember/cache who are the unsafe crossing edges?
  */
 inline void Kopf2011::_remove_crossing_edges_safe(PixelGraph &graph)
 {
@@ -150,35 +168,33 @@ inline void Kopf2011::_remove_crossing_edges_safe(PixelGraph &graph)
     PixelGraph::iterator it = graph.begin();
     for ( int i = 0 ; i != graph.height() - 1 ; ++i, ++it ) {
         for ( int j = 0 ; j != graph.width() - 1 ; ++j, ++it ) {
-            PixelGraph::iterator right = it + 1;
-            PixelGraph::iterator down = it + graph.width();
-
             // this <-> right
-            if ( it->adj.count(&*right) == 0 )
+            if ( !it->adj.right )
                 continue;
 
             // this <-> down
-            if ( it->adj.count(&*down) == 0 )
+            if ( !it->adj.bottom )
                 continue;
 
             PixelGraph::iterator down_right = it + graph.width() + 1;
+
             // down_right <-> right
-            if ( down_right->adj.count(&*right) == 0 )
+            if ( !down_right->adj.top )
                 continue;
 
             // down_right <-> down
-            if ( down_right->adj.count(&*down) == 0 )
+            if ( !down_right->adj.left )
                 continue;
 
             // main diagonal
             // this <-> down_right
-            it->adj.erase(&*down_right);
-            down_right->adj.erase(&*it);
+            it->adj.bottomright = 0;
+            down_right->adj.topleft = 0;
 
             // secondary diagonal
             // right <-> down
-            right->adj.erase(&*down);
-            down->adj.erase(&*right);
+            (it + 1)->adj.bottomleft = 0;
+            (it + graph.width())->adj.topright = 0;
         }
     }
 }
@@ -208,10 +224,8 @@ inline void Kopf2011::_remove_crossing_edges_unsafe(
             };
 
             // Check if there are crossing edges
-            if ( (!diagonals[0].first.first->adj
-                  .count(diagonals[0].first.second))
-                 || (!diagonals[1].first.first->adj
-                     .count(diagonals[1].first.second)) ) {
+            if ( !diagonals[0].first.first->adj.bottomright
+                 || !diagonals[1].first.first->adj.bottomleft ) {
                 continue;
             }
 
@@ -245,16 +259,16 @@ inline void Kopf2011::_remove_crossing_edges_unsafe(
 
             // Remove edges with lower weight
             if ( diagonals[0].second > diagonals[1].second ) {
-                diagonals[1].first.first->adj.erase(diagonals[1].first.second);
-                diagonals[1].first.second->adj.erase(diagonals[1].first.first);
+                diagonals[1].first.first->adj.bottomleft = 0;
+                diagonals[1].first.second->adj.topright = 0;
             } else if ( diagonals[0].second < diagonals[1].second ) {
-                diagonals[0].first.first->adj.erase(diagonals[0].first.second);
-                diagonals[0].first.second->adj.erase(diagonals[0].first.first);
+                diagonals[0].first.first->adj.bottomright = 0;
+                diagonals[0].first.second->adj.topleft = 0;
             } else {
-                diagonals[0].first.first->adj.erase(diagonals[0].first.second);
-                diagonals[0].first.second->adj.erase(diagonals[0].first.first);
-                diagonals[1].first.first->adj.erase(diagonals[1].first.second);
-                diagonals[1].first.second->adj.erase(diagonals[1].first.first);
+                diagonals[0].first.first->adj.bottomright = 0;
+                diagonals[0].first.second->adj.topleft = 0;
+                diagonals[1].first.first->adj.bottomleft = 0;
+                diagonals[1].first.second->adj.topright = 0;
             }
         }
     }
@@ -275,19 +289,25 @@ inline int Heuristics::curves(PixelGraph &graph, PixelGraph::Node *a,
         // Used to avoid inifinite loops in circular-like edges
         PixelGraph::Node *const initial = it;
 
-        while ( it->adj.size() == 2 ) {
+        while ( it->adjsize() == 2 ) {
             ++local_count;
 
-            // for ( PixelGraph::Node &adj: it->adj ) {
-            for ( std::set<PixelGraph::Node*>::iterator end = it->adj.end(),
-                      adj_it = it->adj.begin() ; adj_it != end ; ++adj_it ) {
-                // Don't walk to previous node
-                if ( *adj_it == prev )
-                    continue;
-
+            // Iterate to next
+            {
+                // There are only two values that won't be zero'ed
+                // and one of them has the same value of prev
+                guintptr aux = guintptr(it);
+                aux = it->adj.top * guintptr(it - graph.width())
+                    + it->adj.topright * guintptr(it - graph.width() + 1)
+                    + it->adj.right * guintptr(it + 1)
+                    + it->adj.bottomright * guintptr(it + graph.width() + 1)
+                    + it->adj.bottom * guintptr(it + graph.width())
+                    + it->adj.bottomleft * guintptr(it + graph.width() - 1)
+                    + it->adj.left * guintptr(it - 1)
+                    + it->adj.topleft * guintptr(it - graph.width() - 1)
+                    - guintptr(prev);
                 prev = it;
-                it = *adj_it;
-                break;
+                it = reinterpret_cast<PixelGraph::Node*>(aux);
             }
 
             // Break infinite loops
@@ -377,7 +397,7 @@ Heuristics::SparsePixels::similar_colors(PixelGraph::Node *n,
 inline bool Heuristics::islands(PixelGraph &graph, PixelGraph::Node *a,
                                PixelGraph::Node *b)
 {
-    if ( a->adj.size() == 1 || b->adj.size() == 1 )
+    if ( a->adjsize() == 1 || b->adjsize() == 1 )
         return true;
 
     return false;
@@ -389,7 +409,7 @@ inline size_t Kopf2011::_count_edges(PixelGraph &graph)
 
     for ( PixelGraph::iterator it = graph.begin(), end = graph.end() ; it != end
               ; ++it ) {
-        count += it->adj.size();
+        count += it->adjsize();
     }
 
     return count / 2;

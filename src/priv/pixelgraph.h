@@ -27,7 +27,6 @@
 
 #include <gdkmm/pixbuf.h>
 #include <vector>
-#include <set>
 #include <cassert>
 
 namespace Tracer {
@@ -38,9 +37,38 @@ public:
     class Node
     {
     public:
+        /*
+         * Hamming weight of \p adj
+         */
+        unsigned adjsize()
+        {
+            unsigned all[8] = {
+                adj.top,
+                adj.topright,
+                adj.right,
+                adj.bottomright,
+                adj.bottom,
+                adj.bottomleft,
+                adj.left,
+                adj.topleft
+            };
+            return all[0] + all[1] + all[2] + all[3]
+                + all[4] + all[5] + all[6] + all[7];
+        }
+
         guint8 rgba[4];
         // Nodes pointing from this
-        std::set<Node*> adj;
+        struct Adj
+        {
+            unsigned top: 1;
+            unsigned topright: 1;
+            unsigned right: 1;
+            unsigned bottomright: 1;
+            unsigned bottom: 1;
+            unsigned bottomleft: 1;
+            unsigned left: 1;
+            unsigned topleft: 1;
+        } adj;
     };
 
     typedef std::vector<Node>::iterator iterator;
@@ -223,6 +251,16 @@ inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf) :
             for ( int j = 0 ; j != _width ; ++j ) {
                 for ( int k = 0 ; k != 4 ; ++k )
                     dest->rgba[k] = pixels[k];
+                {
+                    dest->adj.top = 0;
+                    dest->adj.topright = 0;
+                    dest->adj.right = 0;
+                    dest->adj.bottomright = 0;
+                    dest->adj.bottom = 0;
+                    dest->adj.bottomleft = 0;
+                    dest->adj.left = 0;
+                    dest->adj.topleft = 0;
+                }
                 pixels += n_channels;
                 ++dest;
             }
@@ -235,6 +273,16 @@ inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf) :
                 for ( int k = 0 ; k != 3 ; ++k )
                     dest->rgba[k] = pixels[k];
                 dest->rgba[3] = '\xFF';
+                {
+                    dest->adj.top = 0;
+                    dest->adj.topright = 0;
+                    dest->adj.right = 0;
+                    dest->adj.bottomright = 0;
+                    dest->adj.bottom = 0;
+                    dest->adj.bottomleft = 0;
+                    dest->adj.left = 0;
+                    dest->adj.topleft = 0;
+                }
                 pixels += n_channels;
                 ++dest;
             }
@@ -248,10 +296,22 @@ inline void PixelGraph::checkConsistency()
     PixelGraph::Node *it = &_nodes.front();
     for ( int i = 0 ; i != _height ; ++i ) {
         for ( int j = 0 ; j != _width ; ++j, ++it ) {
-            for ( std::set<PixelGraph::Node*>::iterator adjIt = it->adj.begin()
-                      , adjEnd = it->adj.end() ; adjIt != adjEnd ; ++adjIt ) {
-                assert((*adjIt)->adj.count(it) == 1);
-            }
+            if ( it->adj.top )
+                assert((it - _width)->adj.bottom);
+            if ( it->adj.topright )
+                assert((it - _width + 1)->adj.bottomleft);
+            if ( it->adj.right )
+                assert((it + 1)->adj.left);
+            if ( it->adj.bottomright )
+                assert((it + _width + 1)->adj.topleft);
+            if ( it->adj.bottom )
+                assert((it + _width)->adj.top);
+            if ( it->adj.bottomleft )
+                assert((it + _width - 1)->adj.topright);
+            if ( it->adj.left )
+                assert((it - 1)->adj.right);
+            if ( it->adj.topleft )
+                assert((it - _width - 1)->adj.bottomright);
         }
     }
 }
@@ -268,19 +328,14 @@ inline void PixelGraph::connectAllNeighbors()
         Node *it = &((*this)[1][1]);
         for ( int i = 1 ; i != _height - 1 ; ++i ) {
             for ( int j = 1 ; j != _width - 1 ; ++j ) {
-                Node *const neighbors[8] = {
-                    _nodeTop(it),
-                    _nodeDown(it),
-                    _nodeLeft(it),
-                    _nodeRight(it),
-                    _nodeTopLeft(it),
-                    _nodeTopRight(it),
-                    _nodeDownLeft(it),
-                    _nodeDownRight(it)
-                };
-
-                for ( int k = 0 ; k != 8 ; ++k )
-                    it->adj.insert(neighbors[k]);
+                it->adj.top = 1;
+                it->adj.topright = 1;
+                it->adj.right = 1;
+                it->adj.bottomright = 1;
+                it->adj.bottom = 1;
+                it->adj.bottomleft = 1;
+                it->adj.left = 1;
+                it->adj.topleft = 1;
 
                 it = _nodeRight(it);
             }
@@ -296,16 +351,11 @@ inline void PixelGraph::connectAllNeighbors()
     if ( _width > 2 ) {
         Node *it = &_nodes[1];
         for ( int i = 1 ; i != _width - 1 ; ++i ) {
-            Node *const neighbors[5] = {
-                    _nodeDown(it),
-                    _nodeLeft(it),
-                    _nodeRight(it),
-                    _nodeDownLeft(it),
-                    _nodeDownRight(it)
-            };
-
-            for ( int j = 0 ; j != 5 ; ++j )
-                it->adj.insert(neighbors[j]);
+            it->adj.right = 1;
+            it->adj.bottomright = 1;
+            it->adj.bottom = 1;
+            it->adj.bottomleft = 1;
+            it->adj.left = 1;
 
             ++it;
         }
@@ -315,16 +365,11 @@ inline void PixelGraph::connectAllNeighbors()
     if ( _width > 2 && _height > 1 ) {
         Node *it = &((*this)[1][_height - 1]);
         for ( int i = 1 ; i != _width - 1 ; ++i ) {
-            Node *const neighbors[5] = {
-                    _nodeTop(it),
-                    _nodeLeft(it),
-                    _nodeRight(it),
-                    _nodeTopLeft(it),
-                    _nodeTopRight(it)
-            };
-
-            for ( int j = 0 ; j != 5 ; ++j )
-                it->adj.insert(neighbors[j]);
+            it->adj.left = 1;
+            it->adj.topleft = 1;
+            it->adj.top = 1;
+            it->adj.topright = 1;
+            it->adj.right = 1;
 
             ++it;
         }
@@ -334,16 +379,11 @@ inline void PixelGraph::connectAllNeighbors()
     if ( _height > 2 ) {
         Node *it = &((*this)[0][1]);
         for ( int i = 1 ; i != _height - 1 ; ++i ) {
-            Node *const neighbors[5] = {
-                    _nodeTop(it),
-                    _nodeDown(it),
-                    _nodeRight(it),
-                    _nodeTopRight(it),
-                    _nodeDownRight(it)
-            };
-
-            for ( int j = 0 ; j != 5 ; ++j )
-                it->adj.insert(neighbors[j]);
+            it->adj.top = 1;
+            it->adj.topright = 1;
+            it->adj.right = 1;
+            it->adj.bottomright = 1;
+            it->adj.bottomleft = 1;
 
             it = _nodeDown(it);
         }
@@ -353,16 +393,11 @@ inline void PixelGraph::connectAllNeighbors()
     if ( _height > 2 && _width > 1 ) {
         Node *it = &((*this)[_width - 1][1]);
         for ( int i = 1 ; i != _height - 1 ; ++i ) {
-            Node *const neighbors[5] = {
-                    _nodeTop(it),
-                    _nodeDown(it),
-                    _nodeLeft(it),
-                    _nodeTopLeft(it),
-                    _nodeDownLeft(it)
-            };
-
-            for ( int j = 0 ; j != 5 ; ++j )
-                it->adj.insert(neighbors[j]);
+            it->adj.bottom = 1;
+            it->adj.bottomleft = 1;
+            it->adj.left = 1;
+            it->adj.topleft = 1;
+            it->adj.top = 1;
 
             it = _nodeDown(it);
         }
@@ -371,27 +406,27 @@ inline void PixelGraph::connectAllNeighbors()
     //  ...and the 4 corner nodes
     {
         Node *const top_left = &(*this)[0][0];
-        top_left->adj.insert(_nodeRight(top_left));
-        top_left->adj.insert(_nodeDownRight(top_left));
-        top_left->adj.insert(_nodeDown(top_left));
+        top_left->adj.right = 1;
+        top_left->adj.bottomright = 1;
+        top_left->adj.bottom = 1;
     }
     if ( _width > 1 ) {
         Node *const top_right = &(*this)[_width - 1][0];
-        top_right->adj.insert(_nodeLeft(top_right));
-        top_right->adj.insert(_nodeDownLeft(top_right));
-        top_right->adj.insert(_nodeDown(top_right));
+        top_right->adj.bottom = 1;
+        top_right->adj.bottomleft = 1;
+        top_right->adj.left = 1;
     }
     if ( _height > 1 ) {
         Node *const down_left = &(*this)[0][_height - 1];
-        down_left->adj.insert(_nodeRight(down_left));
-        down_left->adj.insert(_nodeTopRight(down_left));
-        down_left->adj.insert(_nodeTop(down_left));
+        down_left->adj.top = 1;
+        down_left->adj.topright = 1;
+        down_left->adj.right = 1;
     }
     if ( _width > 1 && _height > 1 ) {
         Node *const down_right = &(*this)[_width - 1][_height - 1];
-        down_right->adj.insert(_nodeLeft(down_right));
-        down_right->adj.insert(_nodeTopLeft(down_right));
-        down_right->adj.insert(_nodeTop(down_right));
+        down_right->adj.left = 1;
+        down_right->adj.topleft = 1;
+        down_right->adj.top = 1;
     }
 }
 

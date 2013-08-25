@@ -757,7 +757,9 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
 
                     cells_it->vertices.push_back(another);
 
-                    another.y += 1;
+                    another.y += 1 * (1 - (graph_it + _width)->adj.bottomright);
+                    another.y += 0.75 * (graph_it + _width)->adj.bottomright;
+                    another.x += 0.25 * (graph_it + _width)->adj.bottomright;
                     another.smooth = false;
                     cells_it->vertices.push_back(another);
 
@@ -789,7 +791,9 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                     another.smooth = true;
                     cells_it->vertices.push_back(another);
 
-                    another.x += 1;
+                    another.x += 1 * (1 - (graph_it + 1)->adj.bottomright);
+                    another.x += 0.75 * (graph_it + 1)->adj.bottomright;
+                    another.y += 0.25 * (graph_it + 1)->adj.bottomright;
                     another.smooth = false;
                     cells_it->vertices.push_back(another);
 
@@ -909,10 +913,34 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 = contour_edge((graph_it + _width)->rgba,
                                (graph_it + _width - 1)->rgba);
 
+            // the neighbor similar in 90° feature
+            bool similar_neighbor_is_contour
+                = contour_edge(graph_it->rgba, (graph_it + _width)->rgba);
+
             if ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
-                 + contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+                 + similar_neighbor_is_contour
                  + foreign_is_contour == 2 ) {
                 vertex.smooth = !foreign_is_contour;
+
+                if ( !vertex.smooth && similar_neighbor_is_contour ) {
+                    Point<T> another = vertex;
+                    another.smooth = true;
+
+                    cells_it->vertices.push_back(another);
+
+                    another.y += 1 * (1 - (graph_it + _width)->adj.bottomleft);
+                    another.y += 0.75 * (graph_it + _width)->adj.bottomleft;
+                    another.x -= 0.25 * (graph_it + _width)->adj.bottomleft;
+                    another.smooth = false;
+                    cells_it->vertices.push_back(another);
+
+                    /*
+                      TODO: uncomment the following line and extend the code to
+                      fix the unfilled space created (function complexTop*, 180°
+                      heuristic should create a smooth point).
+                     */
+                    //vertex.smooth = true;
+                }
             } else {
                 // {left, bottom-left} is the pair with the angle closest to
                 // 180 degrees
@@ -925,10 +953,35 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 = contour_edge((graph_it - 1)->rgba,
                                (graph_it + _width - 1)->rgba);
 
+            // the neighbor similar in 90° feature
+            bool similar_neighbor_is_contour
+                = contour_edge(graph_it->rgba, (graph_it - 1)->rgba);
+
             if ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
-                 + contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                 + similar_neighbor_is_contour
                  + foreign_is_contour == 2 ) {
                 vertex.smooth = !foreign_is_contour;
+
+                if ( !vertex.smooth && similar_neighbor_is_contour ) {
+                    Point<T> another = vertex;
+
+                    /*
+                      TODO: uncomment the following line and extend the code to
+                      fix the unfilled space created (function complexTop*, 180°
+                      heuristic should create a smooth point).
+                     */
+                    //another.smooth = true;
+
+                    cells_it->vertices.push_back(another);
+
+                    another.x -= 1 * (1 - (graph_it - 1)->adj.bottomleft);
+                    another.x -= 0.75 * (graph_it - 1)->adj.bottomleft;
+                    another.y += 0.25 * (graph_it - 1)->adj.bottomleft;
+                    another.smooth = false;
+                    cells_it->vertices.push_back(another);
+
+                    vertex.smooth = true;
+                }
             } else {
                 // {bottom, bottom-left} is the pair with the angle closest
                 // to 180 degrees

@@ -617,23 +617,7 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 vertex.smooth = !foreign_is_contour;
 
                 if ( !vertex.smooth && similar_neighbor_is_contour ) {
-                    Point<T> another = vertex;
-                    another.smooth = true;
-
-                    cells_it->vertices.push_back(another);
-
-                    another.y -= 1 * (1 - (graph_it - _width)->adj.topright);
-                    another.y -= 0.75 * (graph_it - _width)->adj.topright;
-                    another.x += 0.25 * (graph_it - _width)->adj.topright;
-                    another.smooth = false;
-                    cells_it->vertices.push_back(another);
-
-                    /*
-                      TODO: uncomment the following line and extend the code to
-                      fix the unfilled space created (function complexTop*, 180°
-                      heuristic should create a smooth point).
-                    */
-                    //vertex.smooth = true;
+                    // TODO
                 }
             } else {
                 // {right, top-right} is the pair with the angle closest to
@@ -770,24 +754,7 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 vertex.smooth = !foreign_is_contour;
 
                 if ( !vertex.smooth && similar_neighbor_is_contour ) {
-                    Point<T> another = vertex;
-
-                    /*
-                      TODO: uncomment the following line and extend the code to
-                      fix the unfilled space created (function complexTop*, 180°
-                      heuristic should create a smooth point).
-                     */
-                    //another.smooth = true;
-
-                    cells_it->vertices.push_back(another);
-
-                    another.y += 1 * (1 - (graph_it + _width)->adj.bottomright);
-                    another.y += 0.75 * (graph_it + _width)->adj.bottomright;
-                    another.x += 0.25 * (graph_it + _width)->adj.bottomright;
-                    another.smooth = false;
-                    cells_it->vertices.push_back(another);
-
-                    vertex.smooth = true;
+                    // TODO
                 }
             } else {
                 // {right, bottom-right} is the pair with the
@@ -811,22 +778,34 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 vertex.smooth = !foreign_is_contour;
 
                 if ( !vertex.smooth && similar_neighbor_is_contour ) {
-                    Point<T> another = vertex;
-                    another.smooth = true;
-                    cells_it->vertices.push_back(another);
+                    if ( !(graph_it + 1)->adj.topleft ) {
+                        Point<T> another = vertex;
+                        cells_it->vertices.push_back(another);
 
-                    another.x += 1 * (1 - (graph_it + 1)->adj.bottomright);
-                    another.x += 0.75 * (graph_it + 1)->adj.bottomright;
-                    another.y += 0.25 * (graph_it + 1)->adj.bottomright;
-                    another.smooth = false;
-                    cells_it->vertices.push_back(another);
+                        another.y -= 0.75;
+                        cells_it->vertices.push_back(another);
 
-                    /*
-                      TODO: uncomment the following line and extend the code to
-                      fix the unfilled space created (function complexTop*, 180°
-                      heuristic should create a smooth point).
-                     */
-                    //vertex.smooth = true;
+                        another.y += 0.5;
+                        another.smooth = true;
+                        cells_it->vertices.push_back(another);
+
+                        another.x += 0.25;
+                        another.y += 0.25;
+                        another.smooth = false;
+                        cells_it->vertices.push_back(another);
+
+                        another.x -= 0.125;
+                        another.y -= 0.125;
+                        vertex = another;
+                    } else {
+                        Point<T> another = vertex;
+                        // TODO: finish this ONE case only
+                        // possibly merge with the then branch above
+                        // last, but no least, optimize to see how optimization
+                        //  behave to this B-Splines layout
+                        //  remember to remove the hack (causing a speedown) in
+                        //  SelfCommonEdge
+                    }
                 }
             } else {
                 // {bottom, bottom-right} is the pair with the
@@ -947,23 +926,7 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 vertex.smooth = !foreign_is_contour;
 
                 if ( !vertex.smooth && similar_neighbor_is_contour ) {
-                    Point<T> another = vertex;
-                    another.smooth = true;
-
-                    cells_it->vertices.push_back(another);
-
-                    another.y += 1 * (1 - (graph_it + _width)->adj.bottomleft);
-                    another.y += 0.75 * (graph_it + _width)->adj.bottomleft;
-                    another.x -= 0.25 * (graph_it + _width)->adj.bottomleft;
-                    another.smooth = false;
-                    cells_it->vertices.push_back(another);
-
-                    /*
-                      TODO: uncomment the following line and extend the code to
-                      fix the unfilled space created (function complexTop*, 180°
-                      heuristic should create a smooth point).
-                     */
-                    //vertex.smooth = true;
+                    // TODO
                 }
             } else {
                 // {left, bottom-left} is the pair with the angle closest to
@@ -987,24 +950,7 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 vertex.smooth = !foreign_is_contour;
 
                 if ( !vertex.smooth && similar_neighbor_is_contour ) {
-                    Point<T> another = vertex;
-
-                    /*
-                      TODO: uncomment the following line and extend the code to
-                      fix the unfilled space created (function complexTop*, 180°
-                      heuristic should create a smooth point).
-                     */
-                    //another.smooth = true;
-
-                    cells_it->vertices.push_back(another);
-
-                    another.x -= 1 * (1 - (graph_it - 1)->adj.bottomleft);
-                    another.x -= 0.75 * (graph_it - 1)->adj.bottomleft;
-                    another.y += 0.25 * (graph_it - 1)->adj.bottomleft;
-                    another.smooth = false;
-                    cells_it->vertices.push_back(another);
-
-                    vertex.smooth = true;
+                    // TODO
                 }
             } else {
                 // {bottom, bottom-left} is the pair with the angle closest

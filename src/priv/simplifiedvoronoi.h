@@ -28,6 +28,7 @@
 #include "pixelgraph.h"
 #include "yuv.h"
 #include "point.h"
+#include "branchless.h"
 
 namespace Tracer {
 
@@ -778,9 +779,9 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 vertex.smooth = !foreign_is_contour;
 
                 if ( !vertex.smooth && similar_neighbor_is_contour ) {
-                    if ( !(graph_it + 1)->adj.topleft ) {
+                    cells_it->vertices.push_back(vertex);
+                    if ( !(graph_it + 1)->adj.topleft && !(graph_it + 1)->adj.bottomright ) {
                         Point<T> another = vertex;
-                        cells_it->vertices.push_back(another);
 
                         another.y -= 0.75;
                         cells_it->vertices.push_back(another);
@@ -794,17 +795,75 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                         another.smooth = false;
                         cells_it->vertices.push_back(another);
 
-                        another.x -= 0.125;
+                        /*another.x -= 0.125;
                         another.y -= 0.125;
-                        vertex = another;
+                        vertex = another;*/
+                        vertex.x += 0.125;
+                        vertex.y -= 0.125;
+                    } else if ( (graph_it + 1)->adj.topleft && !(graph_it + 1)->adj.bottomright ) {
+                        Point<T> another = vertex;
+
+                        another.x -= 0.1875;
+                        another.y -= 0.5625;
+                        cells_it->vertices.push_back(another);
+
+                        another.x += 0.125;
+                        another.y += 0.375;
+                        another.smooth = true;
+                        cells_it->vertices.push_back(another);
+
+                        another.x += 0.3125;
+                        another.y += 0.1875;
+                        another.smooth = false;
+                        cells_it->vertices.push_back(another);
+
+                        /*another.x -= 0.15625;
+                        another.y -= 0.09375;
+                        vertex = another;*/
+                        vertex.x += 0.09375;
+                        vertex.y -= 0.09375;
+                    } else if ( !(graph_it + 1)->adj.topleft && (graph_it + 1)->adj.bottomright ) {
+                        Point<T> another = vertex;
+
+                        another.y -= 0.75;
+                        cells_it->vertices.push_back(another);
+
+                        another.y += 0.5;
+                        another.smooth = true;
+                        cells_it->vertices.push_back(another);
+
+                        another.x += 0.1875;
+                        another.y += 0.3125;
+                        another.smooth = false;
+                        cells_it->vertices.push_back(another);
+
+                        /*another.x -= 0.09375;
+                        another.y -= 0.15625;
+                        vertex = another;*/
+                        vertex.x += 0.09375;
+                        vertex.y -= 0.09375;
                     } else {
                         Point<T> another = vertex;
-                        // TODO: finish this ONE case only
-                        // possibly merge with the then branch above
-                        // last, but no least, optimize to see how optimization
-                        //  behave to this B-Splines layout
-                        //  remember to remove the hack (causing a speedown) in
-                        //  SelfCommonEdge
+
+                        another.x -= 0.1875;
+                        another.y -= 0.5625;
+                        cells_it->vertices.push_back(another);
+
+                        another.x += 0.125;
+                        another.y += 0.375;
+                        another.smooth = true;
+                        cells_it->vertices.push_back(another);
+
+                        another.x += 0.25;
+                        another.y += 0.25;
+                        another.smooth = false;
+                        cells_it->vertices.push_back(another);
+
+                        /*another.x -= 0.125;
+                        another.y -= 0.125;
+                        vertex = another;*/
+                        vertex.x += 0.0625;
+                        vertex.y -= 0.0625;
                     }
                 }
             } else {

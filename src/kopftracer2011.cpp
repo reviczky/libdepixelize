@@ -27,6 +27,7 @@
 #include "kopftracer2011.h"
 #include "priv/yuv.h"
 #include "priv/splines.h"
+#include "priv/branchless.h"
 
 #define TODO_REMOVEME 1
 #ifdef TODO_REMOVEME
@@ -334,15 +335,15 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph, int radius)
 
     // Get midpoint
     {
-        // Branch misprediction proof operations
-        // Both are diagonal nodes, then abs(x1 - x2) == 1
+        using branchless::max_consecutive;
+
         int x1 = graph.toX(diagonals[0].first.first);
         int x2 = graph.toX(diagonals[0].first.second);
-        begin.first = x1 + (x1 < x2);
+        begin.first = max_consecutive(x1, x2);
 
         int y1 = graph.toY(diagonals[0].first.first);
         int y2 = graph.toY(diagonals[0].first.second);
-        begin.second = y1 + (y1 < y2);
+        begin.second = max_consecutive(y1, y2);
     }
 
     std::pair<int, int> end(begin.first + radius,
@@ -350,24 +351,23 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph, int radius)
 
     // Get beginning point
     {
-        // Branch misprediction proof operations
-        int aux = begin.first >= radius;
-        begin.first -= radius;
-        begin.first *= aux;
+        using branchless::first_if;
 
-        aux = begin.second >= radius;
-        begin.second -= radius;
-        begin.second *= aux;
+        begin.first = first_if(begin.first - radius, 0, begin.first >= radius);
+
+        begin.second = first_if(begin.second - radius, 0,
+                                begin.second >= radius);
     }
 
     // Fix ending point if misplaced
     {
-        // Branch misprediction proof operations
-        int aux = end.first > graph.width();
-        end.first = graph.width() * aux + end.first * (1 - aux);
+        using branchless::first_if;
 
-        aux = end.second > graph.height();
-        end.second = graph.height() * aux + end.second * (1 - aux);
+        end.first = first_if(graph.width(), end.first,
+                             end.first > graph.width());
+
+        end.second = first_if(graph.height(), end.second,
+                              end.second > graph.height());
     }
 
     // Iterate over nodes and count them
@@ -379,7 +379,7 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph, int radius)
         }
     }
 
-    int minor = std::min(diagonals[0].second, diagonals[1].second);
+    int minor = branchless::min(diagonals[0].second, diagonals[1].second);
     for ( int i = 0 ; i != 2 ; ++i )
         diagonals[i].second -= minor;
     std::swap(diagonals[0].second, diagonals[1].second);

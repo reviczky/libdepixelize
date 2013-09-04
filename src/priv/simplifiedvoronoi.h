@@ -755,7 +755,37 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 vertex.smooth = !foreign_is_contour;
 
                 if ( !vertex.smooth && similar_neighbor_is_contour ) {
-                    // TODO
+                    {
+                        Point<T> another = vertex;
+                        T amount = 0.125
+                            - 0.03125 * ((graph_it + _width)->adj.topleft
+                                         + (graph_it + _width)->adj.bottomright);
+                        another.x -= amount;
+                        another.y += amount;
+                        cells_it->vertices.push_back(another);
+                    }
+                    {
+                        Point<T> another = vertex;
+                        T amount = 0.0625 * (graph_it + _width)->adj.bottomright;
+                        another.x += amount;
+                        another.y += 0.25 - amount;
+                        cells_it->vertices.push_back(another);
+                    }
+                    {
+                        Point<T> another = vertex;
+                        T amount = 0.0625 * (graph_it + _width)->adj.topleft;
+                        another.x -= 0.25 - amount;
+                        another.y -= amount;
+                        another.smooth = true;
+                        cells_it->vertices.push_back(another);
+                    }
+                    {
+                        Point<T> another = vertex;
+                        T amount = 0.1875 * (graph_it + _width)->adj.topleft;
+                        another.x -= 0.75 - amount;
+                        another.y -= amount;
+                        cells_it->vertices.push_back(another);
+                    }
                 }
             } else {
                 // {right, bottom-right} is the pair with the
@@ -780,90 +810,34 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
 
                 if ( !vertex.smooth && similar_neighbor_is_contour ) {
                     cells_it->vertices.push_back(vertex);
-                    if ( !(graph_it + 1)->adj.topleft && !(graph_it + 1)->adj.bottomright ) {
+                    {
                         Point<T> another = vertex;
-
-                        another.y -= 0.75;
+                        T amount = 0.1875 * (graph_it + 1)->adj.topleft;
+                        another.x -= amount;
+                        another.y -= 0.75 - amount;
                         cells_it->vertices.push_back(another);
-
-                        another.y += 0.5;
+                    }
+                    {
+                        Point<T> another = vertex;
+                        T amount = 0.0625 * (graph_it + 1)->adj.topleft;
+                        another.x -= amount;
+                        another.y -= 0.25 - amount;
                         another.smooth = true;
                         cells_it->vertices.push_back(another);
-
-                        another.x += 0.25;
-                        another.y += 0.25;
-                        another.smooth = false;
-                        cells_it->vertices.push_back(another);
-
-                        /*another.x -= 0.125;
-                        another.y -= 0.125;
-                        vertex = another;*/
-                        vertex.x += 0.125;
-                        vertex.y -= 0.125;
-                    } else if ( (graph_it + 1)->adj.topleft && !(graph_it + 1)->adj.bottomright ) {
+                    }
+                    {
                         Point<T> another = vertex;
-
-                        another.x -= 0.1875;
-                        another.y -= 0.5625;
+                        T amount = 0.0625 * (graph_it + 1)->adj.bottomright;
+                        another.x += 0.25 - amount;
+                        another.y += amount;
                         cells_it->vertices.push_back(another);
-
-                        another.x += 0.125;
-                        another.y += 0.375;
-                        another.smooth = true;
-                        cells_it->vertices.push_back(another);
-
-                        another.x += 0.3125;
-                        another.y += 0.1875;
-                        another.smooth = false;
-                        cells_it->vertices.push_back(another);
-
-                        /*another.x -= 0.15625;
-                        another.y -= 0.09375;
-                        vertex = another;*/
-                        vertex.x += 0.09375;
-                        vertex.y -= 0.09375;
-                    } else if ( !(graph_it + 1)->adj.topleft && (graph_it + 1)->adj.bottomright ) {
-                        Point<T> another = vertex;
-
-                        another.y -= 0.75;
-                        cells_it->vertices.push_back(another);
-
-                        another.y += 0.5;
-                        another.smooth = true;
-                        cells_it->vertices.push_back(another);
-
-                        another.x += 0.1875;
-                        another.y += 0.3125;
-                        another.smooth = false;
-                        cells_it->vertices.push_back(another);
-
-                        /*another.x -= 0.09375;
-                        another.y -= 0.15625;
-                        vertex = another;*/
-                        vertex.x += 0.09375;
-                        vertex.y -= 0.09375;
-                    } else {
-                        Point<T> another = vertex;
-
-                        another.x -= 0.1875;
-                        another.y -= 0.5625;
-                        cells_it->vertices.push_back(another);
-
-                        another.x += 0.125;
-                        another.y += 0.375;
-                        another.smooth = true;
-                        cells_it->vertices.push_back(another);
-
-                        another.x += 0.25;
-                        another.y += 0.25;
-                        another.smooth = false;
-                        cells_it->vertices.push_back(another);
-
-                        /*another.x -= 0.125;
-                        another.y -= 0.125;
-                        vertex = another;*/
-                        vertex.x += 0.0625;
-                        vertex.y -= 0.0625;
+                    }
+                    {
+                        T amount = 0.125
+                            - 0.03125 * ((graph_it + 1)->adj.topleft
+                                         + (graph_it + 1)->adj.bottomright);
+                        vertex.x += amount;
+                        vertex.y -= amount;
                     }
                 }
             } else {

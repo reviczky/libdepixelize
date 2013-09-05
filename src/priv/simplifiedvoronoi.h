@@ -712,16 +712,16 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it - _width)->rgba,
                                    (graph_it - _width + 1)->rgba);
 
-                bool another_is_contour
+                bool twin_is_contour
                     = contour_edge((graph_it + 1)->rgba,
                                    (graph_it - _width + 1)->rgba);
 
                 if ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
-                     + another_is_contour
+                     + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
 
-                    if ( !vertex.smooth && another_is_contour ) {
+                    if ( !vertex.smooth && twin_is_contour ) {
                         T amount = 0.125
                             - 0.03125 * ((graph_it - _width + 1)->adj.topleft
                                          + (graph_it - _width + 1)->adj.bottomright);
@@ -1158,16 +1158,16 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it - 1)->rgba,
                                    (graph_it + _width - 1)->rgba);
 
-                bool another_is_contour
+                bool twin_is_contour
                     = contour_edge((graph_it + _width)->rgba,
                                    (graph_it + _width - 1)->rgba);
 
                 if ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
-                     + another_is_contour
+                     + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
 
-                    if ( !vertex.smooth && another_is_contour ) {
+                    if ( !vertex.smooth && twin_is_contour ) {
                         T amount = 0.125
                             - 0.03125 * ((graph_it + _width - 1)->adj.topleft
                                          + (graph_it + _width - 1)->adj.bottomright);

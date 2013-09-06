@@ -428,50 +428,62 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it - _width)->rgba,
                                    (graph_it - _width - 1)->rgba);
 
+                bool twin_is_contour
+                    = contour_edge((graph_it - 1)->rgba,
+                                   (graph_it - _width - 1)->rgba);
+
                 bool another_is_contour
                     = contour_edge(graph_it->rgba, (graph_it - _width)->rgba);
 
                 if ( another_is_contour
-                     + contour_edge((graph_it - 1)->rgba,
-                                    (graph_it - _width - 1)->rgba)
+                     + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
 
-                    if ( !vertex.smooth && another_is_contour ) {
-                        {
-                            Point<T> another = vertex;
+                    if ( !vertex.smooth ) {
+                        if ( another_is_contour ) {
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.125
+                                    - ( ( (graph_it - _width)->adj.topleft
+                                          + (graph_it - _width)->adj.bottomright )
+                                        * 0.03125 );
+                                another.x += amount;
+                                another.y -= amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it - _width)->adj.topleft;
+                                another.x -= amount;
+                                another.y -= 0.25 - amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it - _width)->adj.bottomright;
+                                another.x += 0.25 - amount;
+                                another.y += amount;
+                                another.smooth = true;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.1875
+                                    * (graph_it - _width)->adj.bottomright;
+                                another.x += 0.75 - amount;
+                                another.y += amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                        } else if ( twin_is_contour ) {
                             T amount = 0.125
-                                - ( 0.03125
-                                    * ( (graph_it - _width)->adj.topleft
-                                        + (graph_it - _width)->adj.bottomright ) );
-                            another.x += amount;
-                            another.y -= amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625
-                                * (graph_it - _width)->adj.topleft;
-                            another.x -= amount;
-                            another.y -= 0.25 - amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625
-                                * (graph_it - _width)->adj.bottomright;
-                            another.x += 0.25 - amount;
-                            another.y += amount;
-                            another.smooth = true;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.1875
-                                * (graph_it - _width)->adj.bottomright;
-                            another.x += 0.75 - amount;
-                            another.y += amount;
-                            cells_it->vertices.push_back(another);
+                                - ( ( (graph_it - _width - 1)->adj.topright
+                                      + (graph_it - _width - 1)->adj.bottomleft )
+                                    * 0.03125 );
+                            vertex.x -= amount;
+                            vertex.y -= amount;
                         }
                     }
                 } else {
@@ -496,48 +508,61 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it - 1)->rgba,
                                    (graph_it - _width - 1)->rgba);
 
+                bool twin_is_contour
+                    = contour_edge((graph_it - _width)->rgba,
+                                   (graph_it - _width - 1)->rgba);
+
                 bool another_is_contour
                     = contour_edge(graph_it->rgba, (graph_it - 1)->rgba);
 
                 if ( another_is_contour
-                     + contour_edge((graph_it - _width)->rgba,
-                                    (graph_it - _width - 1)->rgba)
+                     + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
 
-                    if ( !vertex.smooth && another_is_contour ) {
-                        cells_it->vertices.push_back(vertex);
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.1875
-                                * (graph_it - 1)->adj.bottomright;
-                            another.x += amount;
-                            another.y += 0.75 - amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625
-                                * (graph_it - 1)->adj.bottomright;
-                            another.x += amount;
-                            another.y += 0.25 - amount;
-                            another.smooth = true;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625
-                                * (graph_it - 1)->adj.topleft;
-                            another.x -= 0.25 - amount;
-                            another.y -= amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
+                    if ( !vertex.smooth ) {
+                        if ( another_is_contour ) {
+                            cells_it->vertices.push_back(vertex);
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.1875
+                                    * (graph_it - 1)->adj.bottomright;
+                                another.x += amount;
+                                another.y += 0.75 - amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it - 1)->adj.bottomright;
+                                another.x += amount;
+                                another.y += 0.25 - amount;
+                                another.smooth = true;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it - 1)->adj.topleft;
+                                another.x -= 0.25 - amount;
+                                another.y -= amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                T amount = 0.125
+                                    - ( ( (graph_it - 1)->adj.topleft
+                                          + (graph_it - 1)->adj.bottomright )
+                                        * 0.03125 );
+                                vertex.x -= amount;
+                                vertex.y += amount;
+                            }
+                        } else if ( twin_is_contour ) {
                             T amount = 0.125
-                                - 0.03125 * ((graph_it - 1)->adj.topleft
-                                             + (graph_it - 1)->adj.bottomright);
+                                - ( ( (graph_it - _width - 1)->adj.bottomleft
+                                      + (graph_it - _width - 1)->adj.topright )
+                                    * 0.03125 );
                             vertex.x -= amount;
-                            vertex.y += amount;
+                            vertex.y -= amount;
                         }
                     }
                 } else {
@@ -716,17 +741,58 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it + 1)->rgba,
                                    (graph_it - _width + 1)->rgba);
 
-                if ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
+                bool another_is_contour
+                    = contour_edge(graph_it->rgba, (graph_it - _width)->rgba);
+
+                if ( another_is_contour
                      + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
 
-                    if ( !vertex.smooth && twin_is_contour ) {
-                        T amount = 0.125
-                            - 0.03125 * ((graph_it - _width + 1)->adj.topleft
-                                         + (graph_it - _width + 1)->adj.bottomright);
-                        vertex.x += amount;
-                        vertex.y -= amount;
+                    if ( !vertex.smooth ) {
+                        if ( another_is_contour ) {
+                            cells_it->vertices.push_back(vertex);
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.1875
+                                    * (graph_it - _width)->adj.bottomleft;
+                                another.x -= 0.75 - amount;
+                                another.y += amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it - _width)->adj.bottomleft;
+                                another.x -= 0.25 - amount;
+                                another.y += amount;
+                                another.smooth = true;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it - _width)->adj.topright;
+                                another.x += amount;
+                                another.y -= 0.25 - amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                T amount = 0.125
+                                    - ( ( (graph_it - _width)->adj.topright
+                                          + (graph_it - _width)->adj.bottomleft )
+                                        * 0.03125 );
+                                vertex.x -= amount;
+                                vertex.y -= amount;
+                            }
+                        } else if ( twin_is_contour ) {
+                            T amount = 0.125
+                                - ( ( (graph_it - _width + 1)->adj.topleft
+                                      + (graph_it - _width + 1)->adj.bottomright )
+                                    * 0.03125 );
+                            vertex.x += amount;
+                            vertex.y -= amount;
+                        }
                     }
                 } else {
                     // {this, right} is the pair with the angle closest to
@@ -750,11 +816,63 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it + 1)->rgba,
                                    (graph_it - _width + 1)->rgba);
 
-                if ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
-                     + contour_edge((graph_it - _width)->rgba,
-                                    (graph_it - _width + 1)->rgba)
+                bool twin_is_contour
+                    = contour_edge((graph_it - _width)->rgba,
+                                   (graph_it - _width + 1)->rgba);
+
+                bool another_is_contour
+                    = contour_edge(graph_it->rgba, (graph_it + 1)->rgba);
+
+                if ( another_is_contour
+                     + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
+
+                    if ( !vertex.smooth ) {
+                        if ( another_is_contour ) {
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.125
+                                    - ( ( (graph_it + 1)->adj.topright
+                                          + (graph_it + 1)->adj.bottomleft )
+                                        * 0.03125 );
+                                another.x += amount;
+                                another.y += amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it + 1)->adj.topright;
+                                another.x += 0.25 - amount;
+                                another.y -= amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it + 1)->adj.bottomleft;
+                                another.x -= amount;
+                                another.y += 0.25 - amount;
+                                another.smooth = true;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.1875
+                                    * (graph_it + 1)->adj.bottomleft;
+                                another.x -= amount;
+                                another.y += 0.75 - amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                        } else if ( twin_is_contour ) {
+                            T amount = 0.125
+                                - 0.03125 * ((graph_it - _width + 1)->adj.bottomright
+                                             + (graph_it - _width + 1)->adj.topleft);
+                            vertex.x += amount;
+                            vertex.y -= amount;
+                        }
+                    }
                 } else {
                     // {this, top} is the pair with the angle closest to
                     // 180 degrees
@@ -927,11 +1045,64 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                     = contour_edge((graph_it + _width)->rgba,
                                    (graph_it + _width + 1)->rgba);
 
-                if ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
-                     + contour_edge((graph_it + 1)->rgba,
-                                    (graph_it + _width + 1)->rgba)
+                bool twin_is_contour
+                    = contour_edge((graph_it + 1)->rgba,
+                                   (graph_it + _width + 1)->rgba);
+
+                bool another_is_contour
+                    = contour_edge(graph_it->rgba, (graph_it + _width)->rgba);
+
+                if ( another_is_contour
+                     + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
+
+                    if ( !vertex.smooth ) {
+                        if ( another_is_contour ) {
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.125
+                                    - ( 0.03125
+                                        * ( (graph_it + _width)->adj.bottomright
+                                            + (graph_it + _width)->adj.topleft ) );
+                                another.x -= amount;
+                                another.y += amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it + _width)->adj.bottomright;
+                                another.x += amount;
+                                another.y += 0.25 - amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it + _width)->adj.topleft;
+                                another.x -= 0.25 - amount;
+                                another.y -= amount;
+                                another.smooth = true;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.1875
+                                    * (graph_it + _width)->adj.topleft;
+                                another.x -= 0.75 - amount;
+                                another.y -= amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                        } else if ( twin_is_contour ) {
+                            T amount = 0.125
+                                - ( ( (graph_it + _width + 1)->adj.bottomleft
+                                      + (graph_it + _width + 1)->adj.topright )
+                                    * 0.03125 );
+                            vertex.x += amount;
+                            vertex.y += amount;
+                        }
+                    }
                 } else {
                     // {this, right} is the pair with the angle
                     // closest to 180 degrees
@@ -954,11 +1125,62 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                     = contour_edge((graph_it + 1)->rgba,
                                    (graph_it + _width + 1)->rgba);
 
-                if ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
-                     + contour_edge((graph_it + _width)->rgba,
-                                    (graph_it + _width + 1)->rgba)
+                bool twin_is_contour
+                    = contour_edge((graph_it + _width)->rgba,
+                                   (graph_it + _width + 1)->rgba);
+
+                bool another_is_contour
+                    = contour_edge(graph_it->rgba, (graph_it + 1)->rgba);
+
+                if ( another_is_contour
+                     + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
+
+                    if ( !vertex.smooth ) {
+                        if ( another_is_contour ) {
+                            cells_it->vertices.push_back(vertex);
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.1875
+                                    * (graph_it + 1)->adj.topleft;
+                                another.x -= amount;
+                                another.y -= 0.75 - amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it + 1)->adj.topleft;
+                                another.x -= amount;
+                                another.y -= 0.25 - amount;
+                                another.smooth = true;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it + 1)->adj.bottomright;
+                                another.x += 0.25 - amount;
+                                another.y += amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                T amount = 0.125
+                                    - 0.03125 * ((graph_it + 1)->adj.bottomright
+                                                 + (graph_it + 1)->adj.topleft);
+                                vertex.x += amount;
+                                vertex.y -= amount;
+                            }
+                        } else if ( twin_is_contour ) {
+                            T amount = 0.125
+                                - ( ( (graph_it + _width + 1)->adj.topright
+                                      + (graph_it + _width + 1)->adj.bottomleft )
+                                    * 0.03125 );
+                            vertex.x += amount;
+                            vertex.y += amount;
+                        }
+                    }
                 } else {
                     // {this, bottom} is the pair with the angle
                     // closest to 180 degrees
@@ -1131,11 +1353,63 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it + _width)->rgba,
                                    (graph_it + _width - 1)->rgba);
 
-                if ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
-                     + contour_edge((graph_it - 1)->rgba,
-                                    (graph_it + _width - 1)->rgba)
+                bool twin_is_contour
+                    = contour_edge((graph_it - 1)->rgba,
+                                   (graph_it + _width - 1)->rgba);
+
+                bool another_is_contour
+                    = contour_edge(graph_it->rgba, (graph_it + _width)->rgba);
+
+                if ( another_is_contour
+                     + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
+
+                    if ( !vertex.smooth ) {
+                        if ( another_is_contour ) {
+                            cells_it->vertices.push_back(vertex);
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.1875
+                                    * (graph_it + _width)->adj.topright;
+                                another.x += 0.75 - amount;
+                                another.y -= amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it + _width)->adj.topright;
+                                another.x += 0.25 - amount;
+                                another.y -= amount;
+                                another.smooth = true;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it + _width)->adj.bottomleft;
+                                another.x -= amount;
+                                another.y += 0.25 - amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                T amount = 0.125
+                                    - ( ( (graph_it + _width)->adj.bottomleft
+                                          + (graph_it + _width)->adj.topright )
+                                        * 0.03125 );
+                                vertex.x += amount;
+                                vertex.y += amount;
+                            }
+                        } else if ( twin_is_contour ) {
+                            T amount = 0.125
+                                - ( ( (graph_it + _width - 1)->adj.bottomright
+                                      + (graph_it + _width - 1)->adj.topleft )
+                                    * 0.03125 );
+                            vertex.x -= amount;
+                            vertex.y += amount;
+                        }
+                    }
                 } else {
                     // {this, left} is the pair with the angle closest to
                     // 180 degrees
@@ -1162,17 +1436,58 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                     = contour_edge((graph_it + _width)->rgba,
                                    (graph_it + _width - 1)->rgba);
 
-                if ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
+                bool another_is_contour
+                    = contour_edge(graph_it->rgba, (graph_it - 1)->rgba);
+
+                if ( another_is_contour
                      + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
 
-                    if ( !vertex.smooth && twin_is_contour ) {
-                        T amount = 0.125
-                            - 0.03125 * ((graph_it + _width - 1)->adj.topleft
-                                         + (graph_it + _width - 1)->adj.bottomright);
-                        vertex.x -= amount;
-                        vertex.y += amount;
+                    if ( !vertex.smooth ) {
+                        if ( another_is_contour ) {
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.125
+                                    - ( ( (graph_it - 1)->adj.bottomleft
+                                          + (graph_it - 1)->adj.topright )
+                                        * 0.03125 );
+                                another.x -= amount;
+                                another.y -= amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it - 1)->adj.bottomleft;
+                                another.x -= 0.25 - amount;
+                                another.y += amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.0625
+                                    * (graph_it - 1)->adj.topright;
+                                another.x += amount;
+                                another.y -= 0.25 - amount;
+                                another.smooth = true;
+                                cells_it->vertices.push_back(another);
+                            }
+                            {
+                                Point<T> another = vertex;
+                                T amount = 0.1875
+                                    * (graph_it - 1)->adj.topright;
+                                another.x += amount;
+                                another.y -= 0.75 - amount;
+                                cells_it->vertices.push_back(another);
+                            }
+                        } else if ( twin_is_contour ) {
+                            T amount = 0.125
+                                - 0.03125 * ((graph_it + _width - 1)->adj.topleft
+                                             + (graph_it + _width - 1)->adj.bottomright);
+                            vertex.x -= amount;
+                            vertex.y += amount;
+                        }
                     }
                 } else {
                     // {this, bottom} is the pair with the angle closest to

@@ -1246,6 +1246,37 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 // {right, bottom-right} is the pair with the
                 // angle closest to 180 degrees
                 vertex.smooth = false;
+
+                cells_it->vertices.push_back(vertex);
+                {
+                    Point<T> another = vertex;
+                    T amount = (graph_it + 1)->adj.topleft * 0.1875;
+                    another.x -= amount;
+                    another.y -= 0.75 - amount;
+                    cells_it->vertices.push_back(another);
+                }
+                {
+                    Point<T> another = vertex;
+                    T amount = 0.0625 * (graph_it + 1)->adj.topleft;
+                    another.x -= amount;
+                    another.y -= 0.25 - amount;
+                    another.smooth = true;
+                    cells_it->vertices.push_back(another);
+                }
+                {
+                    Point<T> another = vertex;
+                    T amount = (graph_it + _width + 1)->adj.bottomleft * 0.0625;
+                    another.x -= amount;
+                    another.y += 0.25 - amount;
+                    cells_it->vertices.push_back(another);
+                }
+                {
+                    vertex.x -= ( (graph_it + 1)->adj.topleft
+                                  + (graph_it + _width + 1)->adj.bottomleft )
+                        * 0.03125;
+                    vertex.y += (graph_it + 1)->adj.topleft * 0.03125
+                        - (graph_it + _width + 1)->adj.bottomleft * 0.03125;
+                }
             }
         } else if ( (graph_it + _width)->adj.right ) {
             // bottom and bottom-right are connected

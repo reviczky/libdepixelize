@@ -1038,32 +1038,49 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 {
                     Point<T> another = vertex;
                     another.x -= ( (graph_it + 1)->adj.bottomleft
-                                   + (graph_it - _width + 1)->adj.topleft )
+                                   + (graph_it - _width + 1)->adj.topleft
+                                   - graph_it->adj.bottomright
+                                   - (graph_it - _width)->adj.topright )
                         * 0.03125;
-                    another.y -= (graph_it + 1)->adj.bottomleft * 0.03125
-                        - (graph_it - _width + 1)->adj.topleft * 0.03125;
+                    another.y -= ( (graph_it + 1)->adj.bottomleft
+                                   - (graph_it - _width + 1)->adj.topleft
+                                   + graph_it->adj.bottomright
+                                   - (graph_it - _width)->adj.topright )
+                        * 0.03125;
                     cells_it->vertices.push_back(another);
                 }
                 {
                     Point<T> another = vertex;
-                    T amount = (graph_it - _width + 1)->adj.topleft * 0.0625;
-                    another.x -= amount;
-                    another.y -= 0.25 - amount;
+                    T amount = 0.0625;
+                    another.x -= amount
+                        * ( (graph_it - _width + 1)->adj.topleft
+                            - (graph_it - _width)->adj.topright );
+                    another.y -= 0.25 - amount
+                        * ( (graph_it - _width + 1)->adj.topleft
+                            + (graph_it - _width)->adj.topright );
                     cells_it->vertices.push_back(another);
                 }
                 {
                     Point<T> another = vertex;
-                    T amount = 0.0625 * (graph_it + 1)->adj.bottomleft;
-                    another.x -= amount;
-                    another.y += 0.25 - amount;
+                    T amount = 0.0625;
+                    another.x -= amount
+                        * ( (graph_it + 1)->adj.bottomleft
+                            - graph_it->adj.bottomright );
+                    another.y += 0.25 - amount
+                        * ( (graph_it + 1)->adj.bottomleft
+                            + graph_it->adj.bottomright );
                     another.smooth = true;
                     cells_it->vertices.push_back(another);
                 }
                 {
                     Point<T> another = vertex;
-                    T amount = (graph_it + 1)->adj.bottomleft * 0.1875;
-                    another.x -= amount;
-                    another.y += 0.75 - amount;
+                    T amount = 0.1875;
+                    another.x -= amount
+                        * ( (graph_it + 1)->adj.bottomleft
+                            - graph_it->adj.bottomright );
+                    another.y += 0.75 - amount
+                        * ( (graph_it + 1)->adj.bottomleft
+                            + graph_it->adj.bottomright );
                     cells_it->vertices.push_back(another);
                 }
             }
@@ -1124,31 +1141,48 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 cells_it->vertices.push_back(vertex);
                 {
                     Point<T> another = vertex;
-                    T amount = (graph_it - _width)->adj.bottomleft * 0.1875;
-                    another.x -= 0.75 - amount;
-                    another.y += amount;
+                    T amount = 0.1875;
+                    another.x -= 0.75 - amount
+                        * ( (graph_it - _width)->adj.bottomleft
+                            + graph_it->adj.topleft );
+                    another.y += amount
+                        * ( (graph_it - _width)->adj.bottomleft
+                            - graph_it->adj.topleft );
                     cells_it->vertices.push_back(another);
                 }
                 {
                     Point<T> another = vertex;
-                    T amount = 0.0625 * (graph_it - _width)->adj.bottomleft;
-                    another.x -= 0.25 - amount;
-                    another.y += amount;
+                    T amount = 0.0625;
+                    another.x -= 0.25 - amount
+                        * ( (graph_it - _width)->adj.bottomleft
+                            + graph_it->adj.topleft );
+                    another.y += amount
+                        * ( (graph_it - _width)->adj.bottomleft
+                            - graph_it->adj.topleft );
                     another.smooth = true;
                     cells_it->vertices.push_back(another);
                 }
                 {
                     Point<T> another = vertex;
-                    T amount = (graph_it - _width + 1)->adj.bottomright * 0.0625;
-                    another.x += 0.25 - amount;
-                    another.y += amount;
+                    T amount = 0.0625;
+                    another.x += 0.25 - amount
+                        * ( (graph_it - _width + 1)->adj.bottomright
+                            + (graph_it + 1)->adj.topright );
+                    another.y += amount
+                        * ( (graph_it - _width + 1)->adj.bottomright
+                            - (graph_it + 1)->adj.topright );
                     cells_it->vertices.push_back(another);
                 }
                 {
-                    vertex.x += (graph_it - _width)->adj.bottomleft * 0.03125
-                        - (graph_it - _width + 1)->adj.bottomright * 0.03125;
+                    vertex.x += ( (graph_it - _width)->adj.bottomleft
+                                  - (graph_it - _width + 1)->adj.bottomright
+                                  + graph_it->adj.topleft
+                                  - (graph_it + 1)->adj.topright )
+                        * 0.03125;
                     vertex.y += ( (graph_it - _width)->adj.bottomleft
-                                  + (graph_it - _width + 1)->adj.bottomright )
+                                  + (graph_it - _width + 1)->adj.bottomright
+                                  - graph_it->adj.topleft
+                                  - (graph_it + 1)->adj.topright )
                         * 0.03125;
                 }
             }

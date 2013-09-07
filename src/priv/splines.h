@@ -152,19 +152,12 @@ private:
     std::vector<Polygon> _polygons;
 };
 
-inline bool same_color(const guint8 (&a)[4], const guint8 (&b)[4])
-{
-    return (a[0] == b[0]
-            && a[1] == b[1]
-            && a[2] == b[2]
-            && a[3] == b[3]);
-}
-
 template<class T>
 Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
 {
     //if (!voronoi.size())
     //    return;
+    using colorspace::same_color;
 
     // Identify visible edges (group polygons with the same color)
     for ( voronoi_citer cell_it = voronoi.begin(), cell_end = voronoi.end()
@@ -173,14 +166,7 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
         for ( iterator polygon_it = _polygons.begin(),
                   polygon_end = _polygons.end()
                   ; polygon_it != polygon_end ; ++polygon_it ) {
-#ifdef BETA_MOTHERFUCKER_ALGORITHM
             if ( same_color(polygon_it->rgba, cell_it->rgba) ) {
-#else
-            if ( colorspace::similar_colors(polygon_it->rgba, cell_it->rgba) ) {
-#endif // BETA_FUCKYEAH_ALGORITHM
-#if 0
-            } // fixes identing for moron tools
-#endif
                 CommonEdge common_edge = _common_edge(polygon_it->vertices,
                                                       cell_it->vertices);
                 if ( common_edge.ok ) {

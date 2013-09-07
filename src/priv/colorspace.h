@@ -46,6 +46,14 @@ inline void rgb2yuv(const guint8 rgb[], guint8 yuv[])
     rgb2yuv(rgb[0], rgb[1], rgb[2], yuv[0], yuv[1], yuv[2]);
 }
 
+inline bool same_color(const guint8 (&a)[4], const guint8 (&b)[4])
+{
+    return (a[0] == b[0]
+            && a[1] == b[1]
+            && a[2] == b[2]
+            && a[3] == b[3]);
+}
+
 inline bool dissimilar_colors(const guint8 a[], const guint8 b[])
 {
     // C uses row-major order, so 

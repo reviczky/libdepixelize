@@ -634,14 +634,14 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                 cells_it->vertices.push_back(vertex);
                 {
                     Point<T> another = vertex;
-                    T amount = (graph_it + _width)->adj.bottomright * 0.1875;
+                    T amount = (graph_it - 1)->adj.bottomright * 0.1875;
                     another.x += amount;
                     another.y += 0.75 - amount;
                     cells_it->vertices.push_back(another);
                 }
                 {
                     Point<T> another = vertex;
-                    T amount = 0.0625 * (graph_it + _width)->adj.bottomright;
+                    T amount = 0.0625 * (graph_it - 1)->adj.bottomright;
                     another.x += amount;
                     another.y += 0.25 - amount;
                     another.smooth = true;
@@ -655,10 +655,10 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                     cells_it->vertices.push_back(another);
                 }
                 {
-                    vertex.x += ( (graph_it + _width)->adj.bottomright
+                    vertex.x += ( (graph_it - 1)->adj.bottomright
                                   + (graph_it - _width - 1)->adj.topright )
                         * 0.03125;
-                    vertex.y -= (graph_it + _width)->adj.bottomright * 0.03125
+                    vertex.y -= (graph_it - 1)->adj.bottomright * 0.03125
                         - (graph_it - _width - 1)->adj.topright * 0.03125;
                 }
             }

@@ -26,7 +26,7 @@
 #define LIBDEPIXELIZE_TRACER_SIMPLIFIEDVORONOI_H
 
 #include "pixelgraph.h"
-#include "yuv.h"
+#include "colorspace.h"
 #include "point.h"
 #include "branchless.h"
 

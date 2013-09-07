@@ -25,7 +25,7 @@
 #include <utility>
 #include <algorithm>
 #include "kopftracer2011.h"
-#include "priv/yuv.h"
+#include "priv/colorspace.h"
 #include "priv/splines.h"
 #include "priv/branchless.h"
 

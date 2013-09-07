@@ -1000,6 +1000,38 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 // {right, top-right} is the pair with the angle closest to
                 // 180 degrees
                 vertex.smooth = false;
+
+                {
+                    Point<T> another = vertex;
+                    another.x -= ( (graph_it + 1)->adj.bottomleft
+                                   + (graph_it - _width + 1)->adj.topleft )
+                        * 0.03125;
+                    another.y -= (graph_it + 1)->adj.bottomleft * 0.03125
+                        - (graph_it - _width + 1)->adj.topleft * 0.03125;
+                    cells_it->vertices.push_back(another);
+                }
+                {
+                    Point<T> another = vertex;
+                    T amount = (graph_it - _width + 1)->adj.topleft * 0.0625;
+                    another.x -= amount;
+                    another.y -= 0.25 - amount;
+                    cells_it->vertices.push_back(another);
+                }
+                {
+                    Point<T> another = vertex;
+                    T amount = 0.0625 * (graph_it + 1)->adj.bottomleft;
+                    another.x -= amount;
+                    another.y += 0.25 - amount;
+                    another.smooth = true;
+                    cells_it->vertices.push_back(another);
+                }
+                {
+                    Point<T> another = vertex;
+                    T amount = (graph_it + 1)->adj.bottomleft * 0.1875;
+                    another.x -= amount;
+                    another.y += 0.75 - amount;
+                    cells_it->vertices.push_back(another);
+                }
             }
         } else if ( (graph_it - _width)->adj.right ) {
             // top and top-right are connected
@@ -1054,6 +1086,37 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 // {top, top-right} is the pair with the angle closest to
                 // 180 degrees
                 vertex.smooth = false;
+
+                cells_it->vertices.push_back(vertex);
+                {
+                    Point<T> another = vertex;
+                    T amount = (graph_it - _width)->adj.bottomleft * 0.1875;
+                    another.x -= 0.75 - amount;
+                    another.y += amount;
+                    cells_it->vertices.push_back(another);
+                }
+                {
+                    Point<T> another = vertex;
+                    T amount = 0.0625 * (graph_it - _width)->adj.bottomleft;
+                    another.x -= 0.25 - amount;
+                    another.y += amount;
+                    another.smooth = true;
+                    cells_it->vertices.push_back(another);
+                }
+                {
+                    Point<T> another = vertex;
+                    T amount = (graph_it - _width + 1)->adj.bottomright * 0.0625;
+                    another.x += 0.25 - amount;
+                    another.y += amount;
+                    cells_it->vertices.push_back(another);
+                }
+                {
+                    vertex.x += (graph_it - _width)->adj.bottomleft * 0.03125
+                        - (graph_it - _width + 1)->adj.bottomright * 0.03125;
+                    vertex.y += ( (graph_it - _width)->adj.bottomleft
+                                  + (graph_it - _width + 1)->adj.bottomright )
+                        * 0.03125;
+                }
             }
         } else {
             // there is a 4-color pattern, where the current node

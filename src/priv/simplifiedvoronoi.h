@@ -1462,8 +1462,8 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                     T amount = 0.03125;
                     another.x += amount
                         * ( (graph_it + _width)->adj.topleft
-                            + graph_it->adj.bottomleft
                             - (graph_it + _width + 1)->adj.topright
+                            + graph_it->adj.bottomleft
                             - (graph_it + 1)->adj.bottomright );
                     another.y -= amount
                         * ( (graph_it + _width)->adj.topleft

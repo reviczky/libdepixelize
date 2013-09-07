@@ -390,6 +390,7 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                                       Cell *const cells_it, int x, int y)
 {
     using colorspace::contour_edge;
+    using colorspace::same_color;
 
     if ( graph_it->adj.topleft ) {
         // this and top-left are connected
@@ -399,8 +400,9 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
             _midpoint(borderMid, Point<T>(x - 1, y)),
             _midpoint(borderMid, Point<T>(x, y - 1))
         };
+        bool smooth = same_color(graph_it->rgba, (graph_it - _width - 1)->rgba);
         for ( int k = 0 ; k != 2 ; ++k ) {
-            Point<T> vertex = _adjust(vertices[k], .5, .5, true);
+            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth);
             cells_it->vertices.push_back(vertex);
         }
     } else if ( (graph_it - 1)->adj.topright ) {
@@ -496,7 +498,8 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
 
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
-                vertex.smooth = true;
+                vertex.smooth
+                        = same_color(graph_it->rgba, (graph_it - 1)->rgba);
             }
         } else if ( graph_it->adj.top ) {
             // this and top are connected
@@ -575,7 +578,8 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
 
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
-                vertex.smooth = true;
+                vertex.smooth
+                    = same_color(graph_it->rgba, (graph_it - _width)->rgba);
             }
         } else if ( (graph_it - 1)->adj.top ) {
             // left and top-left are connected
@@ -816,6 +820,7 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                                        Cell *const cells_it, int x, int y)
 {
     using colorspace::contour_edge;
+    using colorspace::same_color;
 
     if ( graph_it->adj.topright ) {
         // this and top-right are connected
@@ -825,8 +830,9 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
             _midpoint(borderMid, Point<T>(x, y - 1)),
             _midpoint(borderMid, Point<T>(x + 1, y))
         };
+        bool smooth = same_color(graph_it->rgba, (graph_it - _width + 1)->rgba);
         for ( int k = 0 ; k != 2 ; ++k ) {
-            Point<T> vertex = _adjust(vertices[k], .5, .5, true);
+            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth);
             cells_it->vertices.push_back(vertex);
         }
     } else if ( (graph_it + 1)->adj.topleft ) {
@@ -921,7 +927,8 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
 
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
-                vertex.smooth = true;
+                vertex.smooth
+                    = same_color(graph_it->rgba, (graph_it + 1)->rgba);
             }
         } else if ( graph_it->adj.top ) {
             // this and top are connected
@@ -1000,7 +1007,8 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
 
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
-                vertex.smooth = true;
+                vertex.smooth
+                    = same_color(graph_it->rgba, (graph_it - _width)->rgba);
             }
         } else if ( (graph_it + 1)->adj.top ) {
             // right and top-right are connected
@@ -1241,6 +1249,7 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                                           Cell *const cells_it, int x, int y)
 {
     using colorspace::contour_edge;
+    using colorspace::same_color;
 
     if ( graph_it->adj.bottomright ) {
         // this and bottom-right are connected
@@ -1250,9 +1259,10 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
             _midpoint(borderMid, Point<T>(x + 1, y)),
             _midpoint(borderMid, Point<T>(x, y + 1))
         };
+        bool smooth = same_color(graph_it->rgba, (graph_it + _width + 1)->rgba);
         for ( int k = 0 ; k != 2 ; ++k ) {
             cells_it->vertices
-                .push_back(_adjust(vertices[k], .5, .5, true));
+                .push_back(_adjust(vertices[k], .5, .5, smooth));
         }
     } else if ( (graph_it + 1)->adj.bottomleft ) {
         // right and bottom are connected
@@ -1347,7 +1357,8 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
 
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
-                vertex.smooth = true;
+                vertex.smooth
+                    = same_color(graph_it->rgba, (graph_it + 1)->rgba);
             }
         } else if ( graph_it->adj.bottom ) {
             // this and bottom are connected
@@ -1425,7 +1436,8 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
 
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
-                vertex.smooth = true;
+                vertex.smooth
+                    = same_color(graph_it->rgba, (graph_it + _width)->rgba);
             }
         } else if ( (graph_it + 1)->adj.bottom ) {
             // right and bottom-right are connected
@@ -1667,6 +1679,7 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                                          Cell *const cells_it, int x, int y)
 {
     using colorspace::contour_edge;
+    using colorspace::same_color;
 
     if ( graph_it->adj.bottomleft ) {
         // this and bottom-left are connected
@@ -1676,8 +1689,9 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
             _midpoint(borderMid, Point<T>(x, y + 1)),
             _midpoint(borderMid, Point<T>(x - 1, y))
         };
+        bool smooth = same_color(graph_it->rgba, (graph_it + _width - 1)->rgba);
         for ( int k = 0 ; k != 2 ; ++k ) {
-            Point<T> vertex = _adjust(vertices[k], .5, .5, true);
+            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth);
             cells_it->vertices.push_back(vertex);
         }
     } else if ( (graph_it - 1)->adj.bottomright ) {
@@ -1772,7 +1786,8 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
 
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
-                vertex.smooth = true;
+                vertex.smooth
+                    = same_color(graph_it->rgba, (graph_it - 1)->rgba);
             }
         } else if ( graph_it->adj.bottom ) {
             // this and bottom are connected
@@ -1851,7 +1866,8 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
 
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
-                vertex.smooth = true;
+                vertex.smooth
+                    = same_color(graph_it->rgba, (graph_it + _width)->rgba);
             }
         } else if ( (graph_it - 1)->adj.bottom ) {
             // left and bottom-left are connected

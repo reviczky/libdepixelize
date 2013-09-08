@@ -1284,21 +1284,50 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
     if ( graph_it->adj.bottomright ) {
         // this and bottom-right are connected
 
-        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1));
-        Point<T> vertices[2] = {
-            _midpoint(borderMid, Point<T>(x + 1, y)),
-            _midpoint(borderMid, Point<T>(x, y + 1))
-        };
         bool smooth[2] = {
             ( same_color(graph_it->rgba, (graph_it + _width + 1)->rgba)
               + graph_it->adj.right ),
             ( same_color(graph_it->rgba, (graph_it + _width + 1)->rgba)
               + graph_it->adj.bottom )
         };
-        for ( int k = 0 ; k != 2 ; ++k ) {
-            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth[k]);
-            cells_it->vertices.push_back(vertex);
+        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1));
+        Point<T> vertices[2] = {
+            _adjust(_midpoint(borderMid, Point<T>(x + 1, y)), .5, .5, smooth[0]),
+            _adjust(_midpoint(borderMid, Point<T>(x, y + 1)), .5, .5, smooth[1])
+        };
+
+        if ( !smooth[0] ) {
+            cells_it->vertices.push_back(vertices[0]);
+            {
+                Point<T> another = vertices[0];
+                another.y -= 0.375;
+                cells_it->vertices.push_back(another);
+            }
+            {
+                Point<T> another = vertices[0];
+                another.y -= 0.125;
+                another.smooth = true;
+                cells_it->vertices.push_back(another);
+            }
+            {
+                Point<T> another = vertices[0];
+                T amount = 0.125;
+                another.x += amount;
+                another.y += amount * (graph_it + 1)->adj.bottomright;
+                cells_it->vertices.push_back(another);
+            }
+            {
+                vertices[0].x += 0.0625;
+                vertices[0].y -= 0.0625 * (1 - (graph_it + 1)->adj.bottomright);
+            }
         }
+
+        cells_it->vertices.push_back(vertices[0]);
+
+        if ( !smooth[1] ) {
+        }
+
+        cells_it->vertices.push_back(vertices[1]);
     } else if ( (graph_it + 1)->adj.bottomleft ) {
         // right and bottom are connected
 

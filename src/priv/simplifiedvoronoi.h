@@ -400,16 +400,21 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
             _midpoint(borderMid, Point<T>(x - 1, y)),
             _midpoint(borderMid, Point<T>(x, y - 1))
         };
-        bool smooth = same_color(graph_it->rgba, (graph_it - _width - 1)->rgba);
+        bool smooth[2] = {
+            ( same_color(graph_it->rgba, (graph_it - _width - 1)->rgba)
+              + graph_it->adj.left ),
+            ( same_color(graph_it->rgba, (graph_it - _width - 1)->rgba)
+              + graph_it->adj.top)
+        };
         for ( int k = 0 ; k != 2 ; ++k ) {
-            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth);
+            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth[k]);
             cells_it->vertices.push_back(vertex);
         }
     } else if ( (graph_it - 1)->adj.topright ) {
         // left and top are connected
 
         Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x - 1, y - 1)),
-                                 Point<T>(x, y));
+                                    Point<T>(x, y));
         cells_it->vertices
             .push_back(_adjust(vertex, .5, .5, true));
     } else {
@@ -840,16 +845,21 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
             _midpoint(borderMid, Point<T>(x, y - 1)),
             _midpoint(borderMid, Point<T>(x + 1, y))
         };
-        bool smooth = same_color(graph_it->rgba, (graph_it - _width + 1)->rgba);
+        bool smooth[2] = {
+            ( same_color(graph_it->rgba, (graph_it - _width + 1)->rgba)
+              + graph_it->adj.top ),
+            ( same_color(graph_it->rgba, (graph_it - _width + 1)->rgba)
+              + graph_it->adj.right )
+        };
         for ( int k = 0 ; k != 2 ; ++k ) {
-            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth);
+            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth[k]);
             cells_it->vertices.push_back(vertex);
         }
     } else if ( (graph_it + 1)->adj.topleft ) {
         // right and top are connected
 
         Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1)),
-                                 Point<T>(x, y));
+                                    Point<T>(x, y));
         cells_it->vertices
             .push_back(_adjust(vertex, .5, .5, true));
     } else {
@@ -1279,16 +1289,21 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
             _midpoint(borderMid, Point<T>(x + 1, y)),
             _midpoint(borderMid, Point<T>(x, y + 1))
         };
-        bool smooth = same_color(graph_it->rgba, (graph_it + _width + 1)->rgba);
+        bool smooth[2] = {
+            ( same_color(graph_it->rgba, (graph_it + _width + 1)->rgba)
+              + graph_it->adj.right ),
+            ( same_color(graph_it->rgba, (graph_it + _width + 1)->rgba)
+              + graph_it->adj.bottom )
+        };
         for ( int k = 0 ; k != 2 ; ++k ) {
-            cells_it->vertices
-                .push_back(_adjust(vertices[k], .5, .5, smooth));
+            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth[k]);
+            cells_it->vertices.push_back(vertex);
         }
     } else if ( (graph_it + 1)->adj.bottomleft ) {
         // right and bottom are connected
 
         Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1)),
-                                 Point<T>(x, y));
+                                    Point<T>(x, y));
         cells_it->vertices
             .push_back(_adjust(vertex, .5, .5, true));
     } else {
@@ -1719,16 +1734,21 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
             _midpoint(borderMid, Point<T>(x, y + 1)),
             _midpoint(borderMid, Point<T>(x - 1, y))
         };
-        bool smooth = same_color(graph_it->rgba, (graph_it + _width - 1)->rgba);
+        bool smooth[2] = {
+            ( same_color(graph_it->rgba, (graph_it + _width - 1)->rgba)
+              + graph_it->adj.bottom ),
+            ( same_color(graph_it->rgba, (graph_it + _width - 1)->rgba)
+              + graph_it->adj.left )
+        };
         for ( int k = 0 ; k != 2 ; ++k ) {
-            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth);
+            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth[k]);
             cells_it->vertices.push_back(vertex);
         }
     } else if ( (graph_it - 1)->adj.bottomright ) {
         // left and bottom are connected
 
         Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x - 1, y + 1)),
-                                 Point<T>(x, y));
+                                    Point<T>(x, y));
         cells_it->vertices
             .push_back(_adjust(vertex, .5, .5, true));
     } else {

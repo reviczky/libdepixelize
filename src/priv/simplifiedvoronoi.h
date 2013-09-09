@@ -1355,6 +1355,60 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
         cells_it->vertices.push_back(vertices[0]);
 
         if ( !smooth[1] ) {
+            {
+                Point<T> another = vertices[1];
+                another.x -= 0.0625
+                    + ( (graph_it + _width + 1)->adj.bottomleft
+                        - graph_it->adj.bottomleft
+                        - (graph_it + _width)->adj.topleft
+                        - (graph_it + _width)->adj.bottomright )
+                    * 0.03125;
+                another.y += 0.0625
+                    + ( graph_it->adj.bottomleft
+                        - (graph_it + _width + 1)->adj.bottomleft
+                        - (graph_it + _width)->adj.topleft
+                        - (graph_it + _width)->adj.bottomright )
+                    * 0.03125;
+                cells_it->vertices.push_back(another);
+            }
+            {
+                Point<T> another = vertices[1];
+                another.x += 0.0625
+                    + ( (graph_it + _width)->adj.bottomright
+                        - (graph_it + _width + 1)->adj.bottomleft )
+                    * 0.0625;
+                another.y += 0.1875
+                    - ( (graph_it + _width)->adj.bottomright
+                        + (graph_it + _width + 1)->adj.bottomleft )
+                    * 0.0625;
+
+                cells_it->vertices.push_back(another);
+            }
+            {
+                Point<T> another = vertices[1];
+                another.x -= 0.1875
+                    - ( graph_it->adj.bottomleft
+                        + (graph_it + _width)->adj.topleft )
+                    * 0.0625;
+                another.y -= 0.0625
+                    - ( graph_it->adj.bottomleft
+                        - (graph_it + _width)->adj.topleft )
+                    * 0.0625;
+                another.smooth = true;
+                cells_it->vertices.push_back(another);
+            }
+            {
+                Point<T> another = vertices[1];
+                another.x -= 0.5625
+                    - ( graph_it->adj.bottomleft
+                        + (graph_it + _width)->adj.topleft )
+                    * 0.1875;
+                another.y -= 0.1875
+                    - ( graph_it->adj.bottomleft
+                        - (graph_it + _width)->adj.topleft )
+                    * 0.1875;
+                cells_it->vertices.push_back(another);
+            }
         }
 
         cells_it->vertices.push_back(vertices[1]);

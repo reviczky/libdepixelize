@@ -951,21 +951,132 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
     if ( graph_it->adj.topright ) {
         // this and top-right are connected
 
-        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1));
-        Point<T> vertices[2] = {
-            _midpoint(borderMid, Point<T>(x, y - 1)),
-            _midpoint(borderMid, Point<T>(x + 1, y))
-        };
         bool smooth[2] = {
             ( same_color(graph_it->rgba, (graph_it - _width + 1)->rgba)
               + graph_it->adj.top ),
             ( same_color(graph_it->rgba, (graph_it - _width + 1)->rgba)
               + graph_it->adj.right )
         };
-        for ( int k = 0 ; k != 2 ; ++k ) {
-            Point<T> vertex = _adjust(vertices[k], .5, .5, smooth[k]);
-            cells_it->vertices.push_back(vertex);
+        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1));
+        Point<T> vertices[2] = {
+            _adjust(_midpoint(borderMid, Point<T>(x, y - 1)), .5, .5, smooth[0]),
+            _adjust(_midpoint(borderMid, Point<T>(x + 1, y)), .5, .5, smooth[1])
+        };
+
+        if ( !smooth[0] ) {
+            cells_it->vertices.push_back(vertices[0]);
+            {
+                Point<T> another = vertices[0];
+                another.x -= 0.5625
+                    - ( graph_it->adj.topleft
+                        + (graph_it - _width)->adj.bottomleft )
+                    * 0.1875;
+                another.y += 0.1875
+                    - ( graph_it->adj.topleft
+                        - (graph_it - _width)->adj.bottomleft )
+                    * 0.1875;
+                cells_it->vertices.push_back(another);
+            }
+            {
+                Point<T> another = vertices[0];
+                another.x -= 0.1875
+                    - ( graph_it->adj.topleft
+                        + (graph_it - _width)->adj.bottomleft )
+                    * 0.0625;
+                another.y += 0.0625
+                    - ( graph_it->adj.topleft
+                        - (graph_it - _width)->adj.bottomleft )
+                    * 0.0625;
+                another.smooth = true;
+                cells_it->vertices.push_back(another);
+            }
+            {
+                Point<T> another = vertices[0];
+                another.x += 0.0625
+                    + ( (graph_it - _width)->adj.topright
+                        - (graph_it - _width + 1)->adj.topleft )
+                    * 0.0625;
+                another.y -= 0.1875
+                    - ( (graph_it - _width)->adj.topright
+                        + (graph_it - _width + 1)->adj.topleft )
+                    * 0.0625;
+                cells_it->vertices.push_back(another);
+            }
+            {
+                vertices[0].x -= 0.0625
+                    + ( (graph_it - _width + 1)->adj.topleft
+                        - graph_it->adj.topleft
+                        - (graph_it - _width)->adj.bottomleft
+                        - (graph_it - _width)->adj.topright )
+                    * 0.03125;
+                vertices[0].y -= 0.0625
+                    + ( graph_it->adj.topleft
+                        - (graph_it - _width + 1)->adj.topleft
+                        - (graph_it - _width)->adj.bottomleft
+                        - (graph_it - _width)->adj.topright )
+                    * 0.03125;
+            }
         }
+
+        cells_it->vertices.push_back(vertices[0]);
+
+        if ( !smooth[1] ) {
+            {
+                Point<T> another = vertices[1];
+                another.x += 0.0625
+                    + ( graph_it->adj.bottomright
+                        - (graph_it - _width + 1)->adj.bottomright
+                        - (graph_it + 1)->adj.bottomleft
+                        - (graph_it + 1)->adj.topright )
+                    * 0.03125;
+                another.y += 0.0625
+                    + ( (graph_it - _width + 1)->adj.bottomright
+                        - graph_it->adj.bottomright
+                        - (graph_it + 1)->adj.bottomleft
+                        - (graph_it + 1)->adj.topright )
+                    * 0.03125;
+                cells_it->vertices.push_back(another);
+            }
+            {
+                Point<T> another = vertices[1];
+                another.x += 0.1875
+                    - ( (graph_it + 1)->adj.topright
+                        + (graph_it - _width + 1)->adj.bottomright )
+                    * 0.0625;
+                another.y -= 0.0625
+                    + ( (graph_it + 1)->adj.topright
+                        - (graph_it - _width + 1)->adj.bottomright )
+                    * 0.0625;
+                cells_it->vertices.push_back(another);
+            }
+            {
+                Point<T> another = vertices[1];
+                another.x -= 0.0625
+                    - ( graph_it->adj.bottomright
+                        - (graph_it + 1)->adj.bottomleft )
+                    * 0.0625;
+                another.y += 0.1875
+                    - ( graph_it->adj.bottomright
+                        + (graph_it + 1)->adj.bottomleft )
+                    * 0.0625;
+                another.smooth = true;
+                cells_it->vertices.push_back(another);
+            }
+            {
+                Point<T> another = vertices[1];
+                another.x -= 0.1875
+                    - ( graph_it->adj.bottomright
+                        - (graph_it + 1)->adj.bottomleft )
+                    * 0.1875;
+                another.y += 0.5625
+                    - ( graph_it->adj.bottomright
+                        + (graph_it + 1)->adj.bottomleft )
+                    * 0.1875;
+                cells_it->vertices.push_back(another);
+            }
+        }
+
+        cells_it->vertices.push_back(vertices[1]);
     } else if ( (graph_it + 1)->adj.topleft ) {
         // right and top are connected
 

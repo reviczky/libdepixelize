@@ -54,7 +54,7 @@ struct Point
 template<class T>
 inline bool operator==(const Point<T> &lhs, const Point<T> &rhs)
 {
-    return lhs.x == rhs.x && lhs.y == rhs.y;
+    return lhs.smooth == rhs.smooth && lhs.x == rhs.x && lhs.y == rhs.y;
 }
 
 } // namespace Tracer

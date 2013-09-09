@@ -1333,7 +1333,6 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                     + ( (graph_it + 1)->adj.bottomright
                         - (graph_it + _width + 1)->adj.topright )
                     * 0.0625;
-
                 cells_it->vertices.push_back(another);
             }
             {
@@ -1381,7 +1380,6 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                     - ( (graph_it + _width)->adj.bottomright
                         + (graph_it + _width + 1)->adj.bottomleft )
                     * 0.0625;
-
                 cells_it->vertices.push_back(another);
             }
             {

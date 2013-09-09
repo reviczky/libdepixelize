@@ -1300,25 +1300,46 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
             cells_it->vertices.push_back(vertices[0]);
             {
                 Point<T> another = vertices[0];
-                another.y -= 0.375;
+                another.x -= 0.1875
+                    - ( graph_it->adj.topright - (graph_it + 1)->adj.topleft )
+                    * 0.1875;
+                another.y -= 0.5625
+                    - ( graph_it->adj.topright + (graph_it + 1)->adj.topleft )
+                    * 0.1875;
                 cells_it->vertices.push_back(another);
             }
             {
                 Point<T> another = vertices[0];
-                another.y -= 0.125;
+                another.x -= 0.0625
+                    - ( graph_it->adj.topright - (graph_it + 1)->adj.topleft )
+                    * 0.0625;
+                another.y -= 0.1875
+                    - ( graph_it->adj.topright + (graph_it + 1)->adj.topleft )
+                    * 0.0625;
                 another.smooth = true;
                 cells_it->vertices.push_back(another);
             }
             {
                 Point<T> another = vertices[0];
-                T amount = 0.125;
-                another.x += amount;
-                another.y += amount * (graph_it + 1)->adj.bottomright;
+                another.x += 0.125
+                    + (graph_it + 1)->adj.topleft * 0.0625;
+                another.y += 0.125 * (graph_it + 1)->adj.bottomright
+                    + (graph_it + 1)->adj.topleft * 0.0625;
+
                 cells_it->vertices.push_back(another);
             }
             {
-                vertices[0].x += 0.0625;
-                vertices[0].y -= 0.0625 * (1 - (graph_it + 1)->adj.bottomright);
+                bool aux = ( (graph_it + 1)->adj.bottomright
+                             && (graph_it + 1)->adj.topleft );
+                vertices[0].x += 0.03125
+                    - ( aux - graph_it->adj.topright ) * 0.03125;
+                vertices[0].y -= 0.09375
+                    - ( graph_it->adj.topright
+                        + ( (graph_it + 1)->adj.topleft
+                            + (graph_it + 1)->adj.bottomright )
+                        * 2
+                        - aux )
+                    * 0.03125;
             }
         }
 

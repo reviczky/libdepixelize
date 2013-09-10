@@ -26,7 +26,7 @@
 #include <algorithm>
 #include "kopftracer2011.h"
 #include "priv/colorspace.h"
-#include "priv/splines.h"
+#include "priv/homogeneoussplines.h"
 #include "priv/branchless.h"
 
 #define TODO_REMOVEME 1
@@ -111,7 +111,7 @@ Kopf2011::Kopf2011(const std::string &filename,
     //std::ofstream svg("test.svg");
     //Utils::print_svg(svg, voronoi);
 
-    Splines<double> splines(voronoi);
+    HomogeneousSplines<double> splines(voronoi);
 
     std::ofstream svg("test.svg");
     Utils::print_svg(svg, splines, voronoi.width(), voronoi.height(), true);

@@ -71,7 +71,7 @@ void print_svg(std::ostream &svg, const SimplifiedVoronoi<T> &diagram)
 }
 
 template<class T>
-void print_svg(std::ostream &svg, const Splines<T> &splines,
+void print_svg(std::ostream &svg, const HomogeneousSplines<T> &splines,
                int width, int height,
                bool smooth = false)
 {
@@ -80,7 +80,7 @@ void print_svg(std::ostream &svg, const Splines<T> &splines,
         << "px\" height=\"" << height
         << "px\">";
 
-    for ( typename Splines<T>::const_iterator it = splines.begin(),
+    for ( typename HomogeneousSplines<T>::const_iterator it = splines.begin(),
               end = splines.end() ; it != end ; ++it ) {
         typename std::vector< Point<T> >::const_iterator
             it2 = it->vertices.begin(), end2 = it->vertices.end();

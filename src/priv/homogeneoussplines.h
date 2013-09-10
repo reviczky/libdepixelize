@@ -33,7 +33,7 @@
 namespace Tracer {
 
 template<typename T>
-class Splines
+class HomogeneousSplines
 {
 public:
     struct Polygon
@@ -58,7 +58,7 @@ public:
     typedef typename std::vector<Polygon>::iterator iterator;
     typedef typename std::vector<Polygon>::const_iterator const_iterator;
 
-    Splines(const SimplifiedVoronoi<T> &voronoi);
+    HomogeneousSplines(const SimplifiedVoronoi<T> &voronoi);
 
     // Iterators
     iterator begin()
@@ -153,7 +153,7 @@ private:
 };
 
 template<class T>
-Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
+HomogeneousSplines<T>::HomogeneousSplines(const SimplifiedVoronoi<T> &voronoi)
 {
     //if (!voronoi.size())
     //    return;
@@ -221,8 +221,8 @@ Splines<T>::Splines(const SimplifiedVoronoi<T> &voronoi)
 // it can infinite loop if points of both entities are equal,
 // but this shouldn't happen if user has only access to Kopf2011 interface
 template<class T>
-typename Splines<T>::CommonEdge Splines<T>::_common_edge(Points &dst,
-                                                         const Points &src)
+typename HomogeneousSplines<T>::CommonEdge
+HomogeneousSplines<T>::_common_edge(Points &dst, const Points &src)
 {
     // It's an edge, then the points are closer together. After we find the
     // first point, there is no need for check against all points of the src
@@ -315,8 +315,8 @@ typename Splines<T>::CommonEdge Splines<T>::_common_edge(Points &dst,
 }
 
 template<class T>
-typename Splines<T>::SelfCommonEdge
-Splines<T>::_common_edge(Points &points, points_riter it)
+typename HomogeneousSplines<T>::SelfCommonEdge
+HomogeneousSplines<T>::_common_edge(Points &points, points_riter it)
 {
     SelfCommonEdge ret;
 
@@ -351,7 +351,7 @@ Splines<T>::_common_edge(Points &points, points_riter it)
 }
 
 template<class T>
-void Splines<T>::_polygon_union(CommonEdge common_edge)
+void HomogeneousSplines<T>::_polygon_union(CommonEdge common_edge)
 {
     Points &dst = *common_edge.dst;
     const Points &src = *common_edge.src;
@@ -403,8 +403,9 @@ void Splines<T>::_polygon_union(CommonEdge common_edge)
 // ancient beast if you proceed to read it, but I'll be able to explain it in
 // the form of some video (text is not so representative as an image).
 template<class T>
-void Splines<T>::_fill_holes(std::vector<Points> &holes,
-                             points_iter region_begin, points_iter region_end)
+void HomogeneousSplines<T>::_fill_holes(std::vector<Points> &holes,
+                                        points_iter region_begin,
+                                        points_iter region_end)
 {
     // the exact location might not always be back and iterators will be
     // invalidated after some insertions, then the index is required

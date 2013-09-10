@@ -130,9 +130,20 @@ private:
         return Point<T>((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
     }
 
-    static Point<T> _adjust(Point<T> p, T dx, T dy, bool smooth)
+    /**
+     * Output is translated by -.5 in each axis. This function fixes this error.
+     */
+    static Point<T> _adjust(Point<T> p)
     {
-        return Point<T>(p.x + dx, p.y + dy, smooth);
+        return Point<T>(p.x + .5, p.y + .5);
+    }
+
+    /**
+     * Output is translated by -.5 in each axis. This function fixes this error.
+     */
+    static Point<T> _adjust(Point<T> p, bool smooth)
+    {
+        return Point<T>(p.x + .5, p.y + .5, smooth);
     }
 
     void _complexTopLeft(const PixelGraph::Node *const graph_it,
@@ -199,7 +210,7 @@ private:
      * insertion order will be preserved.
      *
      * The initial value of all nodes that will be inserted is {x, y}. All
-     * changes to this node **MUST** occur through \p transform.
+     * changes to this node **MUST** occur through \p transform or _adjust.
      *
      * Some maintainers may like this function because they will handle a
      * code base 4 times smaller and bugs will be MUCH MUCH difficult to hide.
@@ -795,12 +806,10 @@ SimplifiedVoronoi<T>
         Point<T> vertices[2] = {initial, initial};
         {
             transform(vertices[0], 1, 0);
-            vertices[0] = _adjust(_midpoint(borderMid, vertices[0]), .5, .5,
-                                  smooth[0]);
+            vertices[0] = _adjust(_midpoint(borderMid, vertices[0]), smooth[0]);
 
             transform(vertices[1], 0, 1);
-            vertices[1] = _adjust(_midpoint(borderMid, vertices[1]), .5, .5,
-                                  smooth[1]);
+            vertices[1] = _adjust(_midpoint(borderMid, vertices[1]), smooth[1]);
         }
 
         if ( !smooth[0] ) {
@@ -908,8 +917,7 @@ SimplifiedVoronoi<T>
 
         Point<T> vertex = initial;
         transform(vertex, 1, 1);
-        vertex = _adjust(_midpoint(_midpoint(initial, vertex), initial), .5,
-                         .5, true);
+        vertex = _adjust(_midpoint(_midpoint(initial, vertex), initial), true);
         cells_it->vertices.push_back(vertex);
     } else {
         // Connections don't affect the shape of this squared-like
@@ -917,7 +925,7 @@ SimplifiedVoronoi<T>
 
         Point<T> vertex = initial;
         transform(vertex, 1, 1);
-        vertex = _midpoint(initial, vertex) + Point<T>(.5, .5);
+        vertex = _adjust(_midpoint(initial, vertex));
 
         // compute smoothness
         if ( right(a_it) ) {
@@ -1228,12 +1236,12 @@ SimplifiedVoronoi<T>
                     T amount = 0.03125;
                     transform(another,
                               amount
-                              * ( topleft(c_it) - topright(d_it) + bottomleft(a_it)
-                                  - bottomright(b_it) ),
+                              * ( topleft(c_it) - topright(d_it)
+                                  + bottomleft(a_it) - bottomright(b_it) ),
                               // y
                               - amount
-                              * ( topleft(c_it) + topright(d_it) - bottomleft(a_it)
-                                  - bottomright(b_it) ));
+                              * ( topleft(c_it) + topright(d_it)
+                                  - bottomleft(a_it) - bottomright(b_it) ));
                     cells_it->vertices.push_back(another);
                 }
                 {

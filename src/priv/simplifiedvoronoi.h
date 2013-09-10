@@ -1674,7 +1674,8 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
         if ( graph_it->adj.right ) {
             // this and right are connected
 
-            if ( !(graph_it + _width)->adj.right ) {
+            if ( !(graph_it + _width)->adj.right
+                 && !( graph_it->adj.bottom && (graph_it + 1)->adj.bottom ) ) {
                 // bottom and bottom-right are disconnected
 
                 bool foreign_is_contour
@@ -1766,7 +1767,8 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
         } else if ( graph_it->adj.bottom ) {
             // this and bottom are connected
 
-            if ( !(graph_it + 1)->adj.bottom ) {
+            if ( !(graph_it + 1)->adj.bottom
+                 && !( graph_it->adj.right && (graph_it + _width)->adj.right ) ) {
                 // right and bottom-right are disconnected
 
                 bool foreign_is_contour

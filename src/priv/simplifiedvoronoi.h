@@ -122,19 +122,19 @@ public:
     }
 
 private:
+    typedef void (*PointTransform)(Point<T> &p, T dx, T dy);
+    typedef bool (*NodeTransform)(const PixelGraph::Node *const);
+
     static Point<T> _midpoint(const Point<T> &p1, const Point<T> p2)
     {
         return Point<T>((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
     }
 
-    static Point<T> _adjust(const Point<T> &p, T dx, T dy, bool smooth)
+    static Point<T> _adjust(Point<T> p, T dx, T dy, bool smooth)
     {
         return Point<T>(p.x + dx, p.y + dy, smooth);
     }
 
-    // these four functions should only be called by the constructor
-    // if Inkscape ever move to C++11, these functions would be a great
-    // fit for the lambda feature
     void _complexTopLeft(const PixelGraph::Node *const graph_it,
                          Cell *const cells_it, int x, int y);
     void _complexTopRight(const PixelGraph::Node *const graph_it,
@@ -144,13 +144,95 @@ private:
     void _complexBottomLeft(const PixelGraph::Node *const graph_it,
                             Cell *const cells_it, int x, int y);
 
+    static void _complexTopLeftTransform(Point<T> &p, T dx, T dy);
+    static void _complexTopRightTransform(Point<T> &p, T dx, T dy);
+    static void _complexBottomRightTransform(Point<T> &p, T dx, T dy);
+    static void _complexBottomLeftTransform(Point<T> &p, T dx, T dy);
+
+    static bool _complexTopLeftTransformTop(const PixelGraph::Node *graph_it);
+    static bool _complexTopLeftTransformTopRight(const PixelGraph::Node *graph_it);
+    static bool _complexTopLeftTransformRight(const PixelGraph::Node *graph_it);
+    static bool _complexTopLeftTransformBottomRight(const PixelGraph::Node *graph_it);
+    static bool _complexTopLeftTransformBottom(const PixelGraph::Node *graph_it);
+    static bool _complexTopLeftTransformBottomLeft(const PixelGraph::Node *graph_it);
+    static bool _complexTopLeftTransformLeft(const PixelGraph::Node *graph_it);
+    static bool _complexTopLeftTransformTopLeft(const PixelGraph::Node *graph_it);
+
+    static bool _complexTopRightTransformTop(const PixelGraph::Node *graph_it);
+    static bool _complexTopRightTransformTopRight(const PixelGraph::Node *graph_it);
+    static bool _complexTopRightTransformRight(const PixelGraph::Node *graph_it);
+    static bool _complexTopRightTransformBottomRight(const PixelGraph::Node *graph_it);
+    static bool _complexTopRightTransformBottom(const PixelGraph::Node *graph_it);
+    static bool _complexTopRightTransformBottomLeft(const PixelGraph::Node *graph_it);
+    static bool _complexTopRightTransformLeft(const PixelGraph::Node *graph_it);
+    static bool _complexTopRightTransformTopLeft(const PixelGraph::Node *graph_it);
+
+    static bool _complexBottomRightTransformTop(const PixelGraph::Node *graph_it);
+    static bool _complexBottomRightTransformTopRight(const PixelGraph::Node *graph_it);
+    static bool _complexBottomRightTransformRight(const PixelGraph::Node *graph_it);
+    static bool _complexBottomRightTransformBottomRight(const PixelGraph::Node *graph_it);
+    static bool _complexBottomRightTransformBottom(const PixelGraph::Node *graph_it);
+    static bool _complexBottomRightTransformBottomLeft(const PixelGraph::Node *graph_it);
+    static bool _complexBottomRightTransformLeft(const PixelGraph::Node *graph_it);
+    static bool _complexBottomRightTransformTopLeft(const PixelGraph::Node *graph_it);
+
+    static bool _complexBottomLeftTransformTop(const PixelGraph::Node *graph_it);
+    static bool _complexBottomLeftTransformTopRight(const PixelGraph::Node *graph_it);
+    static bool _complexBottomLeftTransformRight(const PixelGraph::Node *graph_it);
+    static bool _complexBottomLeftTransformBottomRight(const PixelGraph::Node *graph_it);
+    static bool _complexBottomLeftTransformBottom(const PixelGraph::Node *graph_it);
+    static bool _complexBottomLeftTransformBottomLeft(const PixelGraph::Node *graph_it);
+    static bool _complexBottomLeftTransformLeft(const PixelGraph::Node *graph_it);
+    static bool _complexBottomLeftTransformTopLeft(const PixelGraph::Node *graph_it);
+
+    /*
+     * The memory layout assumed goes like this:
+     *
+     *   (a_it) | (b_it)
+     *   -------+-------
+     *   (c_it) | (d_it)
+     *
+     * If you want to use it with another directions (topleft, topright, ...)
+     * **DO NOT**  invert x or y axis, because the insertion order will go mad.
+     *
+     * The idea behind this abstraction is to rotate the iterators, then the
+     * insertion order will be preserved.
+     *
+     * The initial value of all nodes that will be inserted is {x, y}. All
+     * changes to this node **MUST** occur through \p transform.
+     *
+     * Some maintainers may like this function because they will handle a
+     * code base 4 times smaller and bugs will be MUCH MUCH difficult to hide.
+     *
+     * Some maintainers may go mad because the level extra level of
+     * abstracation.
+     *
+     * "All problems in computer science can be solved by another level of
+     *  indirection, except for the problem of too many layers of indirection."
+     *         -- David J. Wheeler
+     */
+    void _genericComplexBottomRight(const PixelGraph::Node *const a_it,
+                                    const PixelGraph::Node *const b_it,
+                                    const PixelGraph::Node *const c_it,
+                                    const PixelGraph::Node *const d_it,
+                                    Cell *const cells_it, int x, int y,
+                                    PointTransform transform,
+                                    NodeTransform top,
+                                    NodeTransform topright,
+                                    NodeTransform right,
+                                    NodeTransform bottomright,
+                                    NodeTransform bottom,
+                                    NodeTransform bottomleft,
+                                    NodeTransform left,
+                                    NodeTransform topleft);
+
     int _width;
     int _height;
     std::vector<Cell> _cells;
 };
 
 template<class T>
-inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
+SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
     _width(graph.width()),
     _height(graph.height()),
     _cells(graph.size())
@@ -385,1215 +467,385 @@ inline SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
     }
 }
 
-template<class T> inline void
+template<class T> void
 SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                                       Cell *const cells_it, int x, int y)
 {
-    using colorspace::contour_edge;
-    using colorspace::same_color;
-
-    if ( graph_it->adj.topleft ) {
-        // this and top-left are connected
-
-        bool smooth[2] = {
-            ( same_color(graph_it->rgba, (graph_it - _width - 1)->rgba)
-              + graph_it->adj.left ),
-            ( same_color(graph_it->rgba, (graph_it - _width - 1)->rgba)
-              + graph_it->adj.top)
-        };
-        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x - 1, y - 1));
-        Point<T> vertices[2] = {
-            _adjust(_midpoint(borderMid, Point<T>(x - 1, y)), .5, .5, smooth[0]),
-            _adjust(_midpoint(borderMid, Point<T>(x, y - 1)), .5, .5, smooth[1])
-        };
-
-        if ( !smooth[0] ) {
-            cells_it->vertices.push_back(vertices[0]);
-            {
-                Point<T> another = vertices[0];
-                another.x += 0.1875
-                    - ( graph_it->adj.bottomleft
-                        - (graph_it - 1)->adj.bottomright )
-                    * 0.1875;
-                another.y += 0.5625
-                    - ( graph_it->adj.bottomleft
-                        + (graph_it - 1)->adj.bottomright )
-                    * 0.1875;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[0];
-                another.x += 0.0625
-                    - ( graph_it->adj.bottomleft
-                        - (graph_it - 1)->adj.bottomright )
-                    * 0.0625;
-                another.y += 0.1875
-                    - ( graph_it->adj.bottomleft
-                        + (graph_it - 1)->adj.bottomright )
-                    * 0.0625;
-                another.smooth = true;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[0];
-                another.x -= 0.1875
-                    - ( (graph_it - 1)->adj.topleft
-                        + (graph_it - _width - 1)->adj.bottomleft )
-                    * 0.0625;
-                another.y -= 0.0625
-                    + ( (graph_it - 1)->adj.topleft
-                        - (graph_it - _width - 1)->adj.bottomleft )
-                    * 0.0625;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                vertices[0].x -= 0.0625
-                    + ( graph_it->adj.bottomleft
-                        - (graph_it - _width - 1)->adj.bottomleft
-                        - (graph_it - 1)->adj.bottomright
-                        - (graph_it - 1)->adj.topleft )
-                    * 0.03125;
-                vertices[0].y += 0.0625
-                    + ( (graph_it - _width - 1)->adj.bottomleft
-                        - graph_it->adj.bottomleft
-                        - (graph_it - 1)->adj.bottomright
-                        - (graph_it - 1)->adj.topleft )
-                    * 0.03125;
-            }
-        }
-
-        cells_it->vertices.push_back(vertices[0]);
-
-        if ( !smooth[1] ) {
-            {
-                Point<T> another = vertices[1];
-                another.x += 0.0625
-                    + ( (graph_it - _width - 1)->adj.topright
-                        - graph_it->adj.topright
-                        - (graph_it - _width)->adj.bottomright
-                        - (graph_it - _width)->adj.topleft )
-                    * 0.03125;
-                another.y -= 0.0625
-                    + ( graph_it->adj.topright
-                        - (graph_it - _width - 1)->adj.topright
-                        - (graph_it - _width)->adj.bottomright
-                        - (graph_it - _width)->adj.topleft )
-                    * 0.03125;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[1];
-                another.x -= 0.0625
-                    + ( (graph_it - _width)->adj.topleft
-                        - (graph_it - _width - 1)->adj.topright )
-                    * 0.0625;
-                another.y -= 0.1875
-                    - ( (graph_it - _width)->adj.topleft
-                        + (graph_it - _width - 1)->adj.topright )
-                    * 0.0625;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[1];
-                another.x += 0.1875
-                    - ( graph_it->adj.topright
-                        + (graph_it - _width)->adj.bottomright )
-                    * 0.0625;
-                another.y += 0.0625
-                    - ( graph_it->adj.topright
-                        - (graph_it - _width)->adj.bottomright )
-                    * 0.0625;
-                another.smooth = true;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[1];
-                another.x += 0.5625
-                    - ( graph_it->adj.topright
-                        + (graph_it - _width)->adj.bottomright )
-                    * 0.1875;
-                another.y += 0.1875
-                    - ( graph_it->adj.topright
-                        - (graph_it - _width)->adj.bottomright )
-                    * 0.1875;
-                cells_it->vertices.push_back(another);
-            }
-        }
-
-        cells_it->vertices.push_back(vertices[1]);
-    } else if ( (graph_it - 1)->adj.topright ) {
-        // left and top are connected
-
-        Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x - 1, y - 1)),
-                                    Point<T>(x, y));
-        cells_it->vertices
-            .push_back(_adjust(vertex, .5, .5, true));
-    } else {
-        // Connections don't affect the shape of this squared-like
-        // pixel
-
-        Point<T> vertex
-            = _midpoint(Point<T>(x, y), Point<T>(x - 1, y - 1)) + Point<T>(.5, .5);
-
-        // compute smoothness
-        if ( graph_it->adj.left ) {
-            // this and left are connected
-
-            if ( !(graph_it - _width)->adj.left ) {
-                // top and top-left are disconnected
-
-                bool foreign_is_contour
-                    = contour_edge((graph_it - _width)->rgba,
-                                   (graph_it - _width - 1)->rgba);
-
-                bool twin_is_contour
-                    = contour_edge((graph_it - 1)->rgba,
-                                   (graph_it - _width - 1)->rgba);
-
-                bool another_is_contour
-                    = contour_edge(graph_it->rgba, (graph_it - _width)->rgba);
-
-                if ( another_is_contour
-                     + twin_is_contour
-                     + foreign_is_contour == 2 ) {
-                    vertex.smooth = !foreign_is_contour;
-
-                    if ( !vertex.smooth ) {
-                        if ( another_is_contour ) {
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.125
-                                    - ( ( (graph_it - _width)->adj.topleft
-                                          + (graph_it - _width)->adj.bottomright )
-                                        * 0.03125 );
-                                another.x += amount;
-                                another.y -= amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it - _width)->adj.topleft;
-                                another.x -= amount;
-                                another.y -= 0.25 - amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it - _width)->adj.bottomright;
-                                another.x += 0.25 - amount;
-                                another.y += amount;
-                                another.smooth = true;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.1875
-                                    * (graph_it - _width)->adj.bottomright;
-                                another.x += 0.75 - amount;
-                                another.y += amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                        } else if ( twin_is_contour ) {
-                            T amount = 0.125
-                                - ( ( (graph_it - _width - 1)->adj.topright
-                                      + (graph_it - _width - 1)->adj.bottomleft )
-                                    * 0.03125 );
-                            vertex.x -= amount;
-                            vertex.y -= amount;
-                        }
-                    }
-                } else {
-                    // {this, left} is the pair with the angle closest to
-                    // 180 degrees
-                    vertex.smooth = true;
-                }
-            } else {
-                // there might be 2-color, then vertex.smooth = true
-
-                // or it might be 1-color and doesn't matter,
-                // because the current node will disappear
-                vertex.smooth
-                    = !( graph_it->adj.top
-                         ^ (graph_it - 1)->adj.top );
-
-                if ( vertex.smooth ) {
-                    vertex.smooth
-                        = same_color(graph_it->rgba, (graph_it - 1)->rgba)
-                        + same_color(graph_it->rgba, (graph_it - _width)->rgba)
-                        + same_color((graph_it - _width - 1)->rgba,
-                                     (graph_it - 1)->rgba)
-                        + same_color((graph_it - _width - 1)->rgba,
-                                     (graph_it - _width)->rgba) == 2;
-                }
-            }
-        } else if ( graph_it->adj.top ) {
-            // this and top are connected
-
-            if ( !(graph_it - 1)->adj.top ) {
-                // left and top-left are disconnected
-
-                bool foreign_is_contour
-                    = contour_edge((graph_it - 1)->rgba,
-                                   (graph_it - _width - 1)->rgba);
-
-                bool twin_is_contour
-                    = contour_edge((graph_it - _width)->rgba,
-                                   (graph_it - _width - 1)->rgba);
-
-                bool another_is_contour
-                    = contour_edge(graph_it->rgba, (graph_it - 1)->rgba);
-
-                if ( another_is_contour
-                     + twin_is_contour
-                     + foreign_is_contour == 2 ) {
-                    vertex.smooth = !foreign_is_contour;
-
-                    if ( !vertex.smooth ) {
-                        if ( another_is_contour ) {
-                            cells_it->vertices.push_back(vertex);
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.1875
-                                    * (graph_it - 1)->adj.bottomright;
-                                another.x += amount;
-                                another.y += 0.75 - amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it - 1)->adj.bottomright;
-                                another.x += amount;
-                                another.y += 0.25 - amount;
-                                another.smooth = true;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it - 1)->adj.topleft;
-                                another.x -= 0.25 - amount;
-                                another.y -= amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                T amount = 0.125
-                                    - ( ( (graph_it - 1)->adj.topleft
-                                          + (graph_it - 1)->adj.bottomright )
-                                        * 0.03125 );
-                                vertex.x -= amount;
-                                vertex.y += amount;
-                            }
-                        } else if ( twin_is_contour ) {
-                            T amount = 0.125
-                                - ( ( (graph_it - _width - 1)->adj.bottomleft
-                                      + (graph_it - _width - 1)->adj.topright )
-                                    * 0.03125 );
-                            vertex.x -= amount;
-                            vertex.y -= amount;
-                        }
-                    }
-                } else {
-                    // {this, top} is the pair with the angle closest
-                    // to 180 degrees
-                    vertex.smooth = true;
-                }
-            } else {
-                // there might be 2-color, then vertex.smooth = true
-
-                // or it might be 1-color and doesn't matter,
-                // because the current node will disappear
-                vertex.smooth
-                    = !( graph_it->adj.left
-                         ^ (graph_it - _width)->adj.left );
-
-                if ( vertex.smooth ) {
-                    vertex.smooth
-                        = same_color(graph_it->rgba, (graph_it - _width)->rgba)
-                        + same_color(graph_it->rgba, (graph_it - 1)->rgba)
-                        + same_color((graph_it - _width - 1)->rgba,
-                                     (graph_it - 1)->rgba)
-                        + same_color((graph_it - _width - 1)->rgba,
-                                     (graph_it - _width)->rgba) == 2;
-                }
-            }
-        } else if ( (graph_it - 1)->adj.top ) {
-            // left and top-left are connected
-
-            bool special = false;
-
-            bool foreign_is_contour
-                = contour_edge((graph_it - _width)->rgba,
-                               (graph_it - _width - 1)->rgba);
-
-            // the neighbor similar in 90° feature
-            bool similar_neighbor_is_contour
-                = contour_edge(graph_it->rgba, (graph_it - _width)->rgba);
-
-            if ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
-                 + similar_neighbor_is_contour
-                 + foreign_is_contour == 2 ) {
-                vertex.smooth = !foreign_is_contour;
-
-                if ( !vertex.smooth ) {
-                    if ( similar_neighbor_is_contour ) {
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.125
-                                - 0.03125 * ((graph_it - _width)->adj.bottomright
-                                             + (graph_it - _width)->adj.topleft);
-                            another.x += amount;
-                            another.y -= amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it - _width)->adj.topleft;
-                            another.x -= amount;
-                            another.y -= 0.25 - amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it - _width)->adj.bottomright;
-                            another.x += 0.25 - amount;
-                            another.y += amount;
-                            another.smooth = true;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.1875 * (graph_it - _width)->adj.bottomright;
-                            another.x += 0.75 - amount;
-                            another.y += amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                    } else {
-                        special = true;
-                    }
-                }
-            } else {
-                // {left, top-left} is the pair with the angle closest to
-                // 180 degrees
-                vertex.smooth = false;
-
-                special = true;
-            }
-
-            if ( special ) {
-                cells_it->vertices.push_back(vertex);
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.1875;
-                    another.x += amount
-                        * ( (graph_it - 1)->adj.bottomright
-                            - graph_it->adj.bottomleft );
-                    another.y += 0.75 - amount
-                        * ( (graph_it - 1)->adj.bottomright
-                            + graph_it->adj.bottomleft );
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x += amount
-                        * ( ( graph_it - 1)->adj.bottomright
-                            - graph_it->adj.bottomleft );
-                    another.y += 0.25 - amount
-                        * ( (graph_it - 1)->adj.bottomright
-                            + graph_it->adj.bottomleft );
-                    another.smooth = true;
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x += amount
-                        * ( (graph_it - _width - 1)->adj.topright
-                            - (graph_it - _width)->adj.topleft );
-                    another.y -= 0.25 - amount
-                        * ( (graph_it - _width - 1)->adj.topright
-                            + (graph_it - _width)->adj.topleft );
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    vertex.x += ( (graph_it - 1)->adj.bottomright
-                                  + (graph_it - _width - 1)->adj.topright
-                                  - graph_it->adj.bottomleft
-                                  - (graph_it - _width)->adj.topleft )
-                        * 0.03125;
-                    vertex.y -= ( (graph_it - 1)->adj.bottomright
-                                  - (graph_it - _width - 1)->adj.topright
-                                  + graph_it->adj.bottomleft
-                                  - (graph_it - _width)->adj.topleft )
-                        * 0.03125;
-                }
-            }
-        } else if ( (graph_it - _width)->adj.left ) {
-            // top and top-left are connected
-
-            bool special = false;
-
-            bool foreign_is_contour
-                = contour_edge((graph_it - 1)->rgba,
-                               (graph_it - _width - 1)->rgba);
-
-            // the neighbor similar in 90° feature
-            bool similar_neighbor_is_contour
-                = contour_edge(graph_it->rgba, (graph_it - 1)->rgba);
-
-            if ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
-                 + similar_neighbor_is_contour
-                 + foreign_is_contour == 2 ) {
-                vertex.smooth = !foreign_is_contour;
-
-                if ( !vertex.smooth ) {
-                    if ( similar_neighbor_is_contour ) {
-                        cells_it->vertices.push_back(vertex);
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.1875 * (graph_it - 1)->adj.bottomright;
-                            another.x += amount;
-                            another.y += 0.75 - amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it - 1)->adj.bottomright;
-                            another.x += amount;
-                            another.y += 0.25 - amount;
-                            another.smooth = true;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it - 1)->adj.topleft;
-                            another.x -= 0.25 - amount;
-                            another.y -= amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            T amount = 0.125
-                                - 0.03125 * ((graph_it - 1)->adj.bottomright
-                                             + (graph_it - 1)->adj.topleft);
-                            vertex.x -= amount;
-                            vertex.y += amount;
-                        }
-                    } else {
-                        special = true;
-                    }
-                }
-            } else {
-                // {top, top-left} is the pair with the angle closest to
-                // 180 degrees
-                vertex.smooth = false;
-
-                special = true;
-            }
-
-            if ( special ) {
-                {
-                    Point<T> another = vertex;
-                    another.x -= ( (graph_it - _width)->adj.bottomright
-                                   - (graph_it - _width - 1)->adj.bottomleft
-                                   + graph_it->adj.topright
-                                   - (graph_it - 1)->adj.topleft )
-                        * 0.03125;
-                    another.y += ( (graph_it - _width)->adj.bottomright
-                                   + (graph_it - _width - 1)->adj.bottomleft
-                                   - graph_it->adj.topright
-                                   - (graph_it - 1)->adj.topleft )
-                        * 0.03125;
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x -= 0.25 - amount
-                        * ( (graph_it - _width - 1)->adj.bottomleft
-                            + (graph_it - 1)->adj.topleft );
-                    another.y += amount
-                        * ( (graph_it - _width - 1)->adj.bottomleft
-                            - (graph_it - 1)->adj.topleft );
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x += 0.25 - amount
-                        * ( (graph_it - _width)->adj.bottomright
-                            + graph_it->adj.topright );
-                    another.y += amount
-                        * ( (graph_it - _width)->adj.bottomright
-                            - graph_it->adj.topright );
-                    another.smooth = true;
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.1875;
-                    another.x += 0.75 - amount
-                        * ( (graph_it - _width)->adj.bottomright
-                            + graph_it->adj.topright );
-                    another.y += amount
-                        * ( (graph_it - _width)->adj.bottomright
-                            - graph_it->adj.topright );
-                    cells_it->vertices.push_back(another);
-                }
-            }
-        } else {
-            // there is a 4-color pattern, where the current node won't be
-            // smooth
-            vertex.smooth = false;
-        }
-
-        cells_it->vertices.push_back(vertex);
-    }
+    _genericComplexBottomRight(graph_it, graph_it - 1, graph_it - _width,
+                               graph_it - _width - 1, cells_it, x, y,
+                               &SimplifiedVoronoi::_complexTopLeftTransform,
+                               &SimplifiedVoronoi::_complexTopLeftTransformTop,
+                               &SimplifiedVoronoi::_complexTopLeftTransformTopRight,
+                               &SimplifiedVoronoi::_complexTopLeftTransformRight,
+                               &SimplifiedVoronoi::_complexTopLeftTransformBottomRight,
+                               &SimplifiedVoronoi::_complexTopLeftTransformBottom,
+                               &SimplifiedVoronoi::_complexTopLeftTransformBottomLeft,
+                               &SimplifiedVoronoi::_complexTopLeftTransformLeft,
+                               &SimplifiedVoronoi::_complexTopLeftTransformTopLeft);
 }
 
-template<class T> inline void
+template<class T> void
 SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                                        Cell *const cells_it, int x, int y)
 {
-    using colorspace::contour_edge;
-    using colorspace::same_color;
-
-    if ( graph_it->adj.topright ) {
-        // this and top-right are connected
-
-        bool smooth[2] = {
-            ( same_color(graph_it->rgba, (graph_it - _width + 1)->rgba)
-              + graph_it->adj.top ),
-            ( same_color(graph_it->rgba, (graph_it - _width + 1)->rgba)
-              + graph_it->adj.right )
-        };
-        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1));
-        Point<T> vertices[2] = {
-            _adjust(_midpoint(borderMid, Point<T>(x, y - 1)), .5, .5, smooth[0]),
-            _adjust(_midpoint(borderMid, Point<T>(x + 1, y)), .5, .5, smooth[1])
-        };
-
-        if ( !smooth[0] ) {
-            cells_it->vertices.push_back(vertices[0]);
-            {
-                Point<T> another = vertices[0];
-                another.x -= 0.5625
-                    - ( graph_it->adj.topleft
-                        + (graph_it - _width)->adj.bottomleft )
-                    * 0.1875;
-                another.y += 0.1875
-                    - ( graph_it->adj.topleft
-                        - (graph_it - _width)->adj.bottomleft )
-                    * 0.1875;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[0];
-                another.x -= 0.1875
-                    - ( graph_it->adj.topleft
-                        + (graph_it - _width)->adj.bottomleft )
-                    * 0.0625;
-                another.y += 0.0625
-                    - ( graph_it->adj.topleft
-                        - (graph_it - _width)->adj.bottomleft )
-                    * 0.0625;
-                another.smooth = true;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[0];
-                another.x += 0.0625
-                    + ( (graph_it - _width)->adj.topright
-                        - (graph_it - _width + 1)->adj.topleft )
-                    * 0.0625;
-                another.y -= 0.1875
-                    - ( (graph_it - _width)->adj.topright
-                        + (graph_it - _width + 1)->adj.topleft )
-                    * 0.0625;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                vertices[0].x -= 0.0625
-                    + ( (graph_it - _width + 1)->adj.topleft
-                        - graph_it->adj.topleft
-                        - (graph_it - _width)->adj.bottomleft
-                        - (graph_it - _width)->adj.topright )
-                    * 0.03125;
-                vertices[0].y -= 0.0625
-                    + ( graph_it->adj.topleft
-                        - (graph_it - _width + 1)->adj.topleft
-                        - (graph_it - _width)->adj.bottomleft
-                        - (graph_it - _width)->adj.topright )
-                    * 0.03125;
-            }
-        }
-
-        cells_it->vertices.push_back(vertices[0]);
-
-        if ( !smooth[1] ) {
-            {
-                Point<T> another = vertices[1];
-                another.x += 0.0625
-                    + ( graph_it->adj.bottomright
-                        - (graph_it - _width + 1)->adj.bottomright
-                        - (graph_it + 1)->adj.bottomleft
-                        - (graph_it + 1)->adj.topright )
-                    * 0.03125;
-                another.y += 0.0625
-                    + ( (graph_it - _width + 1)->adj.bottomright
-                        - graph_it->adj.bottomright
-                        - (graph_it + 1)->adj.bottomleft
-                        - (graph_it + 1)->adj.topright )
-                    * 0.03125;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[1];
-                another.x += 0.1875
-                    - ( (graph_it + 1)->adj.topright
-                        + (graph_it - _width + 1)->adj.bottomright )
-                    * 0.0625;
-                another.y -= 0.0625
-                    + ( (graph_it + 1)->adj.topright
-                        - (graph_it - _width + 1)->adj.bottomright )
-                    * 0.0625;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[1];
-                another.x -= 0.0625
-                    - ( graph_it->adj.bottomright
-                        - (graph_it + 1)->adj.bottomleft )
-                    * 0.0625;
-                another.y += 0.1875
-                    - ( graph_it->adj.bottomright
-                        + (graph_it + 1)->adj.bottomleft )
-                    * 0.0625;
-                another.smooth = true;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[1];
-                another.x -= 0.1875
-                    - ( graph_it->adj.bottomright
-                        - (graph_it + 1)->adj.bottomleft )
-                    * 0.1875;
-                another.y += 0.5625
-                    - ( graph_it->adj.bottomright
-                        + (graph_it + 1)->adj.bottomleft )
-                    * 0.1875;
-                cells_it->vertices.push_back(another);
-            }
-        }
-
-        cells_it->vertices.push_back(vertices[1]);
-    } else if ( (graph_it + 1)->adj.topleft ) {
-        // right and top are connected
-
-        Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1)),
-                                    Point<T>(x, y));
-        cells_it->vertices
-            .push_back(_adjust(vertex, .5, .5, true));
-    } else {
-        // Connections don't affect the shape of this squared-like
-        // pixel
-
-        Point<T> vertex
-            = _midpoint(Point<T>(x, y), Point<T>(x + 1, y - 1)) + Point<T>(.5, .5);
-
-        // compute smoothness
-        if ( graph_it->adj.right ) {
-            // this and right are connected
-
-            if ( !(graph_it - _width)->adj.right ) {
-                // top and top-right are disconnected
-
-                bool foreign_is_contour
-                    = contour_edge((graph_it - _width)->rgba,
-                                   (graph_it - _width + 1)->rgba);
-
-                bool twin_is_contour
-                    = contour_edge((graph_it + 1)->rgba,
-                                   (graph_it - _width + 1)->rgba);
-
-                bool another_is_contour
-                    = contour_edge(graph_it->rgba, (graph_it - _width)->rgba);
-
-                if ( another_is_contour
-                     + twin_is_contour
-                     + foreign_is_contour == 2 ) {
-                    vertex.smooth = !foreign_is_contour;
-
-                    if ( !vertex.smooth ) {
-                        if ( another_is_contour ) {
-                            cells_it->vertices.push_back(vertex);
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.1875
-                                    * (graph_it - _width)->adj.bottomleft;
-                                another.x -= 0.75 - amount;
-                                another.y += amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it - _width)->adj.bottomleft;
-                                another.x -= 0.25 - amount;
-                                another.y += amount;
-                                another.smooth = true;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it - _width)->adj.topright;
-                                another.x += amount;
-                                another.y -= 0.25 - amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                T amount = 0.125
-                                    - ( ( (graph_it - _width)->adj.topright
-                                          + (graph_it - _width)->adj.bottomleft )
-                                        * 0.03125 );
-                                vertex.x -= amount;
-                                vertex.y -= amount;
-                            }
-                        } else if ( twin_is_contour ) {
-                            T amount = 0.125
-                                - ( ( (graph_it - _width + 1)->adj.topleft
-                                      + (graph_it - _width + 1)->adj.bottomright )
-                                    * 0.03125 );
-                            vertex.x += amount;
-                            vertex.y -= amount;
-                        }
-                    }
-                } else {
-                    // {this, right} is the pair with the angle closest to
-                    // 180 degrees
-                    vertex.smooth = true;
-                }
-            } else {
-                // there might be 2-color, then vertex.smooth = true
-
-                // or it might be 1-color and doesn't matter,
-                // because the current node will disappear
-                vertex.smooth
-                    = !( graph_it->adj.top
-                         ^ (graph_it + 1)->adj.top );
-
-                if ( vertex.smooth ) {
-                    vertex.smooth
-                        = same_color(graph_it->rgba, (graph_it + 1)->rgba)
-                        + same_color(graph_it->rgba, (graph_it - _width)->rgba)
-                        + same_color((graph_it - _width + 1)->rgba,
-                                     (graph_it + 1)->rgba)
-                        + same_color((graph_it - _width + 1)->rgba,
-                                     (graph_it - _width)->rgba) == 2;
-                }
-            }
-        } else if ( graph_it->adj.top ) {
-            // this and top are connected
-
-            if ( !(graph_it + 1)->adj.top ) {
-                // right and top-right are disconnected
-
-                bool foreign_is_contour
-                    = contour_edge((graph_it + 1)->rgba,
-                                   (graph_it - _width + 1)->rgba);
-
-                bool twin_is_contour
-                    = contour_edge((graph_it - _width)->rgba,
-                                   (graph_it - _width + 1)->rgba);
-
-                bool another_is_contour
-                    = contour_edge(graph_it->rgba, (graph_it + 1)->rgba);
-
-                if ( another_is_contour
-                     + twin_is_contour
-                     + foreign_is_contour == 2 ) {
-                    vertex.smooth = !foreign_is_contour;
-
-                    if ( !vertex.smooth ) {
-                        if ( another_is_contour ) {
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.125
-                                    - ( ( (graph_it + 1)->adj.topright
-                                          + (graph_it + 1)->adj.bottomleft )
-                                        * 0.03125 );
-                                another.x += amount;
-                                another.y += amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it + 1)->adj.topright;
-                                another.x += 0.25 - amount;
-                                another.y -= amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it + 1)->adj.bottomleft;
-                                another.x -= amount;
-                                another.y += 0.25 - amount;
-                                another.smooth = true;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.1875
-                                    * (graph_it + 1)->adj.bottomleft;
-                                another.x -= amount;
-                                another.y += 0.75 - amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                        } else if ( twin_is_contour ) {
-                            T amount = 0.125
-                                - 0.03125 * ((graph_it - _width + 1)->adj.bottomright
-                                             + (graph_it - _width + 1)->adj.topleft);
-                            vertex.x += amount;
-                            vertex.y -= amount;
-                        }
-                    }
-                } else {
-                    // {this, top} is the pair with the angle closest to
-                    // 180 degrees
-                    vertex.smooth = true;
-                }
-            } else {
-                // there might be 2-color, then vertex.smooth = true
-
-                // or it might be 1-color and doesn't matter,
-                // because the current node will disappear
-                vertex.smooth
-                    = !( graph_it->adj.right
-                         ^ (graph_it - _width)->adj.right );
-
-                if ( vertex.smooth ) {
-                    vertex.smooth
-                        = same_color(graph_it->rgba, (graph_it - _width)->rgba)
-                        + same_color(graph_it->rgba, (graph_it + 1)->rgba)
-                        + same_color((graph_it - _width + 1)->rgba,
-                                     (graph_it + 1)->rgba)
-                        + same_color((graph_it - _width + 1)->rgba,
-                                     (graph_it - _width)->rgba) == 2;
-                }
-            }
-        } else if ( (graph_it + 1)->adj.top ) {
-            // right and top-right are connected
-
-            bool special = false;
-
-            bool foreign_is_contour
-                = contour_edge((graph_it - _width)->rgba,
-                               (graph_it - _width + 1)->rgba);
-
-            // the neighbor similar in 90° feature
-            bool similar_neighbor_is_contour
-                = contour_edge(graph_it->rgba, (graph_it - _width)->rgba);
-
-            if ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
-                 + similar_neighbor_is_contour
-                 + foreign_is_contour == 2 ) {
-                vertex.smooth = !foreign_is_contour;
-
-                if ( !vertex.smooth ) {
-                    if ( similar_neighbor_is_contour ) {
-                        cells_it->vertices.push_back(vertex);
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.1875 * (graph_it - _width)->adj.bottomleft;
-                            another.x -= 0.75 - amount;
-                            another.y += amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it - _width)->adj.bottomleft;
-                            another.x -= 0.25 - amount;
-                            another.y += amount;
-                            another.smooth = true;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it - _width)->adj.topright;
-                            another.x += amount;
-                            another.y -= 0.25 - amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            T amount = 0.125
-                                - 0.03125 * ((graph_it - _width)->adj.bottomleft
-                                             + (graph_it - _width)->adj.topright);
-                            vertex.x -= amount;
-                            vertex.y -= amount;
-                        }
-                    } else {
-                        special = true;
-                    }
-                }
-            } else {
-                // {right, top-right} is the pair with the angle closest to
-                // 180 degrees
-                vertex.smooth = false;
-
-                special = true;
-            }
-
-            if ( special ) {
-                {
-                    Point<T> another = vertex;
-                    another.x -= ( (graph_it + 1)->adj.bottomleft
-                                   + (graph_it - _width + 1)->adj.topleft
-                                   - graph_it->adj.bottomright
-                                   - (graph_it - _width)->adj.topright )
-                        * 0.03125;
-                    another.y -= ( (graph_it + 1)->adj.bottomleft
-                                   - (graph_it - _width + 1)->adj.topleft
-                                   + graph_it->adj.bottomright
-                                   - (graph_it - _width)->adj.topright )
-                        * 0.03125;
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x -= amount
-                        * ( (graph_it - _width + 1)->adj.topleft
-                            - (graph_it - _width)->adj.topright );
-                    another.y -= 0.25 - amount
-                        * ( (graph_it - _width + 1)->adj.topleft
-                            + (graph_it - _width)->adj.topright );
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x -= amount
-                        * ( (graph_it + 1)->adj.bottomleft
-                            - graph_it->adj.bottomright );
-                    another.y += 0.25 - amount
-                        * ( (graph_it + 1)->adj.bottomleft
-                            + graph_it->adj.bottomright );
-                    another.smooth = true;
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.1875;
-                    another.x -= amount
-                        * ( (graph_it + 1)->adj.bottomleft
-                            - graph_it->adj.bottomright );
-                    another.y += 0.75 - amount
-                        * ( (graph_it + 1)->adj.bottomleft
-                            + graph_it->adj.bottomright );
-                    cells_it->vertices.push_back(another);
-                }
-            }
-        } else if ( (graph_it - _width)->adj.right ) {
-            // top and top-right are connected
-
-            bool special = false;
-
-            bool foreign_is_contour
-                = contour_edge((graph_it + 1)->rgba,
-                               (graph_it - _width + 1)->rgba);
-
-            // the neighbor similar in 90° feature
-            bool similar_neighbor_is_contour
-                = contour_edge(graph_it->rgba, (graph_it + 1)->rgba);
-
-            if ( contour_edge(graph_it->rgba, (graph_it - _width)->rgba)
-                 + similar_neighbor_is_contour
-                 + foreign_is_contour == 2 ) {
-                vertex.smooth = !foreign_is_contour;
-
-                if ( !vertex.smooth ) {
-                    if ( similar_neighbor_is_contour ) {
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.125
-                                - 0.03125 * ((graph_it + 1)->adj.bottomleft
-                                             + (graph_it + 1)->adj.topright);
-                            another.x += amount;
-                            another.y += amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it + 1)->adj.topright;
-                            another.x += 0.25 - amount;
-                            another.y -= amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it + 1)->adj.bottomleft;
-                            another.x -= amount;
-                            another.y += 0.25 - amount;
-                            another.smooth = true;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.1875 * (graph_it + 1)->adj.bottomleft;
-                            another.x -= amount;
-                            another.y += 0.75 - amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                    } else {
-                        special = true;
-                    }
-                }
-            } else {
-                // {top, top-right} is the pair with the angle closest to
-                // 180 degrees
-                vertex.smooth = false;
-
-                special = true;
-            }
-
-            if ( special ) {
-                cells_it->vertices.push_back(vertex);
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.1875;
-                    another.x -= 0.75 - amount
-                        * ( (graph_it - _width)->adj.bottomleft
-                            + graph_it->adj.topleft );
-                    another.y += amount
-                        * ( (graph_it - _width)->adj.bottomleft
-                            - graph_it->adj.topleft );
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x -= 0.25 - amount
-                        * ( (graph_it - _width)->adj.bottomleft
-                            + graph_it->adj.topleft );
-                    another.y += amount
-                        * ( (graph_it - _width)->adj.bottomleft
-                            - graph_it->adj.topleft );
-                    another.smooth = true;
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x += 0.25 - amount
-                        * ( (graph_it - _width + 1)->adj.bottomright
-                            + (graph_it + 1)->adj.topright );
-                    another.y += amount
-                        * ( (graph_it - _width + 1)->adj.bottomright
-                            - (graph_it + 1)->adj.topright );
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    vertex.x += ( (graph_it - _width)->adj.bottomleft
-                                  - (graph_it - _width + 1)->adj.bottomright
-                                  + graph_it->adj.topleft
-                                  - (graph_it + 1)->adj.topright )
-                        * 0.03125;
-                    vertex.y += ( (graph_it - _width)->adj.bottomleft
-                                  + (graph_it - _width + 1)->adj.bottomright
-                                  - graph_it->adj.topleft
-                                  - (graph_it + 1)->adj.topright )
-                        * 0.03125;
-                }
-            }
-        } else {
-            // there is a 4-color pattern, where the current node
-            // won't be smooth
-            vertex.smooth = false;
-        }
-
-        cells_it->vertices.push_back(vertex);
-    }
+    _genericComplexBottomRight(graph_it, graph_it - _width, graph_it + 1,
+                               graph_it - _width + 1, cells_it, x, y,
+                               &SimplifiedVoronoi::_complexTopRightTransform,
+                               &SimplifiedVoronoi::_complexTopRightTransformTop,
+                               &SimplifiedVoronoi::_complexTopRightTransformTopRight,
+                               &SimplifiedVoronoi::_complexTopRightTransformRight,
+                               &SimplifiedVoronoi::_complexTopRightTransformBottomRight,
+                               &SimplifiedVoronoi::_complexTopRightTransformBottom,
+                               &SimplifiedVoronoi::_complexTopRightTransformBottomLeft,
+                               &SimplifiedVoronoi::_complexTopRightTransformLeft,
+                               &SimplifiedVoronoi::_complexTopRightTransformTopLeft);
 }
 
-template<class T> inline void
+template<class T> void
 SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it,
                                           Cell *const cells_it, int x, int y)
+{
+    _genericComplexBottomRight(graph_it, graph_it + 1, graph_it + _width,
+                               graph_it + _width + 1, cells_it, x, y,
+                               &SimplifiedVoronoi::_complexBottomRightTransform,
+                               &SimplifiedVoronoi::_complexBottomRightTransformTop,
+                               &SimplifiedVoronoi::_complexBottomRightTransformTopRight,
+                               &SimplifiedVoronoi::_complexBottomRightTransformRight,
+                               &SimplifiedVoronoi::_complexBottomRightTransformBottomRight,
+                               &SimplifiedVoronoi::_complexBottomRightTransformBottom,
+                               &SimplifiedVoronoi::_complexBottomRightTransformBottomLeft,
+                               &SimplifiedVoronoi::_complexBottomRightTransformLeft,
+                               &SimplifiedVoronoi::_complexBottomRightTransformTopLeft);
+}
+
+template<class T> void
+SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
+                                         Cell *const cells_it, int x, int y)
+{
+    _genericComplexBottomRight(graph_it, graph_it + _width, graph_it - 1,
+                               graph_it + _width - 1, cells_it, x, y,
+                               &SimplifiedVoronoi::_complexBottomLeftTransform,
+                               &SimplifiedVoronoi::_complexBottomLeftTransformTop,
+                               &SimplifiedVoronoi::_complexBottomLeftTransformTopRight,
+                               &SimplifiedVoronoi::_complexBottomLeftTransformRight,
+                               &SimplifiedVoronoi::_complexBottomLeftTransformBottomRight,
+                               &SimplifiedVoronoi::_complexBottomLeftTransformBottom,
+                               &SimplifiedVoronoi::_complexBottomLeftTransformBottomLeft,
+                               &SimplifiedVoronoi::_complexBottomLeftTransformLeft,
+                               &SimplifiedVoronoi::_complexBottomLeftTransformTopLeft);
+}
+
+template<class T> void
+SimplifiedVoronoi<T>::_complexTopLeftTransform(Point<T> &p, T dx, T dy)
+{
+    p.x -= dx;
+    p.y -= dy;
+}
+
+template<class T> void
+SimplifiedVoronoi<T>::_complexTopRightTransform(Point<T> &p, T dx, T dy)
+{
+    p.x += dy;
+    p.y -= dx;
+}
+
+template<class T> void
+SimplifiedVoronoi<T>::_complexBottomRightTransform(Point<T> &p, T dx, T dy)
+{
+    p.x += dx;
+    p.y += dy;
+}
+
+template<class T> void
+SimplifiedVoronoi<T>::_complexBottomLeftTransform(Point<T> &p, T dx, T dy)
+{
+    p.x -= dy;
+    p.y += dx;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformTop(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottom;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformTopRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottomleft;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.left;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformBottomRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.topleft;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformBottom(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.top;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformBottomLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.topright;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.right;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformTopLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottomright;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopRightTransformTop(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.left;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopRightTransformTopRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.topleft;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopRightTransformRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.top;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopRightTransformBottomRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.topright;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopRightTransformBottom(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.right;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopRightTransformBottomLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottomright;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopRightTransformLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottom;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexTopRightTransformTopLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottomleft;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformTop(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.top;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformTopRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.topright;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.right;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformBottomRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottomright;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformBottom(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottom;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformBottomLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottomleft;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.left;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformTopLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.topleft;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformTop(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.right;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformTopRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottomright;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottom;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformBottomRight(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.bottomleft;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformBottom(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.left;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformBottomLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.topleft;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.top;
+}
+
+template<class T>
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformTopLeft(const PixelGraph::Node *graph_it)
+{
+    return graph_it->adj.topright;
+}
+
+template<class T>
+void
+SimplifiedVoronoi<T>
+::_genericComplexBottomRight(const PixelGraph::Node *const a_it,
+                             const PixelGraph::Node *const b_it,
+                             const PixelGraph::Node *const c_it,
+                             const PixelGraph::Node *const d_it,
+                             Cell *const cells_it, int x, int y,
+                             PointTransform transform,
+                             NodeTransform top,
+                             NodeTransform topright,
+                             NodeTransform right,
+                             NodeTransform bottomright,
+                             NodeTransform bottom,
+                             NodeTransform bottomleft,
+                             NodeTransform left,
+                             NodeTransform topleft)
 {
     using colorspace::contour_edge;
     using colorspace::same_color;
 
-    if ( graph_it->adj.bottomright ) {
+    const Point<T> initial(x, y);
+
+    if ( bottomright(a_it) ) {
         // this and bottom-right are connected
 
         bool smooth[2] = {
-            ( same_color(graph_it->rgba, (graph_it + _width + 1)->rgba)
-              + graph_it->adj.right ),
-            ( same_color(graph_it->rgba, (graph_it + _width + 1)->rgba)
-              + graph_it->adj.bottom )
+            same_color(a_it->rgba, d_it->rgba) + right(a_it),
+            same_color(a_it->rgba, d_it->rgba) + bottom(a_it)
         };
-        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1));
-        Point<T> vertices[2] = {
-            _adjust(_midpoint(borderMid, Point<T>(x + 1, y)), .5, .5, smooth[0]),
-            _adjust(_midpoint(borderMid, Point<T>(x, y + 1)), .5, .5, smooth[1])
-        };
+
+        Point<T> borderMid = initial;
+        {
+            transform(borderMid, 1, 1);
+            borderMid = _midpoint(initial, borderMid);
+        }
+
+        Point<T> vertices[2] = {initial, initial};
+        {
+            transform(vertices[0], 1, 0);
+            vertices[0] = _adjust(_midpoint(borderMid, vertices[0]), .5, .5,
+                                  smooth[0]);
+
+            transform(vertices[1], 0, 1);
+            vertices[1] = _adjust(_midpoint(borderMid, vertices[1]), .5, .5,
+                                  smooth[1]);
+        }
 
         if ( !smooth[0] ) {
             cells_it->vertices.push_back(vertices[0]);
             {
                 Point<T> another = vertices[0];
-                another.x -= 0.1875
-                    - ( graph_it->adj.topright
-                        - (graph_it + 1)->adj.topleft )
-                    * 0.1875;
-                another.y -= 0.5625
-                    - ( graph_it->adj.topright
-                        + (graph_it + 1)->adj.topleft )
-                    * 0.1875;
+                transform(another,
+                          - ( 0.1875
+                              - ( topright(a_it) - topleft(b_it) ) * 0.1875 ),
+                          // y
+                          - ( 0.5625
+                              - ( topright(a_it) + topleft(b_it) ) * 0.1875 ));
                 cells_it->vertices.push_back(another);
             }
             {
                 Point<T> another = vertices[0];
-                another.x -= 0.0625
-                    - ( graph_it->adj.topright
-                        - (graph_it + 1)->adj.topleft )
-                    * 0.0625;
-                another.y -= 0.1875
-                    - ( graph_it->adj.topright
-                        + (graph_it + 1)->adj.topleft )
-                    * 0.0625;
+                transform(another,
+                          - ( 0.0625
+                              - ( topright(a_it) - topleft(b_it) ) * 0.0625 ),
+                          // y
+                          - ( 0.1875
+                              - ( topright(a_it) + topleft(b_it) ) * 0.0625) );
                 another.smooth = true;
                 cells_it->vertices.push_back(another);
             }
             {
                 Point<T> another = vertices[0];
-                another.x += 0.1875
-                    - ( (graph_it + 1)->adj.bottomright
-                        + (graph_it + _width + 1)->adj.topright )
-                    * 0.0625;
-                another.y += 0.0625
-                    + ( (graph_it + 1)->adj.bottomright
-                        - (graph_it + _width + 1)->adj.topright )
-                    * 0.0625;
+                transform(another,
+                          0.1875
+                          - ( bottomright(b_it) + topright(d_it) ) * 0.0625,
+                          // y
+                          0.0625
+                          + ( bottomright(b_it) - topright(d_it) ) * 0.0625);
                 cells_it->vertices.push_back(another);
             }
             {
-                vertices[0].x += 0.0625
-                    + ( graph_it->adj.topright
-                        - (graph_it + _width + 1)->adj.topright
-                        - (graph_it + 1)->adj.topleft
-                        - (graph_it + 1)->adj.bottomright )
-                    * 0.03125;
-                vertices[0].y -= 0.0625
-                    + ( (graph_it + _width + 1)->adj.topright
-                        - graph_it->adj.topright
-                        - (graph_it + 1)->adj.topleft
-                        - (graph_it + 1)->adj.bottomright )
-                    * 0.03125;
+                transform(vertices[0],
+                          0.0625
+                          + ( topright(a_it) - topright(d_it) - topleft(b_it)
+                              - bottomright(b_it) ) * 0.03125,
+                          // y
+                          - ( 0.0625
+                              + ( topright(d_it) - topright(a_it)
+                                  - topleft(b_it) - bottomright(b_it) )
+                              * 0.03125 ));
             }
         }
 
@@ -1602,95 +854,83 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
         if ( !smooth[1] ) {
             {
                 Point<T> another = vertices[1];
-                another.x -= 0.0625
-                    + ( (graph_it + _width + 1)->adj.bottomleft
-                        - graph_it->adj.bottomleft
-                        - (graph_it + _width)->adj.topleft
-                        - (graph_it + _width)->adj.bottomright )
-                    * 0.03125;
-                another.y += 0.0625
-                    + ( graph_it->adj.bottomleft
-                        - (graph_it + _width + 1)->adj.bottomleft
-                        - (graph_it + _width)->adj.topleft
-                        - (graph_it + _width)->adj.bottomright )
-                    * 0.03125;
+                transform(another,
+                          - ( 0.0625
+                              + ( bottomleft(d_it) - bottomleft(a_it)
+                                  - topleft(c_it) - bottomright(c_it) )
+                              * 0.03125 ),
+                          // y
+                          0.0625
+                          + ( bottomleft(a_it) - bottomleft(d_it)
+                              - topleft(c_it) - bottomright(c_it) ) * 0.03125);
                 cells_it->vertices.push_back(another);
             }
             {
                 Point<T> another = vertices[1];
-                another.x += 0.0625
-                    + ( (graph_it + _width)->adj.bottomright
-                        - (graph_it + _width + 1)->adj.bottomleft )
-                    * 0.0625;
-                another.y += 0.1875
-                    - ( (graph_it + _width)->adj.bottomright
-                        + (graph_it + _width + 1)->adj.bottomleft )
-                    * 0.0625;
+                transform(another,
+                          0.0625
+                          + ( bottomright(c_it) - bottomleft(d_it) ) * 0.0625,
+                          // y
+                          0.1875
+                          - ( bottomright(c_it) + bottomleft(d_it) ) * 0.0625);
                 cells_it->vertices.push_back(another);
             }
             {
                 Point<T> another = vertices[1];
-                another.x -= 0.1875
-                    - ( graph_it->adj.bottomleft
-                        + (graph_it + _width)->adj.topleft )
-                    * 0.0625;
-                another.y -= 0.0625
-                    - ( graph_it->adj.bottomleft
-                        - (graph_it + _width)->adj.topleft )
-                    * 0.0625;
+                transform(another,
+                          - ( 0.1875
+                              - ( bottomleft(a_it) + topleft(c_it) )
+                              * 0.0625 ),
+                          // y
+                          - ( 0.0625
+                              - ( bottomleft(a_it) - topleft(c_it) )
+                              * 0.0625 ));
                 another.smooth = true;
                 cells_it->vertices.push_back(another);
             }
             {
                 Point<T> another = vertices[1];
-                another.x -= 0.5625
-                    - ( graph_it->adj.bottomleft
-                        + (graph_it + _width)->adj.topleft )
-                    * 0.1875;
-                another.y -= 0.1875
-                    - ( graph_it->adj.bottomleft
-                        - (graph_it + _width)->adj.topleft )
-                    * 0.1875;
+                transform(another,
+                          - ( 0.5625
+                              - ( bottomleft(a_it) + topleft(c_it) )
+                              * 0.1875 ),
+                          // y
+                          - ( 0.1875
+                              - ( bottomleft(a_it) - topleft(c_it) )
+                              * 0.1875 ));
                 cells_it->vertices.push_back(another);
             }
         }
 
         cells_it->vertices.push_back(vertices[1]);
-    } else if ( (graph_it + 1)->adj.bottomleft ) {
+    } else if ( bottomleft(b_it) ) {
         // right and bottom are connected
 
-        Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1)),
-                                    Point<T>(x, y));
-        cells_it->vertices
-            .push_back(_adjust(vertex, .5, .5, true));
+        Point<T> vertex = initial;
+        transform(vertex, 1, 1);
+        vertex = _adjust(_midpoint(_midpoint(initial, vertex), initial), .5,
+                         .5, true);
+        cells_it->vertices.push_back(vertex);
     } else {
         // Connections don't affect the shape of this squared-like
         // pixel
 
-        Point<T> vertex
-            = _midpoint(Point<T>(x, y), Point<T>(x + 1, y + 1)) + Point<T>(.5, .5);
+        Point<T> vertex = initial;
+        transform(vertex, 1, 1);
+        vertex = _midpoint(initial, vertex) + Point<T>(.5, .5);
 
         // compute smoothness
-        if ( graph_it->adj.right ) {
+        if ( right(a_it) ) {
             // this and right are connected
 
-            if ( !(graph_it + _width)->adj.right
-                 && !( graph_it->adj.bottom && (graph_it + 1)->adj.bottom ) ) {
+            if ( !right(c_it) && !( bottom(a_it) && bottom(b_it) ) ) {
                 // bottom and bottom-right are disconnected
 
-                bool foreign_is_contour
-                    = contour_edge((graph_it + _width)->rgba,
-                                   (graph_it + _width + 1)->rgba);
+                bool foreign_is_contour = contour_edge(c_it->rgba, d_it->rgba);
+                bool twin_is_contour = contour_edge(b_it->rgba, d_it->rgba);
+                bool another_is_contour = contour_edge(a_it->rgba, c_it->rgba);
 
-                bool twin_is_contour
-                    = contour_edge((graph_it + 1)->rgba,
-                                   (graph_it + _width + 1)->rgba);
-
-                bool another_is_contour
-                    = contour_edge(graph_it->rgba, (graph_it + _width)->rgba);
-
-                if ( another_is_contour
-                     + twin_is_contour
+                if ( another_is_contour + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
 
@@ -1699,45 +939,37 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                             {
                                 Point<T> another = vertex;
                                 T amount = 0.125
-                                    - ( 0.03125
-                                        * ( (graph_it + _width)->adj.bottomright
-                                            + (graph_it + _width)->adj.topleft ) );
-                                another.x -= amount;
-                                another.y += amount;
+                                    - ( ( bottomright(c_it) + topleft(c_it) )
+                                        * 0.03125 );
+                                transform(another, - amount, amount);
                                 cells_it->vertices.push_back(another);
                             }
                             {
                                 Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it + _width)->adj.bottomright;
-                                another.x += amount;
-                                another.y += 0.25 - amount;
+                                T amount = 0.0625 * bottomright(c_it);
+                                transform(another, amount, 0.25 - amount);
                                 cells_it->vertices.push_back(another);
                             }
                             {
                                 Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it + _width)->adj.topleft;
-                                another.x -= 0.25 - amount;
-                                another.y -= amount;
+                                T amount = 0.0625 * topleft(c_it);
+                                transform(another, - ( 0.25 - amount ),
+                                          - amount);
                                 another.smooth = true;
                                 cells_it->vertices.push_back(another);
                             }
                             {
                                 Point<T> another = vertex;
-                                T amount = 0.1875
-                                    * (graph_it + _width)->adj.topleft;
-                                another.x -= 0.75 - amount;
-                                another.y -= amount;
+                                T amount = 0.1875 * topleft(c_it);
+                                transform(another, - ( 0.75 - amount ),
+                                          - amount);
                                 cells_it->vertices.push_back(another);
                             }
                         } else if ( twin_is_contour ) {
                             T amount = 0.125
-                                - ( ( (graph_it + _width + 1)->adj.bottomleft
-                                      + (graph_it + _width + 1)->adj.topright )
+                                - ( ( bottomleft(d_it) + topright(d_it) )
                                     * 0.03125 );
-                            vertex.x += amount;
-                            vertex.y += amount;
+                            transform(vertex, amount, amount);
                         }
                     }
                 } else {
@@ -1751,39 +983,27 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
                 vertex.smooth
-                    = !( vertex.smooth = graph_it->adj.bottom
-                         ^ (graph_it + 1)->adj.bottom );
+                    = !( vertex.smooth = bottom(a_it) ^ bottom(b_it) );
 
                 if ( vertex.smooth ) {
                     vertex.smooth
-                        = same_color(graph_it->rgba, (graph_it + 1)->rgba)
-                        + same_color(graph_it->rgba, (graph_it + _width)->rgba)
-                        + same_color((graph_it + _width + 1)->rgba,
-                                     (graph_it + 1)->rgba)
-                        + same_color((graph_it + _width + 1)->rgba,
-                                     (graph_it + _width)->rgba) == 2;
+                        = same_color(a_it->rgba, b_it->rgba)
+                        + same_color(a_it->rgba, c_it->rgba)
+                        + same_color(d_it->rgba, b_it->rgba)
+                        + same_color(d_it->rgba, c_it->rgba) == 2;
                 }
             }
-        } else if ( graph_it->adj.bottom ) {
+        } else if ( bottom(a_it) ) {
             // this and bottom are connected
 
-            if ( !(graph_it + 1)->adj.bottom
-                 && !( graph_it->adj.right && (graph_it + _width)->adj.right ) ) {
+            if ( !bottom(b_it) && !( right(a_it) && right(c_it) ) ) {
                 // right and bottom-right are disconnected
 
-                bool foreign_is_contour
-                    = contour_edge((graph_it + 1)->rgba,
-                                   (graph_it + _width + 1)->rgba);
+                bool foreign_is_contour = contour_edge(b_it->rgba, d_it->rgba);
+                bool twin_is_contour = contour_edge(c_it->rgba, d_it->rgba);
+                bool another_is_contour = contour_edge(a_it->rgba, b_it->rgba);
 
-                bool twin_is_contour
-                    = contour_edge((graph_it + _width)->rgba,
-                                   (graph_it + _width + 1)->rgba);
-
-                bool another_is_contour
-                    = contour_edge(graph_it->rgba, (graph_it + 1)->rgba);
-
-                if ( another_is_contour
-                     + twin_is_contour
+                if ( another_is_contour + twin_is_contour
                      + foreign_is_contour == 2 ) {
                     vertex.smooth = !foreign_is_contour;
 
@@ -1792,43 +1012,36 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                             cells_it->vertices.push_back(vertex);
                             {
                                 Point<T> another = vertex;
-                                T amount = 0.1875
-                                    * (graph_it + 1)->adj.topleft;
-                                another.x -= amount;
-                                another.y -= 0.75 - amount;
+                                T amount = 0.1875 * topleft(b_it);
+                                transform(another, - amount,
+                                          - ( 0.75 - amount ));
                                 cells_it->vertices.push_back(another);
                             }
                             {
                                 Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it + 1)->adj.topleft;
-                                another.x -= amount;
-                                another.y -= 0.25 - amount;
+                                T amount = 0.0625 * topleft(b_it);
+                                transform(another, - amount,
+                                          - ( 0.25 - amount ));
                                 another.smooth = true;
                                 cells_it->vertices.push_back(another);
                             }
                             {
                                 Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it + 1)->adj.bottomright;
-                                another.x += 0.25 - amount;
-                                another.y += amount;
+                                T amount = 0.0625 * bottomright(b_it);
+                                transform(another, 0.25 - amount, amount);
                                 cells_it->vertices.push_back(another);
                             }
                             {
                                 T amount = 0.125
-                                    - 0.03125 * ((graph_it + 1)->adj.bottomright
-                                                 + (graph_it + 1)->adj.topleft);
-                                vertex.x += amount;
-                                vertex.y -= amount;
+                                    - (bottomright(b_it) + topleft(b_it))
+                                    * 0.03125;
+                                transform(vertex, amount, - amount);
                             }
                         } else if ( twin_is_contour ) {
                             T amount = 0.125
-                                - ( ( (graph_it + _width + 1)->adj.topright
-                                      + (graph_it + _width + 1)->adj.bottomleft )
+                                - ( ( topright(d_it) + bottomleft(d_it) )
                                     * 0.03125 );
-                            vertex.x += amount;
-                            vertex.y += amount;
+                            transform(vertex, amount, amount);
                         }
                     }
                 } else {
@@ -1841,34 +1054,28 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
 
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
-                vertex.smooth
-                    = !( graph_it->adj.right
-                         ^ (graph_it + _width)->adj.right );
+                vertex.smooth = !( right(a_it) ^ right(c_it) );
 
                 if ( vertex.smooth ) {
                     vertex.smooth
-                        = same_color(graph_it->rgba, (graph_it + _width)->rgba)
-                        + same_color(graph_it->rgba, (graph_it + 1)->rgba)
-                        + same_color((graph_it + _width + 1)->rgba,
-                                     (graph_it + 1)->rgba)
-                        + same_color((graph_it + _width + 1)->rgba,
-                                     (graph_it + _width)->rgba) == 2;
+                        = same_color(a_it->rgba, c_it->rgba)
+                        + same_color(a_it->rgba, b_it->rgba)
+                        + same_color(d_it->rgba, b_it->rgba)
+                        + same_color(d_it->rgba, c_it->rgba) == 2;
                 }
             }
-        } else if ( (graph_it + 1)->adj.bottom ) {
+        } else if ( bottom(b_it) ) {
             // right and bottom-right are connected
 
             bool special = false;
 
-            bool foreign_is_contour
-                = contour_edge((graph_it + _width)->rgba,
-                               (graph_it + _width + 1)->rgba);
+            bool foreign_is_contour = contour_edge(c_it->rgba, d_it->rgba);
 
             // the neighbor similar in 90° feature
             bool similar_neighbor_is_contour
-                = contour_edge(graph_it->rgba, (graph_it + _width)->rgba);
+                = contour_edge(a_it->rgba, c_it->rgba);
 
-            if ( contour_edge(graph_it->rgba, (graph_it + 1)->rgba)
+            if ( contour_edge(a_it->rgba, b_it->rgba)
                  + similar_neighbor_is_contour
                  + foreign_is_contour == 2 ) {
                 vertex.smooth = !foreign_is_contour;
@@ -1878,32 +1085,28 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                         {
                             Point<T> another = vertex;
                             T amount = 0.125
-                                - 0.03125 * ((graph_it + _width)->adj.topleft
-                                             + (graph_it + _width)->adj.bottomright);
-                            another.x -= amount;
-                            another.y += amount;
+                                - ( topleft(c_it) + bottomright(c_it) )
+                                * 0.03125;
+                            transform(another, - amount, amount);
                             cells_it->vertices.push_back(another);
                         }
                         {
                             Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it + _width)->adj.bottomright;
-                            another.x += amount;
-                            another.y += 0.25 - amount;
+                            T amount = 0.0625 * bottomright(c_it);
+                            transform(another, amount, 0.25 - amount);
                             cells_it->vertices.push_back(another);
                         }
                         {
                             Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it + _width)->adj.topleft;
-                            another.x -= 0.25 - amount;
-                            another.y -= amount;
+                            T amount = 0.0625 * topleft(c_it);
+                            transform(another, - ( 0.25 - amount ), - amount);
                             another.smooth = true;
                             cells_it->vertices.push_back(another);
                         }
                         {
                             Point<T> another = vertex;
-                            T amount = 0.1875 * (graph_it + _width)->adj.topleft;
-                            another.x -= 0.75 - amount;
-                            another.y -= amount;
+                            T amount = 0.1875 * topleft(c_it);
+                            transform(another, - ( 0.75 - amount ), - amount);
                             cells_it->vertices.push_back(another);
                         }
                     } else {
@@ -1923,64 +1126,59 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 {
                     Point<T> another = vertex;
                     T amount = 0.1875;
-                    another.x -= amount
-                        * ( (graph_it + 1)->adj.topleft
-                            - graph_it->adj.topright );
-                    another.y -= 0.75 - amount
-                        * ( (graph_it + 1)->adj.topleft
-                            + graph_it->adj.topright );
+                    transform(another,
+                              - ( topleft(b_it) - topright(a_it) ) * amount,
+                              // y
+                              - ( 0.75
+                                  - ( topleft(b_it) + topright(a_it) )
+                                  * amount ));
                     cells_it->vertices.push_back(another);
                 }
                 {
                     Point<T> another = vertex;
                     T amount = 0.0625;
-                    another.x -= amount
-                        * ( (graph_it + 1)->adj.topleft
-                            - graph_it->adj.topright );
-                    another.y -= 0.25 - amount
-                        * ( (graph_it + 1)->adj.topleft
-                            + graph_it->adj.topright );
+                    transform(another,
+                              - ( topleft(b_it) - topright(a_it) ) * amount,
+                              // y
+                              - ( 0.25
+                                  - ( topleft(b_it) + topright(a_it) )
+                                  * amount ));
                     another.smooth = true;
                     cells_it->vertices.push_back(another);
                 }
                 {
                     Point<T> another = vertex;
                     T amount = 0.0625;
-                    another.x -= amount
-                        * ( (graph_it + _width + 1)->adj.bottomleft
-                            - (graph_it + _width)->adj.bottomright );
-                    another.y += 0.25 - amount
-                        * ( (graph_it + _width + 1)->adj.bottomleft
-                            + (graph_it + _width)->adj.bottomright );
+                    transform(another, - amount
+                              * ( bottomleft(d_it) - bottomright(c_it) ),
+                              // y
+                              0.25 - amount
+                              * ( bottomleft(d_it) + bottomright(c_it) ));
                     cells_it->vertices.push_back(another);
                 }
                 {
-                    vertex.x -= ( (graph_it + 1)->adj.topleft
-                                  + (graph_it + _width + 1)->adj.bottomleft
-                                  - graph_it->adj.topright
-                                  - (graph_it + _width)->adj.bottomright )
-                        * 0.03125;
-                    vertex.y += ( (graph_it + 1)->adj.topleft
-                                  - (graph_it + _width + 1)->adj.bottomleft
-                                  + graph_it->adj.topright
-                                  - (graph_it + _width)->adj.bottomright )
-                        * 0.03125;
+                    transform(vertex,
+                              - ( topleft(b_it) + bottomleft(d_it)
+                                  - topright(a_it) - bottomright(c_it) )
+                              * 0.03125,
+                              // y
+                              ( topleft(b_it) - bottomleft(d_it)
+                                + topright(a_it) - bottomright(c_it) )
+                              * 0.03125);
                 }
             }
-        } else if ( (graph_it + _width)->adj.right ) {
+        } else if ( right(c_it) ) {
             // bottom and bottom-right are connected
 
             bool special = false;
 
-            bool foreign_is_contour
-                = contour_edge((graph_it + 1)->rgba,
-                               (graph_it + _width + 1)->rgba);
+            bool foreign_is_contour = contour_edge(b_it->rgba, d_it->rgba);
 
             // the neighbor similar in 90° feature
             bool similar_neighbor_is_contour
-                = contour_edge(graph_it->rgba, (graph_it + 1)->rgba);
+                = contour_edge(a_it->rgba, b_it->rgba);
 
-            if ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
+            if ( contour_edge(a_it->rgba, c_it->rgba)
                  + similar_neighbor_is_contour
                  + foreign_is_contour == 2 ) {
                 vertex.smooth = !foreign_is_contour;
@@ -1990,32 +1188,27 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                         cells_it->vertices.push_back(vertex);
                         {
                             Point<T> another = vertex;
-                            T amount = 0.1875 * (graph_it + 1)->adj.topleft;
-                            another.x -= amount;
-                            another.y -= 0.75 - amount;
+                            T amount = 0.1875 * topleft(b_it);
+                            transform(another, - amount, - ( 0.75 - amount ));
                             cells_it->vertices.push_back(another);
                         }
                         {
                             Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it + 1)->adj.topleft;
-                            another.x -= amount;
-                            another.y -= 0.25 - amount;
+                            T amount = 0.0625 * topleft(b_it);
+                            transform(another, - amount, - ( 0.25 - amount ));
                             another.smooth = true;
                             cells_it->vertices.push_back(another);
                         }
                         {
                             Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it + 1)->adj.bottomright;
-                            another.x += 0.25 - amount;
-                            another.y += amount;
+                            T amount = 0.0625 * bottomright(b_it);
+                            transform(another, 0.25 - amount, amount);
                             cells_it->vertices.push_back(another);
                         }
                         {
                             T amount = 0.125
-                                - 0.03125 * ((graph_it + 1)->adj.topleft
-                                             + (graph_it + 1)->adj.bottomright);
-                            vertex.x += amount;
-                            vertex.y -= amount;
+                                - 0.03125 * (topleft(b_it) + bottomright(b_it));
+                            transform(vertex, amount, - amount);
                         }
                     } else {
                         special = true;
@@ -2033,619 +1226,49 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 {
                     Point<T> another = vertex;
                     T amount = 0.03125;
-                    another.x += amount
-                        * ( (graph_it + _width)->adj.topleft
-                            - (graph_it + _width + 1)->adj.topright
-                            + graph_it->adj.bottomleft
-                            - (graph_it + 1)->adj.bottomright );
-                    another.y -= amount
-                        * ( (graph_it + _width)->adj.topleft
-                            + (graph_it + _width + 1)->adj.topright
-                            - graph_it->adj.bottomleft
-                            - (graph_it + 1)->adj.bottomright );
+                    transform(another,
+                              amount
+                              * ( topleft(c_it) - topright(d_it) + bottomleft(a_it)
+                                  - bottomright(b_it) ),
+                              // y
+                              - amount
+                              * ( topleft(c_it) + topright(d_it) - bottomleft(a_it)
+                                  - bottomright(b_it) ));
                     cells_it->vertices.push_back(another);
                 }
                 {
                     Point<T> another = vertex;
                     T amount = 0.0625;
-                    another.x += 0.25 - amount
-                        * ( (graph_it + _width + 1)->adj.topright
-                            + (graph_it + 1)->adj.bottomright );
-                    another.y -= amount
-                        * ( (graph_it + _width + 1)->adj.topright
-                            - (graph_it + 1)->adj.bottomright );
+                    transform(another,
+                              0.25 - amount
+                              * ( topright(d_it) + bottomright(b_it) ),
+                              // y
+                              - amount
+                              * ( topright(d_it) - bottomright(b_it) ));
                     cells_it->vertices.push_back(another);
                 }
                 {
                     Point<T> another = vertex;
                     T amount = 0.0625;
-                    another.x -= 0.25 - amount
-                        * ( (graph_it + _width)->adj.topleft
-                            + graph_it->adj.bottomleft );
-                    another.y -= amount
-                        * ( (graph_it + _width)->adj.topleft
-                            - graph_it->adj.bottomleft );
+                    transform(another,
+                              - ( 0.25 - amount
+                                  * ( topleft(c_it) + bottomleft(a_it) ) ),
+                              // y
+                              - amount
+                              * ( topleft(c_it) - bottomleft(a_it) ));
                     another.smooth = true;
                     cells_it->vertices.push_back(another);
                 }
                 {
                     Point<T> another = vertex;
                     T amount = 0.1875;
-                    another.x -= 0.75 - amount
-                        * ( (graph_it + _width)->adj.topleft
-                            + graph_it->adj.bottomleft );
-                    another.y -= amount
-                        * ( (graph_it + _width)->adj.topleft
-                            - graph_it->adj.bottomleft );
+                    transform(another,
+                              - ( 0.75 - amount
+                                  * ( topleft(c_it) + bottomleft(a_it) ) ),
+                              // y
+                              -  amount
+                              * ( topleft(c_it) - bottomleft(a_it) ));
                     cells_it->vertices.push_back(another);
-                }
-            }
-        } else {
-            // there is a 4-color pattern, where the current node
-            // won't be smooth
-            vertex.smooth = false;
-        }
-
-        cells_it->vertices.push_back(vertex);
-    }
-}
-
-template<class T> inline void
-SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
-                                         Cell *const cells_it, int x, int y)
-{
-    using colorspace::contour_edge;
-    using colorspace::same_color;
-
-    if ( graph_it->adj.bottomleft ) {
-        // this and bottom-left are connected
-
-        bool smooth[2] = {
-            ( same_color(graph_it->rgba, (graph_it + _width - 1)->rgba)
-              + graph_it->adj.bottom ),
-            ( same_color(graph_it->rgba, (graph_it + _width - 1)->rgba)
-              + graph_it->adj.left )
-        };
-        Point<T> borderMid = _midpoint(Point<T>(x, y), Point<T>(x - 1, y + 1));
-        Point<T> vertices[2] = {
-            _adjust(_midpoint(borderMid, Point<T>(x, y + 1)), .5, .5, smooth[0]),
-            _adjust(_midpoint(borderMid, Point<T>(x - 1, y)), .5, .5, smooth[1])
-        };
-
-        if ( !smooth[0] ) {
-            cells_it->vertices.push_back(vertices[0]);
-            {
-                Point<T> another = vertices[0];
-                another.x += 0.5625
-                    - ( graph_it->adj.bottomright
-                        + (graph_it + _width)->adj.topright )
-                    * 0.1875;
-                another.y -= 0.1875
-                    - ( graph_it->adj.bottomright
-                        - (graph_it + _width)->adj.topright )
-                    * 0.1875;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[0];
-                another.x += 0.1875
-                    - ( graph_it->adj.bottomright
-                        + (graph_it + _width)->adj.topright )
-                    * 0.0625;
-                another.y -= 0.0625
-                    - ( graph_it->adj.bottomright
-                        - (graph_it + _width)->adj.topright )
-                    * 0.0625;
-                another.smooth = true;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[0];
-                another.x -= 0.0625
-                    + ( (graph_it + _width)->adj.bottomleft
-                        - (graph_it + _width - 1)->adj.bottomright )
-                    * 0.0625;
-                another.y += 0.1875
-                    - ( (graph_it + _width)->adj.bottomleft
-                        + (graph_it + _width - 1)->adj.bottomright )
-                    * 0.0625;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                vertices[0].x += 0.0625
-                    + ( (graph_it + _width - 1)->adj.bottomright
-                        - graph_it->adj.bottomright
-                        - (graph_it + _width)->adj.topright
-                        - (graph_it + _width)->adj.bottomleft )
-                    * 0.03125;
-                vertices[0].y += 0.0625
-                    + ( graph_it->adj.bottomright
-                        - (graph_it + _width - 1)->adj.bottomright
-                        - (graph_it + _width)->adj.topright
-                        - (graph_it + _width)->adj.bottomleft )
-                    * 0.03125;
-            }
-        }
-
-        cells_it->vertices.push_back(vertices[0]);
-
-        if ( !smooth[1] ) {
-            {
-                Point<T> another = vertices[1];
-                another.x -= 0.0625
-                    + ( graph_it->adj.topleft
-                        - (graph_it + _width - 1)->adj.topleft
-                        - (graph_it - 1)->adj.topright
-                        - (graph_it - 1)->adj.bottomleft )
-                    * 0.03125;
-                another.y -= 0.0625
-                    + ( (graph_it + _width - 1)->adj.topleft
-                        - graph_it->adj.topleft
-                        - (graph_it - 1)->adj.topright
-                        - (graph_it - 1)->adj.bottomleft )
-                    * 0.03125;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[1];
-                another.x -= 0.1875
-                    - ( (graph_it - 1)->adj.bottomleft
-                        + (graph_it + _width - 1)->adj.topleft )
-                    * 0.0625;
-                another.y += 0.0625
-                    + ( (graph_it - 1)->adj.bottomleft
-                        - (graph_it + _width - 1)->adj.topleft )
-                    * 0.0625;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[1];
-                another.x += 0.0625
-                    - ( graph_it->adj.topleft
-                        - (graph_it - 1)->adj.topright )
-                    * 0.0625;
-                another.y -= 0.1875
-                    - ( graph_it->adj.topleft
-                        + (graph_it - 1)->adj.topright )
-                    * 0.0625;
-                another.smooth = true;
-                cells_it->vertices.push_back(another);
-            }
-            {
-                Point<T> another = vertices[1];
-                another.x += 0.1875
-                    - ( graph_it->adj.topleft
-                        - (graph_it - 1)->adj.topright )
-                    * 0.1875;
-                another.y -= 0.5625
-                    - ( graph_it->adj.topleft
-                        + (graph_it - 1)->adj.topright )
-                    * 0.1875;
-                cells_it->vertices.push_back(another);
-            }
-        }
-
-        cells_it->vertices.push_back(vertices[1]);
-    } else if ( (graph_it - 1)->adj.bottomright ) {
-        // left and bottom are connected
-
-        Point<T> vertex = _midpoint(_midpoint(Point<T>(x, y), Point<T>(x - 1, y + 1)),
-                                    Point<T>(x, y));
-        cells_it->vertices
-            .push_back(_adjust(vertex, .5, .5, true));
-    } else {
-        // Connections don't affect the shape of this squared-like
-        // pixel
-
-        Point<T> vertex
-            = _midpoint(Point<T>(x, y), Point<T>(x - 1, y + 1)) + Point<T>(.5, .5);
-
-        // compute smoothness
-        if ( graph_it->adj.left ) {
-            // this and left are connected
-
-            if ( !(graph_it + _width)->adj.left ) {
-                // bottom and bottom-left are disconnected
-
-                bool foreign_is_contour
-                    = contour_edge((graph_it + _width)->rgba,
-                                   (graph_it + _width - 1)->rgba);
-
-                bool twin_is_contour
-                    = contour_edge((graph_it - 1)->rgba,
-                                   (graph_it + _width - 1)->rgba);
-
-                bool another_is_contour
-                    = contour_edge(graph_it->rgba, (graph_it + _width)->rgba);
-
-                if ( another_is_contour
-                     + twin_is_contour
-                     + foreign_is_contour == 2 ) {
-                    vertex.smooth = !foreign_is_contour;
-
-                    if ( !vertex.smooth ) {
-                        if ( another_is_contour ) {
-                            cells_it->vertices.push_back(vertex);
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.1875
-                                    * (graph_it + _width)->adj.topright;
-                                another.x += 0.75 - amount;
-                                another.y -= amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it + _width)->adj.topright;
-                                another.x += 0.25 - amount;
-                                another.y -= amount;
-                                another.smooth = true;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it + _width)->adj.bottomleft;
-                                another.x -= amount;
-                                another.y += 0.25 - amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                T amount = 0.125
-                                    - ( ( (graph_it + _width)->adj.bottomleft
-                                          + (graph_it + _width)->adj.topright )
-                                        * 0.03125 );
-                                vertex.x += amount;
-                                vertex.y += amount;
-                            }
-                        } else if ( twin_is_contour ) {
-                            T amount = 0.125
-                                - ( ( (graph_it + _width - 1)->adj.bottomright
-                                      + (graph_it + _width - 1)->adj.topleft )
-                                    * 0.03125 );
-                            vertex.x -= amount;
-                            vertex.y += amount;
-                        }
-                    }
-                } else {
-                    // {this, left} is the pair with the angle closest to
-                    // 180 degrees
-                    vertex.smooth = true;
-                }
-            } else {
-                // there might be 2-color, then vertex.smooth = true
-
-                // or it might be 1-color and doesn't matter,
-                // because the current node will disappear
-                vertex.smooth
-                    = !( graph_it->adj.bottom
-                         ^ (graph_it - 1)->adj.bottom );
-
-                if ( vertex.smooth ) {
-                    vertex.smooth
-                        = same_color(graph_it->rgba, (graph_it - 1)->rgba)
-                        + same_color(graph_it->rgba, (graph_it + _width)->rgba)
-                        + same_color((graph_it + _width - 1)->rgba,
-                                     (graph_it - 1)->rgba)
-                        + same_color((graph_it + _width - 1)->rgba,
-                                     (graph_it + _width)->rgba) == 2;
-                }
-            }
-        } else if ( graph_it->adj.bottom ) {
-            // this and bottom are connected
-
-            if ( !(graph_it - 1)->adj.bottom ) {
-                // left and bottom-left are disconnected
-
-                bool foreign_is_contour
-                    = contour_edge((graph_it - 1)->rgba,
-                                   (graph_it + _width - 1)->rgba);
-
-                bool twin_is_contour
-                    = contour_edge((graph_it + _width)->rgba,
-                                   (graph_it + _width - 1)->rgba);
-
-                bool another_is_contour
-                    = contour_edge(graph_it->rgba, (graph_it - 1)->rgba);
-
-                if ( another_is_contour
-                     + twin_is_contour
-                     + foreign_is_contour == 2 ) {
-                    vertex.smooth = !foreign_is_contour;
-
-                    if ( !vertex.smooth ) {
-                        if ( another_is_contour ) {
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.125
-                                    - ( ( (graph_it - 1)->adj.bottomleft
-                                          + (graph_it - 1)->adj.topright )
-                                        * 0.03125 );
-                                another.x -= amount;
-                                another.y -= amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it - 1)->adj.bottomleft;
-                                another.x -= 0.25 - amount;
-                                another.y += amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.0625
-                                    * (graph_it - 1)->adj.topright;
-                                another.x += amount;
-                                another.y -= 0.25 - amount;
-                                another.smooth = true;
-                                cells_it->vertices.push_back(another);
-                            }
-                            {
-                                Point<T> another = vertex;
-                                T amount = 0.1875
-                                    * (graph_it - 1)->adj.topright;
-                                another.x += amount;
-                                another.y -= 0.75 - amount;
-                                cells_it->vertices.push_back(another);
-                            }
-                        } else if ( twin_is_contour ) {
-                            T amount = 0.125
-                                - 0.03125 * ((graph_it + _width - 1)->adj.topleft
-                                             + (graph_it + _width - 1)->adj.bottomright);
-                            vertex.x -= amount;
-                            vertex.y += amount;
-                        }
-                    }
-                } else {
-                    // {this, bottom} is the pair with the angle closest to
-                    // 180 degrees
-                    vertex.smooth = true;
-                }
-            } else {
-                // there might be 2-color, then vertex.smooth = true
-
-                // or it might be 1-color and doesn't matter,
-                // because the current node will disappear
-                vertex.smooth
-                    = !( graph_it->adj.left
-                         ^ (graph_it + _width)->adj.left );
-
-                if ( vertex.smooth ) {
-                    vertex.smooth
-                        = same_color(graph_it->rgba, (graph_it + _width)->rgba)
-                        + same_color(graph_it->rgba, (graph_it - 1)->rgba)
-                        + same_color((graph_it + _width - 1)->rgba,
-                                     (graph_it - 1)->rgba)
-                        + same_color((graph_it + _width - 1)->rgba,
-                                     (graph_it + _width)->rgba) == 2;
-                }
-            }
-        } else if ( (graph_it - 1)->adj.bottom ) {
-            // left and bottom-left are connected
-
-            bool special = false;
-
-            bool foreign_is_contour
-                = contour_edge((graph_it + _width)->rgba,
-                               (graph_it + _width - 1)->rgba);
-
-            // the neighbor similar in 90° feature
-            bool similar_neighbor_is_contour
-                = contour_edge(graph_it->rgba, (graph_it + _width)->rgba);
-
-            if ( contour_edge(graph_it->rgba, (graph_it - 1)->rgba)
-                 + similar_neighbor_is_contour
-                 + foreign_is_contour == 2 ) {
-                vertex.smooth = !foreign_is_contour;
-
-                if ( !vertex.smooth ) {
-                    if ( similar_neighbor_is_contour ) {
-                        cells_it->vertices.push_back(vertex);
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.1875 * (graph_it + _width)->adj.topright;
-                            another.x += 0.75 - amount;
-                            another.y -= amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it + _width)->adj.topright;
-                            another.x += 0.25 - amount;
-                            another.y -= amount;
-                            another.smooth = true;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it + _width)->adj.bottomleft;
-                            another.x -= amount;
-                            another.y += 0.25 - amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            T amount = 0.125
-                                - 0.03125 * ((graph_it + _width)->adj.topright
-                                             + (graph_it + _width)->adj.bottomleft);
-                            vertex.x += amount;
-                            vertex.y += amount;
-                        }
-                    } else {
-                        special = true;
-                    }
-                }
-            } else {
-                // {left, bottom-left} is the pair with the angle closest to
-                // 180 degrees
-                vertex.smooth = false;
-
-                special = true;
-            }
-
-            if ( special ) {
-                {
-                    Point<T> another = vertex;
-                    another.x += ( (graph_it - 1)->adj.topright
-                                   + (graph_it + _width - 1)->adj.bottomright
-                                   - graph_it->adj.topleft
-                                   - (graph_it + _width)->adj.bottomleft )
-                        * 0.03125;
-                    another.y += ( (graph_it - 1)->adj.topright
-                                   - (graph_it + _width - 1)->adj.bottomright
-                                   + graph_it->adj.topleft
-                                   - (graph_it + _width)->adj.bottomleft )
-                        * 0.03125;
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x += amount
-                        * ( (graph_it + _width - 1)->adj.bottomright
-                            - (graph_it + _width)->adj.bottomleft );
-                    another.y += 0.25 - amount
-                        * ( (graph_it + _width - 1)->adj.bottomright
-                            + (graph_it + _width)->adj.bottomleft );
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x += amount
-                        * ( (graph_it - 1)->adj.topright
-                            - graph_it->adj.topleft );
-                    another.y -= 0.25 - amount
-                        * ( (graph_it - 1)->adj.topright
-                            + graph_it->adj.topleft );
-                    another.smooth = true;
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.1875;
-                    another.x += amount
-                        * ( (graph_it - 1)->adj.topright
-                            - graph_it->adj.topleft );
-                    another.y -= 0.75 - amount
-                        * ( (graph_it - 1)->adj.topright
-                            + graph_it->adj.topleft );
-                    cells_it->vertices.push_back(another);
-                }
-            }
-        } else if ( (graph_it + _width)->adj.left ) {
-            // bottom and bottom-left are connected
-
-            bool special = false;
-
-            bool foreign_is_contour
-                = contour_edge((graph_it - 1)->rgba,
-                               (graph_it + _width - 1)->rgba);
-
-            // the neighbor similar in 90° feature
-            bool similar_neighbor_is_contour
-                = contour_edge(graph_it->rgba, (graph_it - 1)->rgba);
-
-            if ( contour_edge(graph_it->rgba, (graph_it + _width)->rgba)
-                 + similar_neighbor_is_contour
-                 + foreign_is_contour == 2 ) {
-                vertex.smooth = !foreign_is_contour;
-
-                if ( !vertex.smooth ) {
-                    if ( similar_neighbor_is_contour ) {
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.125
-                                - 0.03125 * ((graph_it - 1)->adj.topright
-                                             + (graph_it - 1)->adj.bottomleft);
-                            another.x -= amount;
-                            another.y -= amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it - 1)->adj.bottomleft;
-                            another.x -= 0.25 - amount;
-                            another.y += amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.0625 * (graph_it - 1)->adj.topright;
-                            another.x += amount;
-                            another.y -= 0.25 - amount;
-                            another.smooth = true;
-                            cells_it->vertices.push_back(another);
-                        }
-                        {
-                            Point<T> another = vertex;
-                            T amount = 0.1875 * (graph_it - 1)->adj.topright;
-                            another.x += amount;
-                            another.y -= 0.75 - amount;
-                            cells_it->vertices.push_back(another);
-                        }
-                    } else {
-                        special = true;
-                    }
-                }
-            } else {
-                // {bottom, bottom-left} is the pair with the angle closest
-                // to 180 degrees
-                vertex.smooth = false;
-
-                special = true;
-            }
-
-            if ( special ) {
-                cells_it->vertices.push_back(vertex);
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.1875;
-                    another.x += 0.75 - amount
-                        * ( (graph_it + _width)->adj.topright
-                            + graph_it->adj.bottomright );
-                    another.y -= amount
-                        * ( (graph_it + _width)->adj.topright
-                            - graph_it->adj.bottomright );
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x += 0.25 - amount
-                        * ( (graph_it + _width)->adj.topright
-                            + graph_it->adj.bottomright );
-                    another.y -= amount
-                        * ( (graph_it + _width)->adj.topright
-                            - graph_it->adj.bottomright );
-                    another.smooth = true;
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    Point<T> another = vertex;
-                    T amount = 0.0625;
-                    another.x -= 0.25 - amount
-                        * ( (graph_it + _width - 1)->adj.topleft
-                            + (graph_it - 1)->adj.bottomleft );
-                    another.y -= amount
-                        * ( (graph_it + _width - 1)->adj.topleft
-                            - (graph_it - 1)->adj.bottomleft );
-                    cells_it->vertices.push_back(another);
-                }
-                {
-                    T amount = 0.03125;
-                    vertex.x -= amount
-                        * ( (graph_it + _width)->adj.topright
-                            - (graph_it + _width - 1)->adj.topleft
-                            + graph_it->adj.bottomright
-                            - (graph_it - 1)->adj.bottomleft );
-                    vertex.y -= amount
-                        * ( (graph_it + _width)->adj.topright
-                            + (graph_it + _width - 1)->adj.topleft
-                            - graph_it->adj.bottomright
-                            - (graph_it - 1)->adj.bottomleft );
                 }
             }
         } else {

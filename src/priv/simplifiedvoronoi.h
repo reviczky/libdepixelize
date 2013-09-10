@@ -615,12 +615,18 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
                 vertex.smooth
-                    = same_color(graph_it->rgba, (graph_it - 1)->rgba)
-                    + same_color(graph_it->rgba, (graph_it - _width)->rgba)
-                    + same_color((graph_it - _width - 1)->rgba,
-                                 (graph_it - 1)->rgba)
-                    + same_color((graph_it - _width - 1)->rgba,
-                                 (graph_it - _width)->rgba) == 2;
+                    = !( graph_it->adj.top
+                         ^ (graph_it - 1)->adj.top );
+
+                if ( vertex.smooth ) {
+                    vertex.smooth
+                        = same_color(graph_it->rgba, (graph_it - 1)->rgba)
+                        + same_color(graph_it->rgba, (graph_it - _width)->rgba)
+                        + same_color((graph_it - _width - 1)->rgba,
+                                     (graph_it - 1)->rgba)
+                        + same_color((graph_it - _width - 1)->rgba,
+                                     (graph_it - _width)->rgba) == 2;
+                }
             }
         } else if ( graph_it->adj.top ) {
             // this and top are connected
@@ -700,12 +706,18 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
                 vertex.smooth
-                    = same_color(graph_it->rgba, (graph_it - _width)->rgba)
-                    + same_color(graph_it->rgba, (graph_it - 1)->rgba)
-                    + same_color((graph_it - _width - 1)->rgba,
-                                 (graph_it - 1)->rgba)
-                    + same_color((graph_it - _width - 1)->rgba,
-                                 (graph_it - _width)->rgba) == 2;
+                    = !( graph_it->adj.left
+                         ^ (graph_it - _width)->adj.left );
+
+                if ( vertex.smooth ) {
+                    vertex.smooth
+                        = same_color(graph_it->rgba, (graph_it - _width)->rgba)
+                        + same_color(graph_it->rgba, (graph_it - 1)->rgba)
+                        + same_color((graph_it - _width - 1)->rgba,
+                                     (graph_it - 1)->rgba)
+                        + same_color((graph_it - _width - 1)->rgba,
+                                     (graph_it - _width)->rgba) == 2;
+                }
             }
         } else if ( (graph_it - 1)->adj.top ) {
             // left and top-left are connected
@@ -1170,12 +1182,18 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
                 vertex.smooth
-                    = same_color(graph_it->rgba, (graph_it + 1)->rgba)
-                    + same_color(graph_it->rgba, (graph_it - _width)->rgba)
-                    + same_color((graph_it - _width + 1)->rgba,
-                                 (graph_it + 1)->rgba)
-                    + same_color((graph_it - _width + 1)->rgba,
-                                 (graph_it - _width)->rgba) == 2;
+                    = !( graph_it->adj.top
+                         ^ (graph_it + 1)->adj.top );
+
+                if ( vertex.smooth ) {
+                    vertex.smooth
+                        = same_color(graph_it->rgba, (graph_it + 1)->rgba)
+                        + same_color(graph_it->rgba, (graph_it - _width)->rgba)
+                        + same_color((graph_it - _width + 1)->rgba,
+                                     (graph_it + 1)->rgba)
+                        + same_color((graph_it - _width + 1)->rgba,
+                                     (graph_it - _width)->rgba) == 2;
+                }
             }
         } else if ( graph_it->adj.top ) {
             // this and top are connected
@@ -1255,12 +1273,18 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
                 vertex.smooth
-                    = same_color(graph_it->rgba, (graph_it - _width)->rgba)
-                    + same_color(graph_it->rgba, (graph_it + 1)->rgba)
-                    + same_color((graph_it - _width + 1)->rgba,
-                                 (graph_it + 1)->rgba)
-                    + same_color((graph_it - _width + 1)->rgba,
-                                 (graph_it - _width)->rgba) == 2;
+                    = !( graph_it->adj.right
+                         ^ (graph_it - _width)->adj.right );
+
+                if ( vertex.smooth ) {
+                    vertex.smooth
+                        = same_color(graph_it->rgba, (graph_it - _width)->rgba)
+                        + same_color(graph_it->rgba, (graph_it + 1)->rgba)
+                        + same_color((graph_it - _width + 1)->rgba,
+                                     (graph_it + 1)->rgba)
+                        + same_color((graph_it - _width + 1)->rgba,
+                                     (graph_it - _width)->rgba) == 2;
+                }
             }
         } else if ( (graph_it + 1)->adj.top ) {
             // right and top-right are connected
@@ -1726,12 +1750,18 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
                 vertex.smooth
-                    = same_color(graph_it->rgba, (graph_it + 1)->rgba)
-                    + same_color(graph_it->rgba, (graph_it + _width)->rgba)
-                    + same_color((graph_it + _width + 1)->rgba,
-                                 (graph_it + 1)->rgba)
-                    + same_color((graph_it + _width + 1)->rgba,
-                                 (graph_it + _width)->rgba) == 2;
+                    = !( vertex.smooth = graph_it->adj.bottom
+                         ^ (graph_it + 1)->adj.bottom );
+
+                if ( vertex.smooth ) {
+                    vertex.smooth
+                        = same_color(graph_it->rgba, (graph_it + 1)->rgba)
+                        + same_color(graph_it->rgba, (graph_it + _width)->rgba)
+                        + same_color((graph_it + _width + 1)->rgba,
+                                     (graph_it + 1)->rgba)
+                        + same_color((graph_it + _width + 1)->rgba,
+                                     (graph_it + _width)->rgba) == 2;
+                }
             }
         } else if ( graph_it->adj.bottom ) {
             // this and bottom are connected
@@ -1810,12 +1840,18 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
                 vertex.smooth
-                    = same_color(graph_it->rgba, (graph_it + _width)->rgba)
-                    + same_color(graph_it->rgba, (graph_it + 1)->rgba)
-                    + same_color((graph_it + _width + 1)->rgba,
-                                 (graph_it + 1)->rgba)
-                    + same_color((graph_it + _width + 1)->rgba,
-                                 (graph_it + _width)->rgba) == 2;
+                    = !( graph_it->adj.right
+                         ^ (graph_it + _width)->adj.right );
+
+                if ( vertex.smooth ) {
+                    vertex.smooth
+                        = same_color(graph_it->rgba, (graph_it + _width)->rgba)
+                        + same_color(graph_it->rgba, (graph_it + 1)->rgba)
+                        + same_color((graph_it + _width + 1)->rgba,
+                                     (graph_it + 1)->rgba)
+                        + same_color((graph_it + _width + 1)->rgba,
+                                     (graph_it + _width)->rgba) == 2;
+                }
             }
         } else if ( (graph_it + 1)->adj.bottom ) {
             // right and bottom-right are connected
@@ -2281,12 +2317,18 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
                 vertex.smooth
-                    = same_color(graph_it->rgba, (graph_it - 1)->rgba)
-                    + same_color(graph_it->rgba, (graph_it + _width)->rgba)
-                    + same_color((graph_it + _width - 1)->rgba,
-                                 (graph_it - 1)->rgba)
-                    + same_color((graph_it + _width - 1)->rgba,
-                                 (graph_it + _width)->rgba) == 2;
+                    = !( graph_it->adj.bottom
+                         ^ (graph_it - 1)->adj.bottom );
+
+                if ( vertex.smooth ) {
+                    vertex.smooth
+                        = same_color(graph_it->rgba, (graph_it - 1)->rgba)
+                        + same_color(graph_it->rgba, (graph_it + _width)->rgba)
+                        + same_color((graph_it + _width - 1)->rgba,
+                                     (graph_it - 1)->rgba)
+                        + same_color((graph_it + _width - 1)->rgba,
+                                     (graph_it + _width)->rgba) == 2;
+                }
             }
         } else if ( graph_it->adj.bottom ) {
             // this and bottom are connected
@@ -2366,12 +2408,18 @@ SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
                 vertex.smooth
-                    = same_color(graph_it->rgba, (graph_it + _width)->rgba)
-                    + same_color(graph_it->rgba, (graph_it - 1)->rgba)
-                    + same_color((graph_it + _width - 1)->rgba,
-                                 (graph_it - 1)->rgba)
-                    + same_color((graph_it + _width - 1)->rgba,
-                                 (graph_it + _width)->rgba) == 2;
+                    = !( graph_it->adj.left
+                         ^ (graph_it + _width)->adj.left );
+
+                if ( vertex.smooth ) {
+                    vertex.smooth
+                        = same_color(graph_it->rgba, (graph_it + _width)->rgba)
+                        + same_color(graph_it->rgba, (graph_it - 1)->rgba)
+                        + same_color((graph_it + _width - 1)->rgba,
+                                     (graph_it - 1)->rgba)
+                        + same_color((graph_it + _width - 1)->rgba,
+                                     (graph_it + _width)->rgba) == 2;
+                }
             }
         } else if ( (graph_it - 1)->adj.bottom ) {
             // left and bottom-left are connected

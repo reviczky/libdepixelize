@@ -22,8 +22,8 @@
     Lesser General Public License for more details.
 */
 
-#ifndef LIBDEPIXELIZE_TRACER_SPLINES_H
-#define LIBDEPIXELIZE_TRACER_SPLINES_H
+#ifndef LIBDEPIXELIZE_TRACER_HOMOGENEOUSSPLINES_H
+#define LIBDEPIXELIZE_TRACER_HOMOGENEOUSSPLINES_H
 
 #include "simplifiedvoronoi.h"
 #include "point.h"
@@ -436,7 +436,7 @@ void HomogeneousSplines<T>::_fill_holes(std::vector<Points> &holes,
 
 } // namespace Tracer
 
-#endif // LIBDEPIXELIZE_TRACER_SPLINES_H
+#endif // LIBDEPIXELIZE_TRACER_HOMOGENEOUSSPLINES_H
 
 /*
   Local Variables:

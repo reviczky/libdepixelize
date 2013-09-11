@@ -43,20 +43,27 @@ class Kopf2011
 public:
     struct Options
     {
+        enum Defaults {
+            CURVES_MULTIPLIER        = 1,
+            ISLANDS_WEIGHT           = 5,
+            SPARSE_PIXELS_MULTIPLIER = 1,
+            SPARSE_PIXELS_RADIUS     = 4
+        };
+
         Options() :
-            curvesMultiplier(1),
-            islandsWeight(5),
-            sparsePixelsMultiplier(1),
-            sparsePixelsRadius(4),
+            curvesMultiplier(CURVES_MULTIPLIER),
+            islandsWeight(ISLANDS_WEIGHT),
+            sparsePixelsMultiplier(SPARSE_PIXELS_MULTIPLIER),
+            sparsePixelsRadius(SPARSE_PIXELS_RADIUS),
             optimize(true),
             nthreads(1)
         {}
 
         // Heuristics
-        int curvesMultiplier;
+        double curvesMultiplier;
         int islandsWeight;
-        int sparsePixelsMultiplier;
-        int sparsePixelsRadius;
+        double sparsePixelsMultiplier;
+        unsigned sparsePixelsRadius;
 
         // Other options
         bool optimize;

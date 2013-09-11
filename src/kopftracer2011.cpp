@@ -41,7 +41,7 @@ struct SparsePixels
     typedef std::pair<PixelGraph::Node*, PixelGraph::Node*> Edge;
     typedef std::pair<Edge, int> EdgeWeight;
 
-    void operator()(PixelGraph &graph, int radius);
+    void operator()(PixelGraph &graph, unsigned radius);
 
     static bool similar_colors(PixelGraph::Node *n, Edge edge);
 
@@ -315,7 +315,8 @@ inline int Heuristics::curves(PixelGraph &graph, PixelGraph::Node *a,
     return count;
 }
 
-inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph, int radius)
+inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph,
+                                                  unsigned radius)
 {
     if ( !graph.width() || !graph.height() )
         return;
@@ -325,23 +326,23 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph, int radius)
         diagonals[i].second = 0;
 
     // Compute begin and end nodes under a (2*radius)^2 window
-    std::pair<int, int> begin(0, 0);
+    std::pair<unsigned, unsigned> begin(0, 0);
 
     // Get midpoint
     {
         using branchless::max_consecutive;
 
-        int x1 = graph.toX(diagonals[0].first.first);
-        int x2 = graph.toX(diagonals[0].first.second);
+        unsigned x1 = graph.toX(diagonals[0].first.first);
+        unsigned x2 = graph.toX(diagonals[0].first.second);
         begin.first = max_consecutive(x1, x2);
 
-        int y1 = graph.toY(diagonals[0].first.first);
-        int y2 = graph.toY(diagonals[0].first.second);
+        unsigned y1 = graph.toY(diagonals[0].first.first);
+        unsigned y2 = graph.toY(diagonals[0].first.second);
         begin.second = max_consecutive(y1, y2);
     }
 
-    std::pair<int, int> end(begin.first + radius,
-                            begin.second + radius);
+    std::pair<unsigned, unsigned> end(begin.first + radius,
+                                      begin.second + radius);
 
     // Get beginning point
     {

@@ -16,4 +16,11 @@ target_link_libraries(${PROJECT_NAME}
   ${GDKMM_LIBRARIES}
   ${2GEOM_LIBRARIES})
 
-add_subdirectory(depixelize)
+# Configure options
+option(BUILD_BINARIES
+  "Generate binaries (will require popt)" ON
+)
+
+if(BUILD_BINARIES)
+  add_subdirectory(depixelize-kopf2011)
+endif(BUILD_BINARIES)

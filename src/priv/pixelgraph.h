@@ -91,7 +91,7 @@ public:
         const int _column;
     };
 
-    PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf);
+    PixelGraph(Glib::RefPtr<Gdk::Pixbuf const> pixbuf);
 
     void checkConsistency();
 
@@ -232,7 +232,7 @@ private:
     std::vector<Node> _nodes;
 };
 
-inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf> pixbuf) :
+inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf const> pixbuf) :
     _width(pixbuf->get_width()),
     _height(pixbuf->get_height()),
     _nodes(size_t(_width) * _height)

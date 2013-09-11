@@ -82,11 +82,14 @@ public:
     static Splines to_splines(const std::string &filename,
                               const Options &options = Options());
 
+    static Splines to_splines(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+                              const Options &options = Options());
+
 private:
     typedef double Precision;
 
     template<class T>
-    static SimplifiedVoronoi<T> _voronoi(Glib::RefPtr<Gdk::Pixbuf> buf,
+    static SimplifiedVoronoi<T> _voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
                                          const Options &options);
 
     static void _disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph);

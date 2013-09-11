@@ -53,13 +53,18 @@ struct SparsePixels
 Splines Kopf2011::to_splines(const std::string &filename,
                              const Options &options)
 {
-    Glib::RefPtr<Gdk::Pixbuf> buf = Gdk::Pixbuf::create_from_file(filename);
+    return to_splines(Gdk::Pixbuf::create_from_file(filename), options);
+}
+
+Splines Kopf2011::to_splines(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+                             const Options &options)
+{
     HomogeneousSplines<Precision> splines(_voronoi<Precision>(buf, options));
     return Splines(splines, options.optimize, options.nthreads);
 }
 
 template<class T>
-SimplifiedVoronoi<T> Kopf2011::_voronoi(Glib::RefPtr<Gdk::Pixbuf> buf,
+SimplifiedVoronoi<T> Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
                                         const Options &options)
 {
     PixelGraph graph(buf);

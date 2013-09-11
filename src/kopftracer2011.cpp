@@ -348,9 +348,9 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph,
     {
         using branchless::first_if;
 
-        begin.first = first_if(begin.first - radius, 0, begin.first >= radius);
+        begin.first = first_if(begin.first - radius, 0u, begin.first >= radius);
 
-        begin.second = first_if(begin.second - radius, 0,
+        begin.second = first_if(begin.second - radius, 0u,
                                 begin.second >= radius);
     }
 
@@ -358,10 +358,10 @@ inline void Heuristics::SparsePixels::operator ()(PixelGraph &graph,
     {
         using branchless::first_if;
 
-        end.first = first_if(graph.width(), end.first,
+        end.first = first_if(unsigned(graph.width()), end.first,
                              end.first > graph.width());
 
-        end.second = first_if(graph.height(), end.second,
+        end.second = first_if(unsigned(graph.height()), end.second,
                               end.second > graph.height());
     }
 

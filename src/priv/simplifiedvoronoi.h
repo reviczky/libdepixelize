@@ -201,7 +201,8 @@ private:
     static bool _complexBottomLeftTransformTopLeft(PixelGraph::const_iterator graph_it);
 
     /*
-     * The memory layout assumed goes like this:
+     * The memory layout assumed goes like this (with a_it being the current
+     * iterated element):
      *
      *   (a_it) | (b_it)
      *   -------+-------

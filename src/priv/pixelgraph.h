@@ -174,48 +174,88 @@ public:
         return (n - &_nodes[0]) / _width;
     }
 
-private:
-    PixelGraph(const PixelGraph&);
-
-    Node *_nodeTop(Node *n)
+    iterator nodeTop(iterator n)
     {
         return n - _width;
     }
 
-    Node *_nodeDown(Node *n)
+    iterator nodeBottom(iterator n)
     {
         return n + _width;
     }
 
-    Node *_nodeLeft(Node *n)
+    iterator nodeLeft(iterator n)
     {
         return n - 1;
     }
 
-    Node *_nodeRight(Node *n)
+    iterator nodeRight(iterator n)
     {
         return n + 1;
     }
 
-    Node *_nodeTopLeft(Node *n)
+    iterator nodeTopLeft(iterator n)
     {
         return n - _width - 1;
     }
 
-    Node *_nodeTopRight(Node *n)
+    iterator nodeTopRight(iterator n)
     {
         return n - _width + 1;
     }
 
-    Node *_nodeDownLeft(Node *n)
+    iterator nodeBottomLeft(iterator n)
     {
         return n + _width - 1;
     }
 
-    Node *_nodeDownRight(Node *n)
+    iterator nodeBottomRight(iterator n)
     {
         return n + _width + 1;
     }
+
+    const_iterator nodeTop(const_iterator n) const
+    {
+        return n - _width;
+    }
+
+    const_iterator nodeBottom(const_iterator n) const
+    {
+        return n + _width;
+    }
+
+    const_iterator nodeLeft(const_iterator n) const
+    {
+        return n - 1;
+    }
+
+    const_iterator nodeRight(const_iterator n) const
+    {
+        return n + 1;
+    }
+
+    const_iterator nodeTopLeft(const_iterator n) const
+    {
+        return n - _width - 1;
+    }
+
+    const_iterator nodeTopRight(const_iterator n) const
+    {
+        return n - _width + 1;
+    }
+
+    const_iterator nodeBottomLeft(const_iterator n) const
+    {
+        return n + _width - 1;
+    }
+
+    const_iterator nodeBottomRight(const_iterator n) const
+    {
+        return n + _width + 1;
+    }
+
+private:
+    PixelGraph(const PixelGraph&);
 
     int _width;
     int _height;
@@ -325,7 +365,7 @@ inline void PixelGraph::connectAllNeighbors()
 {
     //  ...the "center" nodes first...
     if ( _width > 2 && _height > 2 ) {
-        Node *it = &((*this)[1][1]);
+        iterator it = nodeBottomRight(begin()); // [1][1]
         for ( int i = 1 ; i != _height - 1 ; ++i ) {
             for ( int j = 1 ; j != _width - 1 ; ++j ) {
                 it->adj.top = 1;
@@ -337,7 +377,7 @@ inline void PixelGraph::connectAllNeighbors()
                 it->adj.left = 1;
                 it->adj.topleft = 1;
 
-                it = _nodeRight(it);
+                it = nodeRight(it);
             }
             // After the previous loop, 'it' is poiting to the last node from
             // the row.
@@ -377,7 +417,7 @@ inline void PixelGraph::connectAllNeighbors()
 
     //  ...then the "left" nodes...
     if ( _height > 2 ) {
-        Node *it = &((*this)[0][1]);
+        iterator it = nodeBottom(begin()); // [0][1]
         for ( int i = 1 ; i != _height - 1 ; ++i ) {
             it->adj.top = 1;
             it->adj.topright = 1;
@@ -385,13 +425,13 @@ inline void PixelGraph::connectAllNeighbors()
             it->adj.bottomright = 1;
             it->adj.bottom = 1;
 
-            it = _nodeDown(it);
+            it = nodeBottom(it);
         }
     }
 
     //  ...then the "right" nodes...
     if ( _height > 2 && _width > 1 ) {
-        Node *it = &((*this)[_width - 1][1]);
+        iterator it = nodeBottom(begin() + _width - 1);// [_width - 1][1]
         for ( int i = 1 ; i != _height - 1 ; ++i ) {
             it->adj.bottom = 1;
             it->adj.bottomleft = 1;
@@ -399,7 +439,7 @@ inline void PixelGraph::connectAllNeighbors()
             it->adj.topleft = 1;
             it->adj.top = 1;
 
-            it = _nodeDown(it);
+            it = nodeBottom(it);
         }
     }
 

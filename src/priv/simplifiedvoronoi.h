@@ -123,7 +123,7 @@ public:
 
 private:
     typedef void (*PointTransform)(Point<T> &p, T dx, T dy);
-    typedef bool (*NodeTransform)(const PixelGraph::Node *const);
+    typedef bool (*NodeTransform)(PixelGraph::const_iterator);
 
     static Point<T> _midpoint(const Point<T> &p1, const Point<T> p2)
     {
@@ -146,13 +146,17 @@ private:
         return Point<T>(p.x + .5, p.y + .5, smooth);
     }
 
-    void _complexTopLeft(const PixelGraph::Node *const graph_it,
+    void _complexTopLeft(const PixelGraph &graph,
+                         PixelGraph::const_iterator graph_it,
                          Cell *const cells_it, int x, int y);
-    void _complexTopRight(const PixelGraph::Node *const graph_it,
+    void _complexTopRight(const PixelGraph &graph,
+                          PixelGraph::const_iterator graph_it,
                           Cell *const cells_it, int x, int y);
-    void _complexBottomRight(const PixelGraph::Node *const graph_it,
+    void _complexBottomRight(const PixelGraph &graph,
+                             PixelGraph::const_iterator graph_it,
                              Cell *const cells_it, int x, int y);
-    void _complexBottomLeft(const PixelGraph::Node *const graph_it,
+    void _complexBottomLeft(const PixelGraph &graph,
+                            PixelGraph::const_iterator graph_it,
                             Cell *const cells_it, int x, int y);
 
     static void _complexTopLeftTransform(Point<T> &p, T dx, T dy);
@@ -160,41 +164,41 @@ private:
     static void _complexBottomRightTransform(Point<T> &p, T dx, T dy);
     static void _complexBottomLeftTransform(Point<T> &p, T dx, T dy);
 
-    static bool _complexTopLeftTransformTop(const PixelGraph::Node *graph_it);
-    static bool _complexTopLeftTransformTopRight(const PixelGraph::Node *graph_it);
-    static bool _complexTopLeftTransformRight(const PixelGraph::Node *graph_it);
-    static bool _complexTopLeftTransformBottomRight(const PixelGraph::Node *graph_it);
-    static bool _complexTopLeftTransformBottom(const PixelGraph::Node *graph_it);
-    static bool _complexTopLeftTransformBottomLeft(const PixelGraph::Node *graph_it);
-    static bool _complexTopLeftTransformLeft(const PixelGraph::Node *graph_it);
-    static bool _complexTopLeftTransformTopLeft(const PixelGraph::Node *graph_it);
+    static bool _complexTopLeftTransformTop(PixelGraph::const_iterator graph_it);
+    static bool _complexTopLeftTransformTopRight(PixelGraph::const_iterator graph_it);
+    static bool _complexTopLeftTransformRight(PixelGraph::const_iterator graph_it);
+    static bool _complexTopLeftTransformBottomRight(PixelGraph::const_iterator graph_it);
+    static bool _complexTopLeftTransformBottom(PixelGraph::const_iterator graph_it);
+    static bool _complexTopLeftTransformBottomLeft(PixelGraph::const_iterator graph_it);
+    static bool _complexTopLeftTransformLeft(PixelGraph::const_iterator graph_it);
+    static bool _complexTopLeftTransformTopLeft(PixelGraph::const_iterator graph_it);
 
-    static bool _complexTopRightTransformTop(const PixelGraph::Node *graph_it);
-    static bool _complexTopRightTransformTopRight(const PixelGraph::Node *graph_it);
-    static bool _complexTopRightTransformRight(const PixelGraph::Node *graph_it);
-    static bool _complexTopRightTransformBottomRight(const PixelGraph::Node *graph_it);
-    static bool _complexTopRightTransformBottom(const PixelGraph::Node *graph_it);
-    static bool _complexTopRightTransformBottomLeft(const PixelGraph::Node *graph_it);
-    static bool _complexTopRightTransformLeft(const PixelGraph::Node *graph_it);
-    static bool _complexTopRightTransformTopLeft(const PixelGraph::Node *graph_it);
+    static bool _complexTopRightTransformTop(PixelGraph::const_iterator graph_it);
+    static bool _complexTopRightTransformTopRight(PixelGraph::const_iterator graph_it);
+    static bool _complexTopRightTransformRight(PixelGraph::const_iterator graph_it);
+    static bool _complexTopRightTransformBottomRight(PixelGraph::const_iterator graph_it);
+    static bool _complexTopRightTransformBottom(PixelGraph::const_iterator graph_it);
+    static bool _complexTopRightTransformBottomLeft(PixelGraph::const_iterator graph_it);
+    static bool _complexTopRightTransformLeft(PixelGraph::const_iterator graph_it);
+    static bool _complexTopRightTransformTopLeft(PixelGraph::const_iterator graph_it);
 
-    static bool _complexBottomRightTransformTop(const PixelGraph::Node *graph_it);
-    static bool _complexBottomRightTransformTopRight(const PixelGraph::Node *graph_it);
-    static bool _complexBottomRightTransformRight(const PixelGraph::Node *graph_it);
-    static bool _complexBottomRightTransformBottomRight(const PixelGraph::Node *graph_it);
-    static bool _complexBottomRightTransformBottom(const PixelGraph::Node *graph_it);
-    static bool _complexBottomRightTransformBottomLeft(const PixelGraph::Node *graph_it);
-    static bool _complexBottomRightTransformLeft(const PixelGraph::Node *graph_it);
-    static bool _complexBottomRightTransformTopLeft(const PixelGraph::Node *graph_it);
+    static bool _complexBottomRightTransformTop(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomRightTransformTopRight(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomRightTransformRight(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomRightTransformBottomRight(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomRightTransformBottom(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomRightTransformBottomLeft(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomRightTransformLeft(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomRightTransformTopLeft(PixelGraph::const_iterator graph_it);
 
-    static bool _complexBottomLeftTransformTop(const PixelGraph::Node *graph_it);
-    static bool _complexBottomLeftTransformTopRight(const PixelGraph::Node *graph_it);
-    static bool _complexBottomLeftTransformRight(const PixelGraph::Node *graph_it);
-    static bool _complexBottomLeftTransformBottomRight(const PixelGraph::Node *graph_it);
-    static bool _complexBottomLeftTransformBottom(const PixelGraph::Node *graph_it);
-    static bool _complexBottomLeftTransformBottomLeft(const PixelGraph::Node *graph_it);
-    static bool _complexBottomLeftTransformLeft(const PixelGraph::Node *graph_it);
-    static bool _complexBottomLeftTransformTopLeft(const PixelGraph::Node *graph_it);
+    static bool _complexBottomLeftTransformTop(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomLeftTransformTopRight(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomLeftTransformRight(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomLeftTransformBottomRight(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomLeftTransformBottom(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomLeftTransformBottomLeft(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomLeftTransformLeft(PixelGraph::const_iterator graph_it);
+    static bool _complexBottomLeftTransformTopLeft(PixelGraph::const_iterator graph_it);
 
     /*
      * The memory layout assumed goes like this:
@@ -222,10 +226,10 @@ private:
      *  indirection, except for the problem of too many layers of indirection."
      *         -- David J. Wheeler
      */
-    void _genericComplexBottomRight(const PixelGraph::Node *const a_it,
-                                    const PixelGraph::Node *const b_it,
-                                    const PixelGraph::Node *const c_it,
-                                    const PixelGraph::Node *const d_it,
+    void _genericComplexBottomRight(PixelGraph::const_iterator a_it,
+                                    PixelGraph::const_iterator b_it,
+                                    PixelGraph::const_iterator c_it,
+                                    PixelGraph::const_iterator d_it,
                                     Cell *const cells_it, int x, int y,
                                     PointTransform transform,
                                     NodeTransform top,
@@ -253,7 +257,7 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
 
     // ...the "center" cells first...
     if ( _width > 2 && _height > 2 ) {
-        const PixelGraph::Node *graph_it = &*graph.begin() + _width + 1;
+        PixelGraph::const_iterator graph_it = graph.begin() + _width + 1;
         Cell *cells_it = &_cells.front() + _width + 1;
 
         for ( int i = 1 ; i != _height - 1 ; ++i ) {
@@ -261,16 +265,16 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 for ( int k = 0 ; k != 4 ; ++k )
                     cells_it->rgba[k] = graph_it->rgba[k];
                 // Top-left
-                _complexTopLeft(graph_it, cells_it, j, i);
+                _complexTopLeft(graph, graph_it, cells_it, j, i);
 
                 // Top-right
-                _complexTopRight(graph_it, cells_it, j, i);
+                _complexTopRight(graph, graph_it, cells_it, j, i);
 
                 // Bottom-right
-                _complexBottomRight(graph_it, cells_it, j, i);
+                _complexBottomRight(graph, graph_it, cells_it, j, i);
 
                 // Bottom-left
-                _complexBottomLeft(graph_it, cells_it, j, i);
+                _complexBottomLeft(graph, graph_it, cells_it, j, i);
             }
             // After the previous loop, 'it' is poiting to the last cell from
             // the row.
@@ -283,7 +287,7 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
 
     //  ...then the "top" cells...
     if ( _width > 2 ) {
-        const PixelGraph::Node *graph_it = &*graph.begin() + 1;
+        PixelGraph::const_iterator graph_it = graph.begin() + 1;
         Cell *cells_it = &_cells.front() + 1;
 
         for ( int i = 1 ; i != _width - 1 ; ++i, ++graph_it, ++cells_it ) {
@@ -297,18 +301,18 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->vertices.push_back(Point<T>(i + 1, 0, false));
 
             // Bottom-right
-            _complexBottomRight(graph_it, cells_it, i, 0);
+            _complexBottomRight(graph, graph_it, cells_it, i, 0);
 
             // Bottom-left
-            _complexBottomLeft(graph_it, cells_it, i, 0);
+            _complexBottomLeft(graph, graph_it, cells_it, i, 0);
         }
     }
 
     //  ...then the "bottom" cells...
     if ( _width > 2 && _height > 1 ) {
         // Node *it = &((*this)[1][_height - 1]);
-        const PixelGraph::Node *graph_it
-            = &*graph.begin() + (_height - 1) * _width + 1;
+        PixelGraph::const_iterator graph_it
+            = graph.begin() + (_height - 1) * _width + 1;
         Cell *cells_it = &_cells.front() + (_height - 1) * _width + 1;
 
         for ( int i = 1 ; i != _width - 1 ; ++i, ++graph_it, ++cells_it ) {
@@ -316,10 +320,10 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->rgba[j] = graph_it->rgba[j];
 
             // Top-left
-            _complexTopLeft(graph_it, cells_it, i, _height - 1);
+            _complexTopLeft(graph, graph_it, cells_it, i, _height - 1);
 
             // Top-right
-            _complexTopRight(graph_it, cells_it, i, _height - 1);
+            _complexTopRight(graph, graph_it, cells_it, i, _height - 1);
 
             // Bottom-right
             cells_it->vertices.push_back(Point<T>(i + 1, _height, false));
@@ -331,7 +335,7 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
 
     //  ...then the "left" cells...
     if ( _height > 2 ) {
-        const PixelGraph::Node *graph_it = &*graph.begin() + _width;
+        PixelGraph::const_iterator graph_it = graph.begin() + _width;
         Cell *cells_it = &_cells.front() + _width;
 
         for ( int i = 1 ; i != _height - 1 ; ++i) {
@@ -342,10 +346,10 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->vertices.push_back(Point<T>(0, i, false));
 
             // Top-right
-            _complexTopRight(graph_it, cells_it, 0, i);
+            _complexTopRight(graph, graph_it, cells_it, 0, i);
 
             // Bottom-right
-            _complexBottomRight(graph_it, cells_it, 0, i);
+            _complexBottomRight(graph, graph_it, cells_it, 0, i);
 
             // Bottom-left
             cells_it->vertices.push_back(Point<T>(0, i + 1, false));
@@ -357,7 +361,7 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
 
     // ...then the "right" cells...
     if ( _height > 2 && _width > 1 ) {
-        const PixelGraph::Node *graph_it = &*graph.begin() + 2 * _width - 1;
+        PixelGraph::const_iterator graph_it = graph.begin() + 2 * _width - 1;
         Cell *cells_it = &_cells.front() + 2 * _width - 1;
 
         for ( int i = 1 ; i != _height - 1 ; ++i ) {
@@ -365,7 +369,7 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 cells_it->rgba[j] = graph_it->rgba[j];
 
             // Top-left
-            _complexTopLeft(graph_it, cells_it, _width - 1, i);
+            _complexTopLeft(graph, graph_it, cells_it, _width - 1, i);
 
             // Top-right
             cells_it->vertices.push_back(Point<T>(_width, i, false));
@@ -374,7 +378,7 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
             cells_it->vertices.push_back(Point<T>(_width, i + 1, false));
 
             // Bottom-left
-            _complexBottomLeft(graph_it, cells_it, _width - 1, i);
+            _complexBottomLeft(graph, graph_it, cells_it, _width - 1, i);
 
             graph_it += _width;
             cells_it += _width;
@@ -384,7 +388,7 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
     //  ...and the 4 corner nodes
     // top-left
     {
-        const PixelGraph::Node *graph_it = &*graph.begin();
+        PixelGraph::const_iterator graph_it = graph.begin();
         Cell *cells_it = &_cells.front();
 
         for ( int i = 0 ; i != 4 ; ++i )
@@ -398,7 +402,7 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
 
         // Bottom-right
         if ( _width > 1 && _height > 1 )
-            _complexBottomRight(graph_it, cells_it, 0, 0);
+            _complexBottomRight(graph, graph_it, cells_it, 0, 0);
         else
             cells_it->vertices.push_back(Point<T>(1, 1, false));
 
@@ -408,7 +412,7 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
 
     // top-right
     if ( _width > 1 ) {
-        const PixelGraph::Node *graph_it = &*graph.begin() + _width - 1;
+        PixelGraph::const_iterator graph_it = graph.begin() + _width - 1;
         Cell *cells_it = &_cells.front() + _width - 1;
 
         for ( int i = 0 ; i != 4 ; ++i )
@@ -425,15 +429,15 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
 
         // Bottom-left
         if ( _height > 1 )
-            _complexBottomLeft(graph_it, cells_it, _width - 1, 0);
+            _complexBottomLeft(graph, graph_it, cells_it, _width - 1, 0);
         else
             cells_it->vertices.push_back(Point<T>(_width - 1, 1, false));
     }
 
     // bottom-left
     if ( _height > 1 ) {
-        const PixelGraph::Node *graph_it
-            = &*graph.begin() + (_height - 1) * _width;
+        PixelGraph::const_iterator graph_it
+            = graph.begin() + (_height - 1) * _width;
         Cell *cells_it = &_cells.front() + (_height - 1) * _width;
 
         for ( int i = 0 ; i != 4 ; ++i )
@@ -444,7 +448,7 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
 
         // Top-right
         if ( _width > 1)
-            _complexTopRight(graph_it, cells_it, 0, _height - 1);
+            _complexTopRight(graph, graph_it, cells_it, 0, _height - 1);
         else
             cells_it->vertices.push_back(Point<T>(1, _height - 1, false));
 
@@ -457,15 +461,14 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
 
     // bottom-right
     if ( _width > 1 && _height > 1 ) {
-        const PixelGraph::Node *graph_it
-            = &*graph.begin() + _height * _width - 1;
-        Cell *cells_it = &_cells.front() + _height * _width - 1;
+        PixelGraph::const_iterator graph_it = --graph.end();
+        Cell *cells_it = &_cells.back();
 
         for ( int i = 0 ; i != 4 ; ++i )
             cells_it->rgba[i] = graph_it->rgba[i];
 
         // Top-left
-        _complexTopLeft(graph_it, cells_it, _width - 1, _height - 1);
+        _complexTopLeft(graph, graph_it, cells_it, _width - 1, _height - 1);
 
         // Top-right
         cells_it->vertices.push_back(Point<T>(_width, _height - 1, false));
@@ -479,11 +482,15 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
 }
 
 template<class T> void
-SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
+SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph &graph,
+                                      PixelGraph::const_iterator graph_it,
                                       Cell *const cells_it, int x, int y)
 {
-    _genericComplexBottomRight(graph_it, graph_it - 1, graph_it - _width,
-                               graph_it - _width - 1, cells_it, x, y,
+    _genericComplexBottomRight(graph_it,
+                               graph.nodeLeft(graph_it),
+                               graph.nodeTop(graph_it),
+                               graph.nodeTopLeft(graph_it),
+                               cells_it, x, y,
                                &SimplifiedVoronoi::_complexTopLeftTransform,
                                &SimplifiedVoronoi::_complexTopLeftTransformTop,
                                &SimplifiedVoronoi::_complexTopLeftTransformTopRight,
@@ -496,11 +503,15 @@ SimplifiedVoronoi<T>::_complexTopLeft(const PixelGraph::Node *const graph_it,
 }
 
 template<class T> void
-SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
+SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph &graph,
+                                       PixelGraph::const_iterator graph_it,
                                        Cell *const cells_it, int x, int y)
 {
-    _genericComplexBottomRight(graph_it, graph_it - _width, graph_it + 1,
-                               graph_it - _width + 1, cells_it, x, y,
+    _genericComplexBottomRight(graph_it,
+                               graph.nodeTop(graph_it),
+                               graph.nodeRight(graph_it),
+                               graph.nodeTopRight(graph_it),
+                               cells_it, x, y,
                                &SimplifiedVoronoi::_complexTopRightTransform,
                                &SimplifiedVoronoi::_complexTopRightTransformTop,
                                &SimplifiedVoronoi::_complexTopRightTransformTopRight,
@@ -513,11 +524,15 @@ SimplifiedVoronoi<T>::_complexTopRight(const PixelGraph::Node *const graph_it,
 }
 
 template<class T> void
-SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it,
+SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph &graph,
+                                          PixelGraph::const_iterator graph_it,
                                           Cell *const cells_it, int x, int y)
 {
-    _genericComplexBottomRight(graph_it, graph_it + 1, graph_it + _width,
-                               graph_it + _width + 1, cells_it, x, y,
+    _genericComplexBottomRight(graph_it,
+                               graph.nodeRight(graph_it),
+                               graph.nodeBottom(graph_it),
+                               graph.nodeBottomRight(graph_it),
+                               cells_it, x, y,
                                &SimplifiedVoronoi::_complexBottomRightTransform,
                                &SimplifiedVoronoi::_complexBottomRightTransformTop,
                                &SimplifiedVoronoi::_complexBottomRightTransformTopRight,
@@ -530,11 +545,15 @@ SimplifiedVoronoi<T>::_complexBottomRight(const PixelGraph::Node *const graph_it
 }
 
 template<class T> void
-SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph::Node *const graph_it,
+SimplifiedVoronoi<T>::_complexBottomLeft(const PixelGraph &graph,
+                                         PixelGraph::const_iterator graph_it,
                                          Cell *const cells_it, int x, int y)
 {
-    _genericComplexBottomRight(graph_it, graph_it + _width, graph_it - 1,
-                               graph_it + _width - 1, cells_it, x, y,
+    _genericComplexBottomRight(graph_it,
+                               graph.nodeBottom(graph_it),
+                               graph.nodeLeft(graph_it),
+                               graph.nodeBottomLeft(graph_it),
+                               cells_it, x, y,
                                &SimplifiedVoronoi::_complexBottomLeftTransform,
                                &SimplifiedVoronoi::_complexBottomLeftTransformTop,
                                &SimplifiedVoronoi::_complexBottomLeftTransformTopRight,
@@ -575,193 +594,193 @@ SimplifiedVoronoi<T>::_complexBottomLeftTransform(Point<T> &p, T dx, T dy)
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopLeftTransformTop(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformTop(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottom;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopLeftTransformTopRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformTopRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottomleft;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopLeftTransformRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.left;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopLeftTransformBottomRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformBottomRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.topleft;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopLeftTransformBottom(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformBottom(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.top;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopLeftTransformBottomLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformBottomLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.topright;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopLeftTransformLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.right;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopLeftTransformTopLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopLeftTransformTopLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottomright;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopRightTransformTop(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopRightTransformTop(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.left;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopRightTransformTopRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopRightTransformTopRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.topleft;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopRightTransformRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopRightTransformRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.top;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopRightTransformBottomRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopRightTransformBottomRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.topright;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopRightTransformBottom(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopRightTransformBottom(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.right;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopRightTransformBottomLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopRightTransformBottomLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottomright;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopRightTransformLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopRightTransformLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottom;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexTopRightTransformTopLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexTopRightTransformTopLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottomleft;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomRightTransformTop(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformTop(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.top;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomRightTransformTopRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformTopRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.topright;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomRightTransformRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.right;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomRightTransformBottomRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformBottomRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottomright;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomRightTransformBottom(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformBottom(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottom;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomRightTransformBottomLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformBottomLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottomleft;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomRightTransformLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.left;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomRightTransformTopLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomRightTransformTopLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.topleft;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomLeftTransformTop(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformTop(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.right;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomLeftTransformTopRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformTopRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottomright;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomLeftTransformRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottom;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomLeftTransformBottomRight(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformBottomRight(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.bottomleft;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomLeftTransformBottom(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformBottom(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.left;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomLeftTransformBottomLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformBottomLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.topleft;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomLeftTransformLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.top;
 }
 
 template<class T>
-bool SimplifiedVoronoi<T>::_complexBottomLeftTransformTopLeft(const PixelGraph::Node *graph_it)
+bool SimplifiedVoronoi<T>::_complexBottomLeftTransformTopLeft(PixelGraph::const_iterator graph_it)
 {
     return graph_it->adj.topright;
 }
@@ -769,10 +788,10 @@ bool SimplifiedVoronoi<T>::_complexBottomLeftTransformTopLeft(const PixelGraph::
 template<class T>
 void
 SimplifiedVoronoi<T>
-::_genericComplexBottomRight(const PixelGraph::Node *const a_it,
-                             const PixelGraph::Node *const b_it,
-                             const PixelGraph::Node *const c_it,
-                             const PixelGraph::Node *const d_it,
+::_genericComplexBottomRight(PixelGraph::const_iterator a_it,
+                             PixelGraph::const_iterator b_it,
+                             PixelGraph::const_iterator c_it,
+                             PixelGraph::const_iterator d_it,
                              Cell *const cells_it, int x, int y,
                              PointTransform transform,
                              NodeTransform top,

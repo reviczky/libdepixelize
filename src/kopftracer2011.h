@@ -30,7 +30,6 @@
 // Contains exception definitions
 #include <glibmm/fileutils.h>
 #include <gdkmm/pixbuf.h>
-#include <2geom/pathvector.h>
 #include "splines.h"
 
 namespace Tracer {

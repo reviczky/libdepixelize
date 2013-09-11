@@ -57,6 +57,7 @@ public:
 
     typedef typename std::vector<Polygon>::iterator iterator;
     typedef typename std::vector<Polygon>::const_iterator const_iterator;
+    typedef typename std::vector<Polygon>::size_type size_type;
 
     HomogeneousSplines(const SimplifiedVoronoi<T> &voronoi);
 
@@ -79,6 +80,23 @@ public:
     const_iterator end() const
     {
         return _polygons.end();
+    }
+
+    // Capacity
+
+    size_type size() const
+    {
+        return _polygons.size();
+    }
+
+    int width() const
+    {
+        return _width;
+    }
+
+    int height() const
+    {
+        return _height;
     }
 
 private:
@@ -150,10 +168,14 @@ private:
                      points_iter region_end);
 
     std::vector<Polygon> _polygons;
+    int _width;
+    int _height;
 };
 
 template<class T>
-HomogeneousSplines<T>::HomogeneousSplines(const SimplifiedVoronoi<T> &voronoi)
+HomogeneousSplines<T>::HomogeneousSplines(const SimplifiedVoronoi<T> &voronoi) :
+    _width(voronoi.width()),
+    _height(voronoi.height())
 {
     //if (!voronoi.size())
     //    return;
@@ -211,11 +233,6 @@ HomogeneousSplines<T>::HomogeneousSplines(const SimplifiedVoronoi<T> &voronoi)
             ce = _common_edge(it->vertices, ce.grt_end);
         }
     }
-
-    // TODO...
-    // Step 1: Export straight-lines
-    // Step 2: Export BSpline curves
-    // Step 3: Optimize the curves
 }
 
 // it can infinite loop if points of both entities are equal,

@@ -31,41 +31,37 @@
 #include <glibmm/fileutils.h>
 #include <gdkmm/pixbuf.h>
 #include <2geom/pathvector.h>
+#include "splines.h"
 
 namespace Tracer {
 
 class PixelGraph;
+template<typename T> class SimplifiedVoronoi;
+template<typename T> class HomogeneousSplines;
 
 class Kopf2011
 {
 public:
-    struct HeuristicsOptions
+    struct Options
     {
-        HeuristicsOptions() :
+        Options() :
             curvesMultiplier(1),
             islandsWeight(5),
             sparsePixelsMultiplier(1),
-            sparsePixelsRadius(4)
+            sparsePixelsRadius(4),
+            optimize(true),
+            nthreads(1)
         {}
 
+        // Heuristics
         int curvesMultiplier;
         int islandsWeight;
         int sparsePixelsMultiplier;
         int sparsePixelsRadius;
-    };
 
-    struct SplinesIter
-    {
-        guint8 *color() const;
-        Geom::PathVector path() const;
-
-        SplinesIter operator++();
-
-    private:
-        struct P;
-        P *p;
-
-        friend class Kopf2011;
+        // Other options
+        bool optimize;
+        int nthreads;
     };
 
     /**
@@ -74,23 +70,29 @@ public:
      * Glib::FileError
      * Gdk::PixbufError
      */
-    Kopf2011(const std::string &filename,
-             const HeuristicsOptions &heuristicsOptions = HeuristicsOptions());
+    //static Splines to_voronoi(const std::string &filename,
+    //                          const Options &options = Options());
 
-    void begin();
-
-    void end();
+    /**
+     * # Exceptions
+     *
+     * Glib::FileError
+     * Gdk::PixbufError
+     */
+    static Splines to_splines(const std::string &filename,
+                              const Options &options = Options());
 
 private:
+    typedef double Precision;
+
+    template<class T>
+    static SimplifiedVoronoi<T> _voronoi(Glib::RefPtr<Gdk::Pixbuf> buf,
+                                         const Options &options);
+
     static void _disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph);
     static void _remove_crossing_edges_safe(PixelGraph &graph);
     static void _remove_crossing_edges_unsafe(PixelGraph &graph,
-                                              const HeuristicsOptions &heuristicsOptions);
-
-#define TODO_REMOVEME 1
-#ifdef TODO_REMOVEME
-    static size_t _count_edges(PixelGraph &graph);
-#endif
+                                              const Options &options);
 };
 
 } // namespace Tracer

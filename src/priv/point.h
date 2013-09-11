@@ -36,12 +36,12 @@ struct Point
     Point(T x, T y) : x(x), y(y) {}
     Point(T x, T y, bool smooth) : smooth(smooth), x(x), y(y) {}
 
-    Point operator+(const Point &rhs)
+    Point operator+(const Point &rhs) const
     {
         return Point(x + rhs.x, y + rhs.y);
     }
 
-    Point operator/(T foo)
+    Point operator/(T foo) const
     {
         return Point(x / foo, y / foo);
     }

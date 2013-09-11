@@ -28,20 +28,7 @@
 #include "priv/colorspace.h"
 #include "priv/homogeneoussplines.h"
 #include "priv/branchless.h"
-
-#define TODO_REMOVEME 1
-#ifdef TODO_REMOVEME
-#include <iostream>
-#include <fstream>
-#include "priv/utils.h"
-
-std::ostream &operator<<(std::ostream &out, const Tracer::PixelGraph::Node &v)
-{
-    out << "RGBA(" << int(v.rgba[0]) << ',' << int(v.rgba[1]) << ','
-        << int(v.rgba[2]) << ',' << int(v.rgba[3]) << ')';
-    return out;
-}
-#endif
+#include "priv/splines.h"
 
 namespace Tracer {
 namespace Heuristics {
@@ -63,14 +50,22 @@ struct SparsePixels
 
 } // namespace Heuristics
 
-Kopf2011::Kopf2011(const std::string &filename,
-                   const HeuristicsOptions &heuristicsOptions)
+Splines Kopf2011::to_splines(const std::string &filename,
+                             const Options &options)
 {
     Glib::RefPtr<Gdk::Pixbuf> buf = Gdk::Pixbuf::create_from_file(filename);
+    HomogeneousSplines<Precision> splines(_voronoi<Precision>(buf, options));
+    return Splines(splines, options.optimize, options.nthreads);
+}
+
+template<class T>
+SimplifiedVoronoi<T> Kopf2011::_voronoi(Glib::RefPtr<Gdk::Pixbuf> buf,
+                                        const Options &options)
+{
     PixelGraph graph(buf);
 
-    if ( !graph.width() || !graph.height() )
-        return;
+    /*if ( !graph.width() || !graph.height() )
+        return;*/
 
 #ifndef NDEBUG
     graph.checkConsistency();
@@ -101,20 +96,13 @@ Kopf2011::Kopf2011(const std::string &filename,
     graph.checkConsistency();
 #endif
 
-    _remove_crossing_edges_unsafe(graph, heuristicsOptions);
+    _remove_crossing_edges_unsafe(graph, options);
 
 #ifndef NDEBUG
     graph.checkConsistency();
 #endif
 
-    SimplifiedVoronoi<double> voronoi(graph);
-    //std::ofstream svg("test.svg");
-    //Utils::print_svg(svg, voronoi);
-
-    HomogeneousSplines<double> splines(voronoi);
-
-    std::ofstream svg("test.svg");
-    Utils::print_svg(svg, splines, voronoi.width(), voronoi.height(), true);
+    return SimplifiedVoronoi<T>(graph);
 }
 
 // TODO: move this function (plus connectAllNeighbors) to PixelGraph constructor
@@ -203,8 +191,9 @@ inline void Kopf2011::_remove_crossing_edges_safe(PixelGraph &graph)
 /**
  * This method removes crossing edges using the heuristics.
  */
-inline void Kopf2011::_remove_crossing_edges_unsafe(
-    PixelGraph &graph, const HeuristicsOptions &heuristicsOptions)
+inline
+void Kopf2011::_remove_crossing_edges_unsafe(PixelGraph &graph,
+                                             const Options &options)
 {
     if ( graph.width() < 2 || graph.height() < 2 )
         return;
@@ -237,10 +226,10 @@ inline void Kopf2011::_remove_crossing_edges_unsafe(
                 PixelGraph::Node *b = diagonals[i].first.second;
 
                 diagonals[i].second += Heuristics::curves(graph, a, b)
-                    * heuristicsOptions.curvesMultiplier;
+                    * options.curvesMultiplier;
 
                 diagonals[i].second += Heuristics::islands(graph, a, b)
-                    * heuristicsOptions.islandsWeight;
+                    * options.islandsWeight;
             }
 
             {
@@ -250,11 +239,11 @@ inline void Kopf2011::_remove_crossing_edges_unsafe(
                 for ( int i = 0 ; i != 2 ; ++i )
                     sparse_pixels.diagonals[i] = diagonals[i];
 
-                sparse_pixels(graph, heuristicsOptions.sparsePixelsRadius);
+                sparse_pixels(graph, options.sparsePixelsRadius);
 
                 for ( int i = 0 ; i != 2 ; ++i ) {
                     diagonals[i].second += sparse_pixels.diagonals[i].second
-                        * heuristicsOptions.sparsePixelsMultiplier;
+                        * options.sparsePixelsMultiplier;
                 }
             }
 
@@ -401,18 +390,6 @@ inline bool Heuristics::islands(PixelGraph &graph, PixelGraph::Node *a,
         return true;
 
     return false;
-}
-
-inline size_t Kopf2011::_count_edges(PixelGraph &graph)
-{
-    size_t count = 0;
-
-    for ( PixelGraph::iterator it = graph.begin(), end = graph.end() ; it != end
-              ; ++it ) {
-        count += it->adjsize();
-    }
-
-    return count / 2;
 }
 
 } // namespace Tracer

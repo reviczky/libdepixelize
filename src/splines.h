@@ -49,6 +49,8 @@ public:
     typedef typename std::vector<Path>::iterator iterator;
     typedef typename std::vector<Path>::const_iterator const_iterator;
 
+    Splines() /* = default */ {}
+
     /**
      * There are two levels of optimization. The first level only removes
      * redundant points of colinear points. The second level uses the

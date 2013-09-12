@@ -76,8 +76,11 @@ public:
      * Glib::FileError
      * Gdk::PixbufError
      */
-    //static Splines to_voronoi(const std::string &filename,
-    //                          const Options &options = Options());
+    static Splines to_voronoi(const std::string &filename,
+                              const Options &options = Options());
+
+    static Splines to_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+                              const Options &options = Options());
 
     /**
      * # Exceptions

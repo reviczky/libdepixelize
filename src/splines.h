@@ -31,6 +31,9 @@
 namespace Tracer {
 
 template<typename T>
+class SimplifiedVoronoi;
+
+template<typename T>
 class HomogeneousSplines;
 
 class Splines
@@ -50,6 +53,9 @@ public:
     typedef typename std::vector<Path>::const_iterator const_iterator;
 
     Splines() /* = default */ {}
+
+    template<typename T>
+    Splines(const SimplifiedVoronoi<T> &simplifiedVoronoi);
 
     /**
      * There are two levels of optimization. The first level only removes

@@ -59,6 +59,18 @@ struct SparsePixels
 
 } // namespace Heuristics
 
+Splines Kopf2011::to_voronoi(const std::string &filename,
+                             const Options &options)
+{
+    return to_voronoi(Gdk::Pixbuf::create_from_file(filename), options);
+}
+
+Splines Kopf2011::to_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+                             const Options &options)
+{
+    return Splines(_voronoi<Precision>(buf, options));
+}
+
 Splines Kopf2011::to_splines(const std::string &filename,
                              const Options &options)
 {

@@ -22,6 +22,15 @@
     Lesser General Public License for more details.
 */
 
+#ifdef HAVE_CONFIG_H
+# include <config.h>
+#endif
+
+// Build fix under Inkscape build tree
+#if GLIBMM_DISABLE_DEPRECATED && HAVE_GLIBMM_THREADS_H
+#include <glibmm/threads.h>
+#endif
+
 #include <utility>
 #include <algorithm>
 #include "kopftracer2011.h"

@@ -1,6 +1,14 @@
 set(lib_SRC
   kopftracer2011.cpp)
 
+add_definitions(-Wall
+    -Wextra
+# The two warnings below are disabled because lib2geom will generate a lot of
+# non-libdepixelize related warnings
+#    -Wpedantic
+#    -Weffc++
+)
+
 link_directories(
   ${GDKMM_LIBRARY_DIRS}
   ${2GEOM_LIBRARY_DIRS})

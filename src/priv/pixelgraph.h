@@ -163,14 +163,14 @@ public:
     // Algorithms
     void connectAllNeighbors();
 
-    int toX(Node *n) const
+    int toX(const_iterator n) const
     {
-        return (n - &_nodes[0]) % _width;
+        return (&*n - &_nodes[0]) % _width;
     }
 
-    int toY(Node *n) const
+    int toY(const_iterator n) const
     {
-        return (n - &_nodes[0]) / _width;
+        return (&*n - &_nodes[0]) / _width;
     }
 
     iterator nodeTop(iterator n)

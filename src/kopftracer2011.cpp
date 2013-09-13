@@ -73,24 +73,6 @@ struct SparsePixels
      * Precondition: Must be filled according to Diagonal enum.
      */
     EdgeWeight diagonals[2];
-
-private:
-    enum Axis {
-        X = 0,
-        Y = 1
-    };
-
-    /*
-     * 1 means increment axis (x goes right and y goes bottom).
-     *
-     * -1 means decrement axis.
-     *
-     * second_color could be infered from \p base_it and \p dir, but I don't
-     * want to risk extra calls to graph::node* when the memory layout change
-     */
-    int _weightQuarter(const PixelGraph &graph,
-                       PixelGraph::const_iterator base_it, int (&dir)[2],
-                       unsigned radius, const guint8 (&second_color)[4]);
 };
 
 } // namespace Heuristics
@@ -394,38 +376,59 @@ inline void Heuristics::SparsePixels::operator ()(const PixelGraph &graph,
     for ( int i = 0 ; i != 2 ; ++i )
         diagonals[i].second = 0;
 
-    // ## Iterate over nodes and count them
+    if ( !radius )
+        return;
 
-    /* In old memory layout this item visits previous nodes that may be
-     * already in cache, then it's done first.
-     */
+    // Fix radius/bounds
     {
-        int dir[] = {-1, -1};
-        diagonals[MAIN_DIAGONAL].second
-            += _weightQuarter(graph, diagonals[MAIN_DIAGONAL].first.first, dir,
-                              radius,
-                              diagonals[MAIN_DIAGONAL].first.second->rgba);
+        unsigned x = graph.toX(diagonals[MAIN_DIAGONAL].first.first);
+        unsigned y = graph.toY(diagonals[MAIN_DIAGONAL].first.first);
+        unsigned minor = std::min(x, y);
+        unsigned displace = radius - 1;
+
+        if ( displace > minor ) {
+            displace = minor;
+            radius = displace + 1;
+        }
+
+        displace = radius;
+
+        if ( x + displace >= graph.width() ) {
+            displace = unsigned(graph.width()) - x - 1;
+            radius = displace;
+        }
+
+        if ( y + displace >= graph.height() ) {
+            displace = unsigned(graph.height()) - y - 1;
+            radius = displace;
+        }
     }
+
+    if ( !radius )
+        return;
+
+    // Iterate over nodes and count them
     {
-        int dir[] = {1, -1};
-        diagonals[SECONDARY_DIAGONAL].second
-            += _weightQuarter(graph, diagonals[SECONDARY_DIAGONAL].first.first,
-                              dir, radius,
-                              diagonals[SECONDARY_DIAGONAL].first.second->rgba);
-    }
-    {
-        int dir[] = {-1, 1};
-        diagonals[SECONDARY_DIAGONAL].second
-            += _weightQuarter(graph, diagonals[SECONDARY_DIAGONAL].first.second,
-                              dir, radius,
-                              diagonals[SECONDARY_DIAGONAL].first.first->rgba);
-    }
-    {
-        int dir[] = {1, 1};
-        diagonals[MAIN_DIAGONAL].second
-            += _weightQuarter(graph, diagonals[MAIN_DIAGONAL].first.second, dir,
-                              radius,
-                              diagonals[MAIN_DIAGONAL].first.first->rgba);
+        PixelGraph::const_iterator it = diagonals[MAIN_DIAGONAL].first.first;
+        for ( unsigned i = radius - 1 ; i ; --i )
+            it = graph.nodeTopLeft(it);
+
+        bool invert = false;
+        for ( unsigned i = 0 ; i != 2 * radius ; ++i ) {
+            for ( unsigned j = 0 ; j != 2 * radius ; ++j ) {
+                for ( int k = 0 ; k != 2 ; ++k ) {
+                    diagonals[k].second
+                        += similar_colors(it, diagonals[k].first.first->rgba,
+                                          diagonals[k].first.second->rgba);
+                }
+                it = (invert ? graph.nodeLeft(it) : graph.nodeRight(it));
+            }
+            it = (invert ? graph.nodeRight(it) : graph.nodeLeft(it));
+
+
+            invert = !invert;
+            it = graph.nodeBottom(it);
+        }
     }
 
     int minor = std::min(diagonals[0].second, diagonals[1].second);
@@ -441,33 +444,6 @@ Heuristics::SparsePixels::similar_colors(PixelGraph::const_iterator n,
 {
     using colorspace::similar_colors;
     return similar_colors(n->rgba, a) || similar_colors(n->rgba, b);
-}
-
-inline int
-Heuristics::SparsePixels::_weightQuarter(const PixelGraph &graph,
-                                         PixelGraph::const_iterator it,
-                                         int (&dir)[2], unsigned radius,
-                                         const guint8 (&second_color)[4])
-{
-    int ret = 0;
-
-    const guint8 (&first_color)[4] = it->rgba;
-
-    bool invert = false;
-    for ( unsigned i = 0 ; i != radius ; ++i ) {
-        for ( unsigned j = 0 ; j != radius ; ++j ) {
-            ret += similar_colors(it, first_color, second_color);
-
-            it = invert
-                ? ( (dir[X] > 1) ? graph.nodeLeft(it) : graph.nodeRight(it) )
-                : ( (dir[X] > 1) ? graph.nodeRight(it) : graph.nodeLeft(it) );
-        }
-
-        invert = !invert;
-        it = (dir[Y] > 0) ? graph.nodeBottom(it) : graph.nodeTop(it);
-    }
-
-    return ret;
 }
 
 inline bool Heuristics::islands(PixelGraph::const_iterator a,

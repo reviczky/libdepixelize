@@ -428,7 +428,7 @@ inline void Heuristics::SparsePixels::operator ()(const PixelGraph &graph,
                               diagonals[MAIN_DIAGONAL].first.first->rgba);
     }
 
-    int minor = branchless::min(diagonals[0].second, diagonals[1].second);
+    int minor = std::min(diagonals[0].second, diagonals[1].second);
     for ( int i = 0 ; i != 2 ; ++i )
         diagonals[i].second -= minor;
     std::swap(diagonals[0].second, diagonals[1].second);

@@ -794,13 +794,13 @@ SimplifiedVoronoi<T>
                              PixelGraph::const_iterator d_it,
                              Cell *const cells_it, int x, int y,
                              PointTransform transform,
-                             NodeTransform top,
+                             NodeTransform,
                              NodeTransform topright,
                              NodeTransform right,
                              NodeTransform bottomright,
                              NodeTransform bottom,
                              NodeTransform bottomleft,
-                             NodeTransform left,
+                             NodeTransform,
                              NodeTransform topleft)
 {
     using colorspace::contour_edge;

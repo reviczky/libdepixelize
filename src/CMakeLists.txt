@@ -3,6 +3,8 @@ set(lib_SRC
 
 add_definitions(-Wall
     -Wextra
+    -Wsequence-point
+    -Wnarrowing
 # The two warnings below are disabled because lib2geom will generate a lot of
 # non-libdepixelize related warnings
 #    -Wpedantic

@@ -145,7 +145,6 @@ public:
         return _nodes.rend();
     }
 
-    // Capacity
     size_t size() const
     {
         return _nodes.size();

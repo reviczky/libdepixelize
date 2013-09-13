@@ -16,3 +16,8 @@ target_link_libraries(${PROJECT_NAME}
   ${GDKMM_LIBRARIES}
   ${CMAKE_PROJECT_NAME}
   ${POPT_LIBRARIES})
+
+# Install info
+install(TARGETS "${PROJECT_NAME}"
+    DESTINATION "bin"
+)

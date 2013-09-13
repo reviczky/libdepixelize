@@ -98,7 +98,9 @@ void worker(const typename HomogeneousSplines<T>::Polygon &source,
 }
 
 template<typename T>
-Splines::Splines(const SimplifiedVoronoi<T> &diagram)
+Splines::Splines(const SimplifiedVoronoi<T> &diagram) :
+    _width(diagram.width()),
+    _height(diagram.height())
 {
     _paths.reserve(diagram.size());
 

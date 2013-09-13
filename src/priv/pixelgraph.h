@@ -40,7 +40,7 @@ public:
         /*
          * Hamming weight of \p adj
          */
-        unsigned adjsize()
+        unsigned adjsize() const
         {
             unsigned all[8] = {
                 adj.top,

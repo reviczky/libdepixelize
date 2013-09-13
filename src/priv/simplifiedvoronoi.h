@@ -105,7 +105,6 @@ public:
         return _cells.rend();
     }
 
-    // Capacity
     size_t size() const
     {
         return _cells.size();

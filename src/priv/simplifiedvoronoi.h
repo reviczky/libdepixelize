@@ -124,11 +124,6 @@ private:
     typedef void (*PointTransform)(Point<T> &p, T dx, T dy);
     typedef bool (*NodeTransform)(PixelGraph::const_iterator);
 
-    static Point<T> _midpoint(const Point<T> &p1, const Point<T> p2)
-    {
-        return Point<T>((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
-    }
-
     /**
      * Output is translated by -.5 in each axis. This function fixes this error.
      */
@@ -819,16 +814,16 @@ SimplifiedVoronoi<T>
         Point<T> borderMid = initial;
         {
             transform(borderMid, 1, 1);
-            borderMid = _midpoint(initial, borderMid);
+            borderMid = midpoint(initial, borderMid);
         }
 
         Point<T> vertices[2] = {initial, initial};
         {
             transform(vertices[0], 1, 0);
-            vertices[0] = _adjust(_midpoint(borderMid, vertices[0]), smooth[0]);
+            vertices[0] = _adjust(midpoint(borderMid, vertices[0]), smooth[0]);
 
             transform(vertices[1], 0, 1);
-            vertices[1] = _adjust(_midpoint(borderMid, vertices[1]), smooth[1]);
+            vertices[1] = _adjust(midpoint(borderMid, vertices[1]), smooth[1]);
         }
 
         if ( !smooth[0] ) {
@@ -936,7 +931,7 @@ SimplifiedVoronoi<T>
 
         Point<T> vertex = initial;
         transform(vertex, 1, 1);
-        vertex = _adjust(_midpoint(_midpoint(initial, vertex), initial), true);
+        vertex = _adjust(midpoint(midpoint(initial, vertex), initial), true);
         cells_it->vertices.push_back(vertex);
     } else {
         // Connections don't affect the shape of this squared-like
@@ -944,7 +939,7 @@ SimplifiedVoronoi<T>
 
         Point<T> vertex = initial;
         transform(vertex, 1, 1);
-        vertex = _adjust(_midpoint(initial, vertex));
+        vertex = _adjust(midpoint(initial, vertex));
 
         // compute smoothness
         if ( right(a_it) ) {

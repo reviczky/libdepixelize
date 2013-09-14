@@ -50,6 +50,12 @@ struct Point
 };
 
 template<class T>
+Point<T> midpoint(const Point<T> &a, const Point<T> &b)
+{
+    return Point<T>((a.x + b.x) / 2, (a.y + b.y) / 2);
+}
+
+template<class T>
 inline bool operator==(const Point<T> &lhs, const Point<T> &rhs)
 {
     return

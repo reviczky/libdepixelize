@@ -117,7 +117,10 @@ Geom::Path worker_helper(const std::vector< Point<T> > &source, bool optimize)
             ret.appendNew<Quad>(to_geom_point(*it),
                                 to_geom_point(last_inserted));
         } else {
-            ret.appendNew<Line>(to_geom_point(*it));
+            if ( !weakly_equal(last_inserted, *it) ) {
+                last_inserted = *it;
+                ret.appendNew<Line>(to_geom_point(last_inserted));
+            }
         }
         prev = *it;
     }
@@ -140,7 +143,8 @@ Geom::Path worker_helper(const std::vector< Point<T> > &source, bool optimize)
                 ret.appendNew<Quad>(to_geom_point(*it),
                                     to_geom_point(midpoint(*it, next)));
             } else {
-                ret.appendNew<Line>(to_geom_point(*it));
+                if ( !weakly_equal(last_inserted, *it) )
+                     ret.appendNew<Line>(to_geom_point(*it));
             }
         }
     }

@@ -250,6 +250,11 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
     if (!graph.size())
         return;
 
+    /*
+     * The insertion order of cells is not a big deal. Here I just follow
+     * the order of PixelGraph arrangement.
+     */
+
     // ...the "center" cells first...
     if ( _width > 2 && _height > 2 ) {
         PixelGraph::const_iterator graph_it = graph.begin() + _width + 1;
@@ -802,6 +807,11 @@ SimplifiedVoronoi<T>
     using colorspace::same_color;
 
     const Point<T> initial(x, y);
+
+    /*
+     * The insertion order of points within the cell is very important. You must
+     * follow current practice: Clockwise order.
+     */
 
     if ( bottomright(a_it) ) {
         // this and bottom-right are connected

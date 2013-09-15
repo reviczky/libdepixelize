@@ -56,13 +56,23 @@ Point<T> midpoint(const Point<T> &a, const Point<T> &b)
 }
 
 template<class T>
-inline bool operator==(const Point<T> &lhs, const Point<T> &rhs)
+bool operator==(const Point<T> &lhs, const Point<T> &rhs)
 {
     return
+        /*
+         * Will make a better job identifying which points can be eliminated by
+         * cells union.
+         */
 #ifndef LIBDEPIXELIZE_IS_VERY_WELL_TESTED
         lhs.smooth == rhs.smooth &&
 #endif // LIBDEPIXELIZE_IS_VERY_WELL_TESTED
         lhs.x == rhs.x && lhs.y == rhs.y;
+}
+
+template<class T>
+bool weakly_equal(const Point<T> &a, const Point<T> &b)
+{
+    return a.x == b.x && a.y == b.y;
 }
 
 } // namespace Tracer

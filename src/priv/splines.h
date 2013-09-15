@@ -27,8 +27,51 @@
 
 #include "../splines.h"
 #include "homogeneoussplines.h"
+#include <limits>
 
 namespace Tracer {
+
+template<typename T>
+bool collinear(Point<T> a, Point<T> b, Point<T> c)
+{
+    T dx[] = {
+        c.x - b.x,
+        b.x - a.x
+    };
+    T dy[] = {
+        c.y - b.y,
+        b.y - a.y
+    };
+    /*
+     * Compilers can optimize dead code and we don't have C++11's std::true_type
+     * to separate implementations.
+     */
+    if ( std::numeric_limits<T>::has_infinity ) {
+        T m[] = {
+            dy[0] / dx[0],
+            dy[1] / dx[1]
+        };
+
+        for ( int i = 0 ; i != 2 ; ++i ) {
+            if ( m[i] == - std::numeric_limits<T>::infinity() )
+                m[i] = std::numeric_limits<T>::infinity();
+        }
+
+        return m[0] == m[1];
+    } else {
+        T m[] = {
+            dy[0] / dx[0],
+            dy[1] / dx[1]
+        };
+
+        if ( dx[0] == 0 || dx[1] == 0 ) {
+            for ( int i = 0 ; i != 2 ; ++i )
+                m[i] = dx[i] / dy[i];
+        }
+
+        return m[0] == m[1];
+    }
+}
 
 template<class T>
 Geom::Point to_geom_point(Point<T> p)
@@ -44,32 +87,61 @@ Geom::Path worker_helper(const std::vector< Point<T> > &source, bool optimize)
     typedef typename std::vector< Point<T> >::const_iterator iterator;
 
     iterator it = source.begin();
-    Geom::Path ret(to_geom_point((source.back() + *it) / 2));
+    const iterator end = --source.end(); // See below
 
-    for ( iterator end = --source.end() ; it != end ; ++it ) {
+    Point<T> last_inserted = it->smooth ? midpoint(source.back(), *it) : *it;
+    Geom::Path ret(to_geom_point(last_inserted));
+
+    if ( it->smooth ) {
+        Point<T> middle = (*it + *(it + 1)) / 2;
+        ret.appendNew<Quad>(to_geom_point(*it), to_geom_point(middle));
+    }
+
+    Point<T> prev = *it;
+    for ( ++it ; it != end ; ++it ) {
+        // The reason why end must be --source.end()
         Point<T> next = *(it + 1);
-        Point<T> middle = (*it + next) / 2;
 
-        if ( !it->smooth ) {
-            // TODO: remove redundant colinear points
-            ret.appendNew<Line>(Geom::Point(it->x, it->y));
-            ret.appendNew<Line>(Geom::Point(middle.x, middle.y));
-        } else {
-            ret.appendNew<Quad>(Geom::Point(it->x, it->y),
-                                Geom::Point(middle.x, middle.y));
+        if ( collinear(prev.smooth ? midpoint(prev, *it) : prev,
+                       *it,
+                       next.smooth ? midpoint(*it, next) : next ) ) {
+            prev = *it;
+            continue;
         }
+
+        if ( it->smooth ) {
+            if ( !weakly_equal(last_inserted, midpoint(prev, *it)) )
+                ret.appendNew<Line>(to_geom_point(midpoint(prev, *it)));
+
+            last_inserted = midpoint(*it, next);
+            ret.appendNew<Quad>(to_geom_point(*it),
+                                to_geom_point(last_inserted));
+        } else {
+            ret.appendNew<Line>(to_geom_point(*it));
+        }
+        prev = *it;
     }
 
     {
+        /*
+         * This circular-like pattern creates this noisy repetitive code
+         *
+         * I don't know if I typed enough about lambdas in my comments
+         */
         Point<T> next = source.front();
-        Point<T> middle = (*it + next) / 2;
 
-        if ( !it->smooth ) {
-            ret.appendNew<Line>(Geom::Point(it->x, it->y));
-            ret.appendNew<Line>(Geom::Point(middle.x, middle.y));
-        } else {
-            ret.appendNew<Quad>(Geom::Point(it->x, it->y),
-                                Geom::Point(middle.x, middle.y));
+        if ( !collinear(prev.smooth ? midpoint(prev, *it) : prev,
+                        *it,
+                        next.smooth ? midpoint(*it, next) : next) ) {
+            if ( it->smooth ) {
+                if ( !weakly_equal(last_inserted, midpoint(prev, *it)) )
+                    ret.appendNew<Line>(to_geom_point(midpoint(prev, *it)));
+
+                ret.appendNew<Quad>(to_geom_point(*it),
+                                    to_geom_point(midpoint(*it, next)));
+            } else {
+                ret.appendNew<Line>(to_geom_point(*it));
+            }
         }
     }
 

@@ -215,7 +215,7 @@ private:
      * code base 4 times smaller and bugs will be MUCH MUCH difficult to hide.
      *
      * Some maintainers may go mad because the level extra level of
-     * abstracation.
+     * abstraction.
      *
      * "All problems in computer science can be solved by another level of
      *  indirection, except for the problem of too many layers of indirection."
@@ -271,7 +271,7 @@ SimplifiedVoronoi<T>::SimplifiedVoronoi(const PixelGraph &graph) :
                 // Bottom-left
                 _complexBottomLeft(graph, graph_it, cells_it, j, i);
             }
-            // After the previous loop, 'it' is poiting to the last cell from
+            // After the previous loop, 'it' is pointing to the last cell from
             // the row.
             // Go south, then first node in the row (increment 'it' by 1)
             // Go to the second node in the line (increment 'it' by 1)

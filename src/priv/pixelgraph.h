@@ -378,7 +378,7 @@ inline void PixelGraph::connectAllNeighbors()
 
                 it = nodeRight(it);
             }
-            // After the previous loop, 'it' is poiting to the last node from
+            // After the previous loop, 'it' is pointing to the last node from
             // the row.
             // Go south, then first node in the row (increment 'it' by 1)
             // Go to the second node in the line (increment 'it' by 1)

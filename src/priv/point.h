@@ -30,9 +30,9 @@ namespace Tracer {
 template<class T>
 struct Point
 {
-    Point() {}
-    Point(T x, T y) : x(x), y(y) {}
-    Point(T x, T y, bool smooth) : smooth(smooth), x(x), y(y) {}
+    Point() : visible(true) {}
+    Point(T x, T y) : visible(true), x(x), y(y) {}
+    Point(T x, T y, bool smooth) : smooth(smooth), visible(true), x(x), y(y) {}
 
     Point operator+(const Point &rhs) const
     {
@@ -44,7 +44,22 @@ struct Point
         return Point(x / foo, y / foo);
     }
 
+    Point invisible() const
+    {
+        Point p = *this;
+        p.visible = false;
+        return p;
+    }
+
     bool smooth;
+
+    /**
+     * By default, all points are visible, but the poor amount of information
+     * that B-Splines (libdepixelize-specific) allows us to represent forces us
+     * to create additional points. But... these additional points don't need to
+     * be visible.
+     */
+    bool visible;
 
     T x, y;
 };

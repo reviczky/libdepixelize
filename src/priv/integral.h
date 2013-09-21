@@ -33,11 +33,11 @@ namespace Tracer {
  * Compute the integral numerically using Gaussian Quadrature rule with
  * \p samples number of samples.
  */
-template<class F>
-Geom::Coord integral(F f, Geom::Coord begin, Geom::Coord end, unsigned samples)
+template<class T, class F>
+Geom::Coord integral(F f, T begin, T end, unsigned samples)
 {
-    Geom::Coord ret = 0;
-    const Geom::Coord width = (end - begin) / samples;
+    T ret = 0;
+    const T width = (end - begin) / samples;
 
     for ( unsigned i = 0 ; i != samples ; ++i )
         ret += width * f(begin + width * (i + .5));

@@ -32,49 +32,9 @@
 #include <limits>
 #include <cmath>
 
+#include <iostream>
+
 namespace Tracer {
-
-template<typename T>
-bool collinear(Point<T> a, Point<T> b, Point<T> c)
-{
-    T dx[] = {
-        c.x - b.x,
-        b.x - a.x
-    };
-    T dy[] = {
-        c.y - b.y,
-        b.y - a.y
-    };
-    /*
-     * Compilers can optimize dead code and we don't have C++11's std::true_type
-     * to separate implementations.
-     */
-    if ( std::numeric_limits<T>::has_infinity ) {
-        T m[] = {
-            dy[0] / dx[0],
-            dy[1] / dx[1]
-        };
-
-        for ( int i = 0 ; i != 2 ; ++i ) {
-            if ( m[i] == - std::numeric_limits<T>::infinity() )
-                m[i] = std::numeric_limits<T>::infinity();
-        }
-
-        return m[0] == m[1];
-    } else {
-        T m[] = {
-            dy[0] / dx[0],
-            dy[1] / dx[1]
-        };
-
-        if ( dx[0] == 0 || dx[1] == 0 ) {
-            for ( int i = 0 ; i != 2 ; ++i )
-                m[i] = dx[i] / dy[i];
-        }
-
-        return m[0] == m[1];
-    }
-}
 
 template<class T>
 Geom::Point to_geom_point(Point<T> p)
@@ -82,553 +42,85 @@ Geom::Point to_geom_point(Point<T> p)
     return Geom::Point(p.x, p.y);
 }
 
-inline
-Geom::Coord smoothness_energy(Geom::Point a, Geom::Point b, Geom::Point c)
+template<class T>
+T smoothness_energy(Point<T> c0, Point<T> c1, Point<T> c2)
 {
-    using Geom::Coord;
-    using Geom::X;
-    using Geom::Y;
+    Point<T> p0 = midpoint(c0, c1);
+    Point<T> p2 = midpoint(c1, c2);
+    Curvature<T> cur(p0, c1, p2);
 
-    /*Geom::Point p[] = {
-        a,
-        b,
-        c
-    };*/
-    Geom::QuadraticBezier p = Geom::QuadraticBezier(a, b, c).subdivide(.5)
-        .first;
-
-    Curvature cur(p[0], p[1], p[2]);
-    //Curvature cur(a, b, c);
-
-    return integral(cur, 0.8, 1.2, 8);
-
-    /*Coord m0 = (p[1][Y] - p[0][Y]) / (p[1][X] - p[0][X]);
-    Coord m1 = - 1 / m0;
-    Coord x = (p[2][Y] - p[0][Y] + p[0][X] * m0 + p[2][X] * - m1) / (m0 - m1);
-    Coord y = m0 * (x-p[0][X]) + p[0][Y];
-    Coord h = distance(Geom::Point(x, y), p[2]);
-
-    Coord a_ = distance(p[0], p[1]);
-
-    Coord k = h / (2 * a_ * a_);
-
-    return k;*/
-
-    /*Coord sides[] = {
-        sqrt(pow(b[X] - a[X], 2) + pow(b[Y] - a[Y], 2)),
-        sqrt(pow(c[X] - b[X], 2) + pow(c[Y] - b[Y], 2)),
-        sqrt(pow(c[X] - a[X], 2) + pow(c[Y] - a[Y], 2))
-    };
-
-    // The semiperimeter
-    Coord s = (sides[0] + sides[1] + sides[2]) / 2;
-
-    Coord circumradius = (sides[0] * sides[1] * sides[2])
-        / (4 * sqrt(s * (sides[0] + sides[1] - s) * (sides[0] + sides[2] - s)
-                    * (sides[1] + sides[2] - s)));
-
-    return circumradius;*/
-
-    /*Geom::Coord det = a[X] * b[Y] + a[Y] * c[X] + b[X] * c[Y]
-        - a[X] * c[Y] - a[Y] * b[X] - b[Y] * c[X];
-
-    return det / 2;*/
+    return std::abs(integral<T>(cur, 0, 1, 16));
 }
 
-inline
-Geom::Coord positional_energy(Geom::Point guess, Geom::Point initial)
+template<class T>
+T positional_energy(Point<T> guess, Point<T> initial)
 {
-    using Geom::X;
-    using Geom::Y;
     using std::pow;
 
-    return pow(pow(guess[X] - initial[X], 2)
-               + pow(guess[Y] - initial[Y], 2), 2);
+    return pow(pow(guess.x - initial.x, 2)
+               + pow(guess.y - initial.y, 2), 2);
 }
-
-/**
- * \p curve **MUST** be a quadratic Bézier curve or a line segment
- */
-inline
-Geom::Point second_point(Geom::Curve const &curve)
-{
-    typedef Geom::LineSegment Line;
-    typedef Geom::QuadraticBezier Quad;
-
-    Quad const *q = dynamic_cast<Quad const*>(&curve);
-    if ( q ) {
-        return (*q)[1];
-    } else {
-        Line const &l = *static_cast<Line const*>(&curve);
-        return l[1];
-    }
-}
-
-/**
- * \p curve **MUST** be a quadratic Bézier curve or a line segment
- */
-inline
-Geom::Point rsecond_point(Geom::Curve const &curve)
-{
-    typedef Geom::LineSegment Line;
-    typedef Geom::QuadraticBezier Quad;
-
-    Quad const *q = dynamic_cast<Quad const*>(&curve);
-    if ( q ) {
-        return (*q)[1];
-    } else {
-        Line const &l = *static_cast<Line const*>(&curve);
-        return l[0];
-    }
-}
-
-/**
- * The path **MUST** contain only quadratic Bézier and line segments.
- */
-inline
-Geom::Point third_point(Geom::Path::iterator it)
-{
-    Geom::QuadraticBezier const *q
-        = dynamic_cast<Geom::QuadraticBezier const*>(&*it);
-
-    if ( q )
-        return (*q)[2];
-    else
-        return second_point(*++it);
-}
-
-/**
- * This function will help you if you want to replace the curve pointed by \p it
- * with curve \p c. This function will do this AND will update the initial point
- * of the next element to be equal to the final point of \p c.
- *
- * The path **MUST** contain only quadratic Bézier and line segments. Also,
- * (\p it + 1) **MUST** be in the [begin, end) range.
- */
-inline
-void replace(Geom::Path &path, Geom::Path::iterator it, Geom::Curve const &c)
-{
-    Geom::Path::iterator next = it;
-    ++next;
-
-    Geom::Path newPath(it->initialPoint());
-    newPath.insert(newPath.end(), c);
-
-    {
-        // TODO: replace by auto_ptr
-        boost::shared_ptr<Geom::Curve> c1(next->duplicate());
-        c1->setInitial(c.finalPoint());
-        newPath.insert(newPath.end(), *c1);
-    }
-
-    path.replace(it, ++next, newPath.begin(), newPath.end());
-}
-
-/*inline
-Geom::Path::iterator next(Geom::Path::iterator it)
-{
-    return ++it;
-}*/
 
 /**
  * Kopf-Lischinski simple relaxation procedure: a random new offset position
  * within a small radius around its current location.
  *
  * The small radius is not revealed. I chose the empirically determined value of
- * 0.5. New tests can give a better value for "small". I believe this value
+ * 0.125. New tests can give a better value for "small". I believe this value
  * showed up because the optimization sharply penalize larger deviations.
  */
-inline
-Geom::Point optimization_guess(Geom::Point p)
+template<class T>
+Point<T> optimization_guess(Point<T> p)
 {
-    using Geom::Coord;
-
     // See the value explanation in the function documentation.
-    Coord radius = 0.125;
+    T radius = 0.125;
 
-    Coord d[] = {
-        (Coord(std::rand()) / RAND_MAX) * radius * 2  - radius,
-        (Coord(std::rand()) / RAND_MAX) * radius * 2  - radius
+    T d[] = {
+        (T(std::rand()) / RAND_MAX) * radius * 2  - radius,
+        (T(std::rand()) / RAND_MAX) * radius * 2  - radius
     };
 
-    return p + Geom::Point(d[0], d[1]);
+    return p + Point<T>(d[0], d[1]);
 }
 
-inline
-Geom::Path optimize(const Geom::Path &path)
+template<class T>
+std::vector< Point<T> > optimize(const std::vector< Point<T> > &path)
 {
-    using Geom::Coord;
+    typedef std::vector< Point<T> > Path;
 
-    // Energy is <smoothness, positional>
-    typedef std::pair<Coord, Coord> Energy;
+    Path ret = path;
 
-    typedef std::vector<Energy> Energies;
-    typedef Geom::LineSegment Line;
-    typedef Geom::QuadraticBezier Quad;
+    /* Values chosen by test
+     * TODO: make values configurable via function parameters. */
+    const unsigned iterations = 4;
+    const unsigned nguess_per_iteration = 4;
 
-    if ( !path.size() )
-        return path;
+    for ( unsigned i = 0 ; i != iterations ; ++i ) {
+        /* This iteration is not something to worry about, because the smallest
+         * path has size 4. */
+        for ( typename Path::size_type j = 1 ; j + 1 != ret.size() ; ++j ) {
+            if ( !ret[j].visible || !ret[j].smooth )
+                continue;
 
-    Geom::Path ret = path;
-    Energies energies;
+            if ( !ret[j+1].visible || !ret[j-1].visible )
+                continue;
 
-    // still may resize, but the total number of resizes may decrease
-    energies.reserve(ret.size());
+            for ( unsigned k = 0 ; k != nguess_per_iteration ; ++k ) {
+                Point<T> guess = optimization_guess(ret[j]);
 
-    // Init energies, then we can have a value to compare and optimize
-    {
-        {
-            Coord s = smoothness_energy(ret.finalPoint(), ret.initialPoint(),
-                                        second_point(ret.front()));
-            energies.push_back(Energy(s, 0));
-        }
+                T s = smoothness_energy(ret[j-1], guess, ret[j+1]);
+                T p = positional_energy(guess, path[j]);
 
-        for ( Geom::Path::size_type i = 0 ; i + 1 != ret.size() ; ++i ) {
-            Quad const *q = dynamic_cast<Quad const*>(&ret[i]);
-            if ( q ) {
-                Coord s = smoothness_energy((*q)[0], (*q)[1], (*q)[2]);
-                energies.push_back(Energy(s, 0));
+                T e = s + p;
 
-                s = smoothness_energy((*q)[1], (*q)[2], second_point(ret[i+1]));
-                energies.push_back(Energy(s, 0));
-            } else {
-                /* Kopf-Lischinski algorithm only generates line segments and
-                 * Quadratic Bézier curves, then a static_cast is safe here. */
-                Line const &l = *static_cast<Line const*>(&ret[i]);
+                T prev_e = smoothness_energy(ret[j-1], ret[j], ret[j+1])
+                    + positional_energy(ret[j], path[j]);
 
-                Coord s = smoothness_energy(l[0], l[1], second_point(ret[i+1]));
-                energies.push_back(Energy(s, 0));
-            }
-        }
-
-        Quad const *q = dynamic_cast<Quad const*>(&ret.back());
-        if ( q ) {
-            Coord s = smoothness_energy((*q)[0], (*q)[1], (*q)[2]);
-            energies.push_back(Energy(s, 0));
-
-            s = smoothness_energy((*q)[1], (*q)[2], ret.initialPoint());
-            energies.push_back(Energy(s, 0));
-        } else {
-            Line const &l = *static_cast<Line const*>(&ret.back());
-
-            Coord s = smoothness_energy(l[0], l[1], ret.initialPoint());
-            energies.push_back(Energy(s, 0));
-        }
-    }
-
-    // TODO: move the number of iterations to a configurable function parameter
-    // TODO: separate the number of iterations and the number of guesses per iteration
-    const int iterations = 8;
-    const int nguess_per_iteration = 4;
-
-#define MOOT
-
-    // Iterate over nodes and optimize each one locally
-    for ( int i = 0 ; i != iterations ; ++i ) {
-        /* TODO: Iteration on j could be done backwards to avoid iterator
-         * invalidation, but current internal implementation of 2geom just uses
-         * an index and indexes are not invalidated. It's a lame excuse and this
-         * change must occur. Anyway, 2geom could have better documentation
-         * about its iterators. Another final note: I don't understand why the
-         * iterator is not a random access iterator given the internal
-         * implementation just store an index. */
-        Geom::Path::iterator j = ret.begin();
-        Geom::Path::const_iterator j2 = path.begin();
-
-        Energies::size_type k = 0;
-
-        /* TODO: this shit is huge and the _almost_ same code is being repeated
-         * three times. REFACTOR IT! */
-        for ( int l = 0 ; l != nguess_per_iteration ; ++l ) {
-            Geom::Point original = path.initialPoint();
-            Geom::Point guess = optimization_guess(ret.initialPoint());
-
-            Coord e = energies[k].first + energies[k].second
-#ifdef MOOT
-                + energies[k+1].first + energies[energies.size()-1].first
-#endif
-                ;
-
-            Energy new_e(smoothness_energy(ret.finalPoint(), guess,
-                                           second_point(ret.front())),
-                         positional_energy(guess, original));
-
-            Coord new_e_next = smoothness_energy(guess,
-                                                 second_point(ret.front()),
-                                                 third_point(ret.begin()));
-
-            Coord new_e_prev = smoothness_energy(rsecond_point(ret.back()),
-                                                 ret.finalPoint(), guess);
-
-            Coord new_e_value = new_e.first
-#ifdef MOOT
-                + new_e_next + new_e_prev
-#endif
-                + new_e.second;
-
-            if ( e > new_e_value ) {
-                boost::shared_ptr<Geom::Curve> c(ret.front().duplicate());
-                c->setInitial(guess);
-                ret.replace(ret.begin(), *c);
-                energies[k] = new_e;
-                energies[k+1].first = new_e_next;
-                energies[energies.size()-1].first = new_e_prev;
-            }
-        }
-        ++k;
-
-        Geom::Point prev_prev_point = ret.finalPoint();
-
-        for ( Geom::Path::iterator end = --ret.end() ; j != end
-                  ; ++j, ++j2, ++k ) {
-            Geom::Path::iterator next = j;
-            ++next;
-
-            Quad const *q = dynamic_cast<Quad const*>(&*j);
-            if ( q ) {
-                Quad const &original_q = *static_cast<Quad const*>(&*j2);
-                Quad new_q((*q)[0], (*q)[1], (*q)[2]);
-
-                for ( int l = 0 ; l != nguess_per_iteration ; ++l ) {
-                    Geom::Point original = original_q[1];
-                    Geom::Point guess = optimization_guess((*q)[1]);
-
-                    Coord e = energies[k].first + energies[k].second
-#ifdef MOOT
-                        + energies[k+1].first + energies[k-1].first
-#endif
-                        ;
-
-                    Energy new_e(smoothness_energy((*q)[0], guess, (*q)[2]),
-                                 positional_energy(guess, original));
-
-                    Coord new_e_next = smoothness_energy(guess, (*q)[2],
-                                                         second_point(*next));
-
-                    Coord new_e_prev
-                        = smoothness_energy(prev_prev_point, (*q)[0], guess);
-
-                    Coord new_e_value = new_e.first
-#ifdef MOOT
-                        + new_e_next + new_e_prev
-#endif
-                        + new_e.second;
-
-                    if ( e > new_e_value ) {
-                        new_q.setPoint(1, guess);
-                        ret.replace(j, new_q);
-                        q = static_cast<Quad const*>(&*j);
-                        energies[k] = new_e;
-                        energies[k+1].first = new_e_next;
-                        energies[k-1].first = new_e_prev;
-                    }
-                }
-                ++k;
-
-                for ( int l = 0 ; l != nguess_per_iteration ; ++l ) {
-                    Geom::Point original = original_q[2];
-                    Geom::Point guess = optimization_guess((*q)[2]);
-
-                    Coord e = energies[k].first + energies[k].second
-#ifdef MOOT
-                        + energies[k+1].first + energies[k-1].first
-#endif
-                        ;
-
-                    Energy new_e(smoothness_energy((*q)[1], guess,
-                                                   second_point(*next)),
-                                 positional_energy(guess, original));
-
-                    Coord new_e_next = smoothness_energy(guess,
-                                                         second_point(*next),
-                                                         third_point(next));
-
-                    Coord new_e_prev = smoothness_energy((*q)[0], (*q)[1],
-                                                         guess);
-
-                    Coord new_e_value = new_e.first
-#ifdef MOOT
-                        + new_e_next + new_e_prev
-#endif
-                        + new_e.second;
-
-                    if ( e > new_e_value ) {
-                        new_q.setPoint(2, guess);
-                        replace(ret, j, new_q);
-                        q = static_cast<Quad const*>(&*j);
-                        energies[k] = new_e;
-                        energies[k+1].first = new_e_next;
-                        energies[k-1].first = new_e_prev;
-                    }
-                }
-
-                prev_prev_point = (*q)[1];
-            } else {
-                Line const *line = static_cast<Line const*>(&*j);
-                Line const &original_line = *static_cast<Line const*>(&*j2);
-                Line new_line((*line)[0], (*line)[1]);
-
-                for ( int l = 0 ; l != nguess_per_iteration ; ++l ) {
-                    Geom::Point original = original_line[1];
-                    Geom::Point guess = optimization_guess((*line)[1]);
-
-                    Coord e = energies[k].first + energies[k].second
-#ifdef MOOT
-                        + energies[k+1].first + energies[k-1].first
-#endif
-                        ;
-
-                    Energy new_e(smoothness_energy((*line)[0], guess,
-                                                   second_point(*next)),
-                                 positional_energy(guess, original));
-
-                    Coord new_e_next = smoothness_energy(guess,
-                                                         second_point(*next),
-                                                         third_point(next));
-
-                    Coord new_e_prev
-                        = smoothness_energy(prev_prev_point, (*line)[0], guess);
-
-                    Coord new_e_value = new_e.first
-#ifdef MOOT
-                        + new_e_next + new_e_prev
-#endif
-                        + new_e.second;
-
-                    if ( e > new_e_value ) {
-                        new_line.setPoint(1, guess);
-                        replace(ret, j, new_line);
-                        line = static_cast<Line const*>(&*j);
-                        energies[k] = new_e;
-                        energies[k+1].first = new_e_next;
-                        energies[k-1].first = new_e_prev;
-                    }
-                }
-
-                prev_prev_point = (*line)[0];
-            }
-        }
-
-        {
-            Geom::Path::iterator next = ret.begin();
-
-            Quad const *q = dynamic_cast<Quad const*>(&*j);
-            if ( q ) {
-                Quad const &original_q = *static_cast<Quad const*>(&*j2);
-                Quad new_q((*q)[0], (*q)[1], (*q)[2]);
-
-                for ( int l = 0 ; l != nguess_per_iteration ; ++l ) {
-                    Geom::Point original = original_q[1];
-                    Geom::Point guess = optimization_guess((*q)[1]);
-
-                    Coord e = energies[k].first + energies[k].second
-#ifdef MOOT
-                        + energies[k+1].first + energies[k-1].first
-#endif
-                        ;
-
-                    Energy new_e(smoothness_energy((*q)[0], guess, (*q)[2]),
-                                 positional_energy(guess, original));
-
-                    Coord new_e_next = smoothness_energy(guess, (*q)[2],
-                                                         second_point(*next));
-
-                    Coord new_e_prev
-                        = smoothness_energy(prev_prev_point, (*q)[0], guess);
-
-                    Coord new_e_value = new_e.first
-#ifdef MOOT
-                        + new_e_next + new_e_prev
-#endif
-                        + new_e.second;
-
-                    if ( e > new_e_value ) {
-                        new_q.setPoint(1, guess);
-                        ret.replace(j, new_q);
-                        q = static_cast<Quad const*>(&*j);
-                        energies[k] = new_e;
-                        energies[k+1].first = new_e_next;
-                        energies[k-1].first = new_e_prev;
-                    }
-                }
-                ++k;
-
-                for ( int l = 0 ; l != nguess_per_iteration ; ++l ) {
-                    Geom::Point original = original_q[2];
-                    Geom::Point guess = optimization_guess((*q)[2]);
-
-                    Coord e = energies[k].first + energies[k].second
-#ifdef MOOT
-                        + energies[0].first + energies[k-1].first
-#endif
-                        ;
-
-                    Energy new_e(smoothness_energy((*q)[1], guess,
-                                                   next->initialPoint()),
-                                 positional_energy(guess, original));
-
-                    Coord new_e_next = smoothness_energy(guess,
-                                                         next->initialPoint(),
-                                                         second_point(*next));
-
-                    Coord new_e_prev = smoothness_energy((*q)[0], (*q)[1],
-                                                         guess);
-
-                    Coord new_e_value = new_e.first
-#ifdef MOOT
-                        + new_e_next + new_e_prev
-#endif
-                        + new_e.second;
-
-                    if ( e > new_e_value ) {
-                        new_q.setPoint(2, guess);
-                        ret.replace(j, new_q);
-                        q = static_cast<Quad const*>(&*j);
-                        energies[k] = new_e;
-                        energies[0].first = new_e_next;
-                        energies[k-1].first = new_e_prev;
-                    }
-                }
-            } else {
-                Line const *line = static_cast<Line const*>(&*j);
-                Line const &original_line = *static_cast<Line const*>(&*j2);
-                Line new_line((*line)[0], (*line)[1]);
-
-                for ( int l = 0 ; l != nguess_per_iteration ; ++l ) {
-                    Geom::Point original = original_line[1];
-                    Geom::Point guess = optimization_guess((*line)[1]);
-
-                    Coord e = energies[k].first + energies[k].second
-#ifdef MOOT
-                        + energies[0].first + energies[k-1].first
-#endif
-                        ;
-
-                    Energy new_e(smoothness_energy((*line)[0], guess,
-                                                   next->initialPoint()),
-                                 positional_energy(guess, original));
-
-                    Coord new_e_next = smoothness_energy(guess,
-                                                         next->initialPoint(),
-                                                         second_point(*next));
-
-                    Coord new_e_prev
-                        = smoothness_energy(prev_prev_point, (*line)[0], guess);
-
-                    Coord new_e_value = new_e.first
-#ifdef MOOT
-                        + new_e_next + new_e_prev
-#endif
-                        + new_e.second;
-
-                    if ( e > new_e_value ) {
-                        new_line.setPoint(1, guess);
-                        ret.replace(j, new_line);
-                        line = static_cast<Line const*>(&*j);
-                        energies[k] = new_e;
-                        energies[0].first = new_e_next;
-                        energies[k-1].first = new_e_prev;
-                    }
+                if ( prev_e > e ) {
+                    // We don't want to screw other metadata, then we manually
+                    // assign the new coords
+                    ret[j].x = guess.x;
+                    ret[j].y = guess.y;
                 }
             }
         }
@@ -637,78 +129,75 @@ Geom::Path optimize(const Geom::Path &path)
     return ret;
 }
 
+/**
+ * Maybe the pass-by-value and then move idiom should be more efficient. But all
+ * this is inlinable and we're not even in C++11 yet.
+ */
 template<class T>
-Geom::Path worker_helper(const std::vector< Point<T> > &source, bool optimize)
+Geom::Path worker_helper(const std::vector< Point<T> > &source1, bool optimize)
 {
     typedef Geom::LineSegment Line;
     typedef Geom::QuadraticBezier Quad;
     typedef typename std::vector< Point<T> >::const_iterator iterator;
 
+    std::vector< Point<T> > source;
+
+    if ( optimize )
+        source = Tracer::optimize(source1);
+    else
+        source = source1;
+
     iterator it = source.begin();
-    const iterator end = --source.end(); // See below
+    Point<T> prev = source.back();
+    Geom::Path ret(to_geom_point(midpoint(prev, *it)));
 
-    Point<T> last_inserted = it->smooth ? midpoint(source.back(), *it) : *it;
-    Geom::Path ret(to_geom_point(last_inserted));
-
-    if ( it->smooth ) {
-        Point<T> middle = (*it + *(it + 1)) / 2;
-        ret.appendNew<Quad>(to_geom_point(*it), to_geom_point(middle));
-    }
-
-    Point<T> prev = *it;
-    for ( ++it ; it != end ; ++it ) {
-        // The reason why end must be --source.end()
-        Point<T> next = *(it + 1);
-
-        if ( collinear(prev.smooth ? midpoint(prev, *it) : prev,
-                       *it,
-                       next.smooth ? midpoint(*it, next) : next ) ) {
+    for ( iterator end = --source.end() ; it != end ; ++it ) {
+        // remove redundant points
+        if ( !it->visible ) {
             prev = *it;
             continue;
         }
 
-        if ( it->smooth ) {
-            if ( !weakly_equal(last_inserted, midpoint(prev, *it)) )
-                ret.appendNew<Line>(to_geom_point(midpoint(prev, *it)));
-
-            last_inserted = midpoint(*it, next);
-            ret.appendNew<Quad>(to_geom_point(*it),
-                                to_geom_point(last_inserted));
-        } else {
-            if ( !weakly_equal(last_inserted, *it) ) {
-                last_inserted = *it;
-                ret.appendNew<Line>(to_geom_point(last_inserted));
+        if ( !prev.visible ) {
+            Geom::Point middle = to_geom_point(midpoint(prev, *it));
+            if ( ret.finalPoint() != middle ) {
+                // All generated invisible points are straight lines
+                ret.appendNew<Line>(middle);
             }
         }
+
+        Point<T> next = *(it + 1);
+        Point<T> middle = midpoint(*it, next);
+
+        if ( !it->smooth ) {
+            ret.appendNew<Line>(Geom::Point(it->x, it->y));
+            ret.appendNew<Line>(Geom::Point(middle.x, middle.y));
+        } else {
+            ret.appendNew<Quad>(Geom::Point(it->x, it->y),
+                                Geom::Point(middle.x, middle.y));
+        }
+
         prev = *it;
     }
 
-    {
-        /*
-         * This circular-like pattern creates this noisy repetitive code
-         *
-         * I don't know if I typed enough about lambdas in my comments
-         */
+    if ( it->visible ) {
+        if ( !prev.visible ) {
+            Geom::Point middle = to_geom_point(midpoint(prev, *it));
+            if ( ret.finalPoint() != middle )
+                ret.appendNew<Line>(middle);
+        }
+
         Point<T> next = source.front();
+        Point<T> middle = (*it + next) / 2;
 
-        if ( !collinear(prev.smooth ? midpoint(prev, *it) : prev,
-                        *it,
-                        next.smooth ? midpoint(*it, next) : next) ) {
-            if ( it->smooth ) {
-                if ( !weakly_equal(last_inserted, midpoint(prev, *it)) )
-                    ret.appendNew<Line>(to_geom_point(midpoint(prev, *it)));
-
-                ret.appendNew<Quad>(to_geom_point(*it),
-                                    to_geom_point(midpoint(*it, next)));
-            } else {
-                if ( !weakly_equal(last_inserted, *it) )
-                     ret.appendNew<Line>(to_geom_point(*it));
-            }
+        if ( !it->smooth ) {
+            ret.appendNew<Line>(Geom::Point(it->x, it->y));
+            ret.appendNew<Line>(Geom::Point(middle.x, middle.y));
+        } else {
+            ret.appendNew<Quad>(Geom::Point(it->x, it->y),
+                                Geom::Point(middle.x, middle.y));
         }
     }
-
-    if ( optimize )
-        return Tracer::optimize(ret);
 
     return ret;
 }

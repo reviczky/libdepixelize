@@ -100,7 +100,7 @@ public:
                               const Options &options = Options());
 
 private:
-    typedef double Precision;
+    typedef Geom::Coord Precision;
 
     template<class T>
     static SimplifiedVoronoi<T> _voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,

@@ -32,8 +32,6 @@
 #include <limits>
 #include <cmath>
 
-#include <iostream>
-
 namespace Tracer {
 
 template<class T>

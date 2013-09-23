@@ -90,6 +90,12 @@ bool weakly_equal(const Point<T> &a, const Point<T> &b)
     return a.x == b.x && a.y == b.y;
 }
 
+template<class T>
+Geom::Point to_geom_point(Point<T> p)
+{
+    return Geom::Point(p.x, p.y);
+}
+
 } // namespace Tracer
 
 #endif // LIBDEPIXELIZE_TRACER_POINT_H

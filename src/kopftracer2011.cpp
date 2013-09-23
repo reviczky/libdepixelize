@@ -146,6 +146,12 @@ SimplifiedVoronoi<T> Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &b
     graph.checkConsistency();
 #endif
 
+    _remove_puzzle_pattern(graph);
+
+#ifndef NDEBUG
+    graph.checkConsistency();
+#endif
+
     return SimplifiedVoronoi<T>(graph);
 }
 
@@ -306,6 +312,33 @@ void Kopf2011::_remove_crossing_edges_unsafe(PixelGraph &graph,
                 diagonals[1].first.second->adj.topright = 0;
             }
         }
+    }
+}
+
+inline
+void Kopf2011::_remove_puzzle_pattern(PixelGraph &graph)
+{
+    if ( graph.width() < 2 || graph.height() < 2 )
+        return;
+
+    PixelGraph::iterator it = graph.begin();
+    for ( int i = 0 ; i + 1 != graph.height() ; ++i ) {
+        PixelGraph::iterator it2 = it;
+        for ( int j = 0 ; j + 1 != graph.width() ; ++j ) {
+            // Evil pattern currently not handled correctly in SimplifiedVoronoi
+            if ( it2->adj.right + it2->adj.bottom
+                 + graph.nodeBottomRight(it2)->adj.left
+                 + graph.nodeBottomRight(it2)->adj.top == 3 ) {
+                // We fake a new connection =)
+                it2->adj.right = true;
+                it2->adj.bottom = true;
+                graph.nodeBottomRight(it2)->adj.left = true;
+                graph.nodeBottomRight(it2)->adj.top = true;
+            }
+
+            it2 = graph.nodeRight(it2);
+        }
+        it = graph.nodeBottom(it);
     }
 }
 

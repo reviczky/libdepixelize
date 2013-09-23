@@ -837,7 +837,7 @@ SimplifiedVoronoi<T>
         }
 
         if ( !smooth[0] ) {
-            cells_it->vertices.push_back(vertices[0]/*.invisible()*/);
+            cells_it->vertices.push_back(vertices[0].invisible());
             {
                 Point<T> another = vertices[0];
                 transform(another,
@@ -897,7 +897,7 @@ SimplifiedVoronoi<T>
                           0.0625
                           + ( bottomleft(a_it) - bottomleft(d_it)
                               - topleft(c_it) - bottomright(c_it) ) * 0.03125);
-                cells_it->vertices.push_back(another/*.invisible()*/);
+                cells_it->vertices.push_back(another.invisible());
             }
             {
                 Point<T> another = vertices[1];
@@ -976,7 +976,7 @@ SimplifiedVoronoi<T>
                                     - ( ( bottomright(c_it) + topleft(c_it) )
                                         * 0.03125 );
                                 transform(another, - amount, amount);
-                                cells_it->vertices.push_back(another/*.invisible()*/);
+                                cells_it->vertices.push_back(another.invisible());
                             }
                             {
                                 Point<T> another = vertex;
@@ -1044,7 +1044,7 @@ SimplifiedVoronoi<T>
 
                     if ( !vertex.smooth ) {
                         if ( another_is_contour ) {
-                            cells_it->vertices.push_back(vertex/*.invisible()*/);
+                            cells_it->vertices.push_back(vertex.invisible());
                             {
                                 Point<T> another = vertex;
                                 T amount = 0.1875 * topleft(b_it);
@@ -1124,7 +1124,7 @@ SimplifiedVoronoi<T>
                                 - ( topleft(c_it) + bottomright(c_it) )
                                 * 0.03125;
                             transform(another, - amount, amount);
-                            cells_it->vertices.push_back(another/*.invisible()*/);
+                            cells_it->vertices.push_back(another.invisible());
                         }
                         {
                             Point<T> another = vertex;
@@ -1159,7 +1159,7 @@ SimplifiedVoronoi<T>
             }
 
             if ( special ) {
-                cells_it->vertices.push_back(vertex/*.invisible()*/);
+                cells_it->vertices.push_back(vertex.invisible());
                 {
                     Point<T> another = vertex;
                     T amount = 0.1875;
@@ -1223,7 +1223,7 @@ SimplifiedVoronoi<T>
 
                 if ( !vertex.smooth ) {
                     if ( similar_neighbor_is_contour ) {
-                        cells_it->vertices.push_back(vertex/*.invisible()*/);
+                        cells_it->vertices.push_back(vertex.invisible());
                         {
                             Point<T> another = vertex;
                             T amount = 0.1875 * topleft(b_it);
@@ -1273,7 +1273,7 @@ SimplifiedVoronoi<T>
                               - amount
                               * ( topleft(c_it) + topright(d_it)
                                   - bottomleft(a_it) - bottomright(b_it) ));
-                    cells_it->vertices.push_back(another/*.invisible()*/);
+                    cells_it->vertices.push_back(another.invisible());
                 }
                 {
                     Point<T> another = vertex;

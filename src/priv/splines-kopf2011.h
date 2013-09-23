@@ -54,11 +54,13 @@ Geom::Path worker_helper(const std::vector< Point<T> > &source1, bool optimize)
     Geom::Path ret(to_geom_point(midpoint(prev, *it)));
 
     for ( iterator end = source.end() ; it != end ; ++it ) {
+#if LIBDEPIXELIZE_ENABLE_EXPERIMENTAL_FEATURES
         // remove redundant points
         if ( !it->visible ) {
             prev = *it;
             continue;
         }
+#endif // LIBDEPIXELIZE_ENABLE_EXPERIMENTAL_FEATURES
 
         if ( !prev.visible ) {
             Geom::Point middle = to_geom_point(midpoint(prev, *it));

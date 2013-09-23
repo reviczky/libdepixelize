@@ -53,7 +53,7 @@ Geom::Path worker_helper(const std::vector< Point<T> > &source1, bool optimize)
     Point<T> prev = source.back();
     Geom::Path ret(to_geom_point(midpoint(prev, *it)));
 
-    for ( iterator end = --source.end() ; it != end ; ++it ) {
+    for ( iterator end = source.end() ; it != end ; ++it ) {
         // remove redundant points
         if ( !it->visible ) {
             prev = *it;
@@ -68,37 +68,17 @@ Geom::Path worker_helper(const std::vector< Point<T> > &source1, bool optimize)
             }
         }
 
-        Point<T> next = *(it + 1);
+        Point<T> next = (it + 1 == end) ? source.front() : *(it + 1);
         Point<T> middle = midpoint(*it, next);
 
         if ( !it->smooth ) {
-            ret.appendNew<Line>(Geom::Point(it->x, it->y));
-            ret.appendNew<Line>(Geom::Point(middle.x, middle.y));
+            ret.appendNew<Line>(to_geom_point(*it));
+            ret.appendNew<Line>(to_geom_point(middle));
         } else {
-            ret.appendNew<Quad>(Geom::Point(it->x, it->y),
-                                Geom::Point(middle.x, middle.y));
+            ret.appendNew<Quad>(to_geom_point(*it), to_geom_point(middle));
         }
 
         prev = *it;
-    }
-
-    if ( it->visible ) {
-        if ( !prev.visible ) {
-            Geom::Point middle = to_geom_point(midpoint(prev, *it));
-            if ( ret.finalPoint() != middle )
-                ret.appendNew<Line>(middle);
-        }
-
-        Point<T> next = source.front();
-        Point<T> middle = (*it + next) / 2;
-
-        if ( !it->smooth ) {
-            ret.appendNew<Line>(Geom::Point(it->x, it->y));
-            ret.appendNew<Line>(Geom::Point(middle.x, middle.y));
-        } else {
-            ret.appendNew<Quad>(Geom::Point(it->x, it->y),
-                                Geom::Point(middle.x, middle.y));
-        }
     }
 
     return ret;

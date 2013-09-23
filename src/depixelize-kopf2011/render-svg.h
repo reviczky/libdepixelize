@@ -29,13 +29,13 @@
 #include "../splines.h"
 #include <iostream>
 #include <iomanip>
+#include <limits>
 
 void print_svg(std::ostream &svg, const Tracer::Splines &splines)
 {
-    svg << "<svg xmlns=\"http://www.w3.org/2000/svg\""
-        " width=\"" << splines.width()
-        << "px\" height=\"" << splines.height()
-        << "px\">\n";
+    svg << std::setprecision(std::numeric_limits<Geom::Coord>::digits10)
+        << "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\""
+        << splines.width() << "px\" height=\"" << splines.height() << "px\">\n";
 
     for ( Tracer::Splines::const_iterator it = splines.begin(),
               end = splines.end() ; it != end ; ++it ) {

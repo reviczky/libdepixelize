@@ -8,8 +8,9 @@
 \usepackage{listings}
 \usepackage{hyperref}
 \usepackage{datetime}
+\usepackage{mathtools}
 
-\title{libdepixelize algorithmic documentation}
+\title{\textsc{libdepixelize algorithmic documentation}}
 \author{Vinícius dos Santos Oliveira}
 \date{\today}
 
@@ -28,25 +29,22 @@ vectorizer algorithm. It was created as part of the
 2013's libdepixelize project}.
 
 Another goal of this document is to ease the comprehension of
-\href{https://launchpad.net/libdepixelize}{libdepixelize}'s source code. Said
-that, documentation of techniques used in libdepixelize will be favored over
-other techniques. Beware to keep in mind that this document is \textbf{not} a
-documentation for libdepixelize source code and may be useful independent from
-it, but libdepixelize maintainers will greatly benefit from this document.
+\href{https://launchpad.net/libdepixelize}{libdepixelize}'s source code. That
+said, documentation of techniques used in libdepixelize will be favored over
+other techniques. Keep in mind that this document is \textbf{not}
+documentation for the libdepixelize source code and may be useful independently
+from it, but libdepixelize maintainers will greatly benefit from this document.
 
 The initial content of this document was adapted from posts published during the
 development of libdepixelize on
-\href{http://vinipsmaker.wordpress.com/category/computacao/gsoc2013-inkscape/}{Vinipsmaker labs}, the original
-libdepixelize author's blog. The adaptation includes:
+\href{http://vinipsmaker.wordpress.com/category/computacao/gsoc2013-inkscape/}{Vinipsmaker
+labs}, the original libdepixelize author's blog. The adaptation includes:
 
 \begin{itemize}
-\item Replace several of the media assets by higher quality files
-\item Restructure the order of the posts to make the documentation more didatic
+\item Replacing several of the media assets by higher quality files.
+\item Restructure the order of the posts to make the documentation more didatic.
 \item Review the text and update it to refer to the libdepixelize's current
-  techniques
-\item Comments that try to create a connection between the reader and the writer
-  were removed. These kind of comments are common in the blogging environment,
-  but are useless for this document.
+  techniques.
 \end{itemize}
 
 All images in this document, unless explicitly stated otherwise, were created
@@ -64,26 +62,27 @@ Time went by on and the age of ``pixel art'' was momentarily\ldots{}
 forgotten\ldots{} replaced by more demanding art after more and more powerful
 devices started to appear.
 
-Some people never were able to forget pixel art and continued to play ancient
+Some people were never able to forget pixel art and continued to play ancient
 games just for the sake of nostalgia. The emulation community was born with the
-intent of revive the classic moments and produced some awesome tools over the
+intent to revive the classic moments and it produced some awesome tools over the
 time.
 
-In 2011, a new technology was getting people excited all over the emulation
-forums. This new technology was an algorithm created by Johannes Kopf and Dani
-Lischinski that could create resolution independent vector graphics
-representations out of pixel art images.
+In 2011, a new technology excited the emulation forums. This new technology was
+an algorithm created by Johannes Kopf and Dani Lischinski that could create
+resolution independent vector graphics representations out of pixel art images.
 
 And then you came here and have this document that will surely be your lovable
-guide in the challenging quest of implement the wonderful Kopf-Lischinski
+guide in the challenging quest of implementing the wonderful Kopf-Lischinski
 algorithm. What are you waiting for? Go on and proceed to the next page.
 
 \section{Requirements}
 
-Understand Bézier curves is a must for this document and if the reader is not
+Understanding Bézier curves is a must for this document and if the reader is not
 very familiar with these curves, \emph{vinipsmaker} suggests you to read the
 excellent \href{http://pomax.github.io/bezierinfo/}{Pomax's \emph{A Primer on
-Bezier Curves}}.
+Bezier Curves}}. If you think Pomax's text is too advanced, you can start with
+\href{http://jeremykun.com/2013/05/11/bezier-curves-and-picasso/}{Math $\cap$
+Programming} blog.
 
 \chapter{Splines extraction on Kopf-Lischinski algorithm}
 
@@ -103,7 +102,8 @@ diagram exploring special properties of the input graph.
 \hyperref[blogpart1]{Part 1} explains a fast method to add polygons together
 exploring special properties of the generated Voronoi diagram and the data
 layout used in libdepixelize. \hyperref[blogpart2]{Part 2} explains how to
-generate the Bézier curves.
+generate the Bézier curves. \hyperref[tjunction]{T-junction} section discusses
+how to handle T-junction nodes.
 
 The names of the sections are based on the titles of the original posts where
 they came from.
@@ -119,5 +119,17 @@ they came from.
 \section{Part 2}
 \label{blogpart2}
 \input{blog/part2.tex}
+
+\section{T-junctions}
+\label{tjunction}
+\input{src/tjunction.tex}
+
+\chapter{The \emph{extra color information} patch}
+\label{extracolor}
+\input{src/extracolor.tex}
+
+\chapter{Optimizing the B-Splines}
+\label{optimizing}
+\input{src/optimizing.tex}
 
 \end{document}

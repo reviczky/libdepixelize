@@ -28,7 +28,7 @@ are connected. The connections of the nodes are represented by green lines.
   \caption{An accurate generalized Voronoi diagram}
 \end{figure}
 
-The generalized Voronoi diagram is visual, then there is no special meaning to
+The generalized Voronoi diagram is visual --- there is no special meaning to
 explain it in the previous image. The seeds of this diagram aren't points, they
 are line segments. You just need to break a green line in two and add each half
 to its containing cell. You can note that some polygons aren't
@@ -111,30 +111,30 @@ There are two types of vertices generated in this special Voronoi diagram:
   remaining cell in this kind of node:
   \begin{itemize}
   \item When it has the same color. Then the node will disappear during
-    polygon-union and we don't care about its ``smoothness'' attribute.
+    polygon-union and we don't care about its \emph{smoothness} attribute.
   \item When it has a different color. Then we say it is a valence-2 node.
   \end{itemize}
 \item Cyan type: The type of the one labelled with ``\#2''. This type of node can
   appear in the border of the image and isn't smooth or in the center of 4 cells
-  and its smoothness isn't predictable in advance. If it appears in center of
-  four cells, then:
+  and its smoothness isn't predictable in advance. If it appears in the center
+  of four cells, then:
   \begin{itemize}
   \item It can be in the middle of 4-connected cells and we don't care about its
-    ``smoothness'' attribute, because this node will disappear.
+    \emph{smoothness} attribute, because this node will disappear.
   \item It can be in the middle of a valence-2 node and will be smooth.
   \item It can be a valence-3 node and things start to get complex. After the
     polygon union, this node will be part of three different polygon and only
-    two of these three nodes will share the same value for the ``smoothness''
+    two of these three nodes will share the same value for the \emph{smoothness}
     attribute.
   \end{itemize}
 \end{itemize}
 
-Problem explained, it's time to algorithm! The algorithm is kind of repetitive
-(if we iterate the bottom-right node, compare with bottom and right nodes, then
-do all it again, but use nodes of different directions\ldots{}), but the
-principle is the same for all ``repetitive'' code, then only the important parts
-are documented here and you'll be able to see the full algorithm implemented in
-libdepixelize.
+With these problems explained, it's time to algorithm! The algorithm is kind of
+repetitive (if we iterate the bottom-right node, compare with bottom and right
+nodes, then do all it again, but use nodes of different directions\ldots{}), but
+the principle is the same for all ``repetitive'' code, then only the important
+parts are documented here and you'll be able to see the full algorithm
+implemented in libdepixelize.
 
 \begin{figure}[H]
   \centering

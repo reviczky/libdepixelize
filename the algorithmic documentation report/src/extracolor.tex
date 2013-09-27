@@ -1,0 +1,69 @@
+When you apply the polygon-union algorithm from \hyperref[blogpart1]{part 1},
+you face a challenging question: What should we do if we find polygons that have
+similar colors and these colors are different? Kopf-Lischinski paper don't
+explore this issue at all and the results from their
+\href{http://research.microsoft.com/en-us/um/people/kopf/pixelart/supplementary/index.html}{supplementary
+material} shows random results (sometimes the color information is simply lost
+and sometimes they are preserved and smoothed by the rendering technique
+chosen).
+
+libdepixelize's approach is to preserve as much color information as possible
+and this approach led to some extensions to the algorithm (with more to come).
+The first rule is \textbf{don't discard color information\ldots ever}!
+
+But if I don't discard color information, the splines will be come visually
+disconnected. What should I do? First, let's review the node types with the
+following image:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{assets/voronoi3.pdf}
+  \caption{Vertex types}
+\end{figure}
+
+There are special heuristics about what to do for each node type and these
+heuristics are organized in some sections below.
+
+The heuristics might refer to the \emph{evil pattern} and an evil pattern is
+shown in the picture below, so you'll be able to understand what is a evil:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{assets/evil_pattern.pdf}
+  \caption{An evil pattern. A green line represents a connection (based on the
+    similarity graph).}
+\end{figure}
+
+\section{Cyan (\#2) nodes}
+
+If you find a node for which the surrounding cells have similar colors, but not
+equal, then you check if the colors of both sides of an edge are equal. There
+are four edges and the node will be smooth if the total number of ``equal
+colors'' counts two.
+
+You'll also need special code to handle the \emph{evil pattern}, but this is a
+problem for another topic.
+
+\emph{Vinipsmaker} is satisfied with this heuristic.
+
+\section{White (\#1) nodes}
+
+While the surrounding cells of this node aren't grouped, we can safely say that
+this is a valence-3 node. We know in advance that two of the cells surrounding
+this node have similar colors and we will refer to the other cell as the third
+cell.
+
+This node will be smooth \textbf{if} the two cells (not the third cell) have the
+same color \textbf{or} the current cell is connected (have a similar color) with
+the third cell. If the node is \textbf{not} smooth, then it needs to be properly
+adjusted using the technique from \hyperref[tjunction]{T-junctions section}.
+
+This heuristic is not good enough and need to be improved, but it already gives
+good results for a wide range of input images.
+
+\section{The evil pattern}
+
+There were some tries to handle the evil pattern in libdepixelize and there is
+surely redundant code lying around. The most recent approach is to fake (in the
+sense of color similarity) new connections to eliminate the evil pattern, but
+there wasn't enough research to decide if this is a good idea.

@@ -110,7 +110,6 @@ private:
     static void _remove_crossing_edges_safe(PixelGraph &graph);
     static void _remove_crossing_edges_unsafe(PixelGraph &graph,
                                               const Options &options);
-    static void _remove_puzzle_pattern(PixelGraph &graph);
 };
 
 } // namespace Tracer

@@ -825,8 +825,12 @@ SimplifiedVoronoi<T>
         // this and bottom-right are connected
 
         bool smooth[2] = {
-            same_color(a_it->rgba, d_it->rgba) || right(a_it),
-            same_color(a_it->rgba, d_it->rgba) || bottom(a_it)
+            ( same_color(a_it->rgba, d_it->rgba)
+              || same_color(a_it->rgba, b_it->rgba)
+              || same_color(b_it->rgba, d_it->rgba) ),
+            ( same_color(a_it->rgba, d_it->rgba)
+              || same_color(a_it->rgba, c_it->rgba)
+              || same_color(c_it->rgba, d_it->rgba) )
         };
 
         Point<T> borderMid = initial;

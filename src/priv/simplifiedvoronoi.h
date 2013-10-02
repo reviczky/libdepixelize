@@ -121,8 +121,10 @@ public:
     }
 
 private:
+#ifdef LIBDEPIXELIZE_VERY_TYPE_SAFE
     typedef void (*PointTransform)(Point<T> &p, T dx, T dy);
     typedef bool (*NodeTransform)(PixelGraph::const_iterator);
+#endif // LIBDEPIXELIZE_VERY_TYPE_SAFE
 
     /**
      * Output is translated by -.5 in each axis. This function fixes this error.
@@ -221,6 +223,9 @@ private:
      *  indirection, except for the problem of too many layers of indirection."
      *         -- David J. Wheeler
      */
+#ifndef LIBDEPIXELIZE_VERY_TYPE_SAFE
+    template<class PointTransform, class NodeTransform>
+#endif // LIBDEPIXELIZE_VERY_TYPE_SAFE
     void _genericComplexBottomRight(PixelGraph::const_iterator a_it,
                                     PixelGraph::const_iterator b_it,
                                     PixelGraph::const_iterator c_it,
@@ -786,6 +791,9 @@ bool SimplifiedVoronoi<T>::_complexBottomLeftTransformTopLeft(PixelGraph::const_
 }
 
 template<class T>
+#ifndef LIBDEPIXELIZE_VERY_TYPE_SAFE
+template<class PointTransform, class NodeTransform>
+#endif // LIBDEPIXELIZE_VERY_TYPE_SAFE
 void
 SimplifiedVoronoi<T>
 ::_genericComplexBottomRight(PixelGraph::const_iterator a_it,

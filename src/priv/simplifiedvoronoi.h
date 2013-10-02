@@ -1030,15 +1030,10 @@ SimplifiedVoronoi<T>
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
                 vertex.smooth
-                    = !( bottom(a_it) ^ bottom(b_it) );
-
-                if ( vertex.smooth ) {
-                    vertex.smooth
-                        = same_color(a_it->rgba, b_it->rgba)
-                        + same_color(a_it->rgba, c_it->rgba)
-                        + same_color(d_it->rgba, b_it->rgba)
-                        + same_color(d_it->rgba, c_it->rgba) == 2;
-                }
+                    = same_color(a_it->rgba, b_it->rgba)
+                    + same_color(a_it->rgba, c_it->rgba)
+                    + same_color(d_it->rgba, b_it->rgba)
+                    + same_color(d_it->rgba, c_it->rgba) == 2;
             }
         } else if ( bottom(a_it) ) {
             // this and bottom are connected
@@ -1102,15 +1097,11 @@ SimplifiedVoronoi<T>
 
                 // or it might be 1-color and doesn't matter,
                 // because the current node will disappear
-                vertex.smooth = !( right(a_it) ^ right(c_it) );
-
-                if ( vertex.smooth ) {
-                    vertex.smooth
-                        = same_color(a_it->rgba, c_it->rgba)
-                        + same_color(a_it->rgba, b_it->rgba)
-                        + same_color(d_it->rgba, b_it->rgba)
-                        + same_color(d_it->rgba, c_it->rgba) == 2;
-                }
+                vertex.smooth
+                    = same_color(a_it->rgba, c_it->rgba)
+                    + same_color(a_it->rgba, b_it->rgba)
+                    + same_color(d_it->rgba, b_it->rgba)
+                    + same_color(d_it->rgba, c_it->rgba) == 2;
             }
         } else if ( bottom(b_it) ) {
             // right and bottom-right are connected

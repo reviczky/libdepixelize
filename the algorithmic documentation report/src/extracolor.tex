@@ -9,7 +9,14 @@ chosen).
 
 libdepixelize's approach is to preserve as much color information as possible
 and this approach led to some extensions to the algorithm (with more to come).
-The first rule is \textbf{don't discard color information\ldots ever}!
+The first rule is:
+
+\begin{equation}
+  \text{\textbf{Don't discard color information\ldots ever}!}
+\end{equation}
+
+The effect of this rule is that only polygons of the same color should be summed
+up together.
 
 But if I don't discard color information, the splines will become visually
 disconnected. What should I do? First, let's review the node types with the
@@ -79,41 +86,57 @@ wondering\ldots why does it work?
 
 First requirement for some of these heuristics work is:
 
-\begin{quote}
-  The answer must be the same for all nodes sharing the same position.
-\end{quote}
+\begin{equation}
+  \text{The answer must be the same for all nodes sharing the same position.}
+\end{equation}
 
 And our heuristic fulfill this requirement, because it uses the same local data
 for all four nodes.
 
 The other requirement for a good heuristic is:
 
-\begin{quote}
-  The result shouldn't create distant or overlapping segments.
-\end{quote}
+\begin{equation}
+  \text{The result shouldn't create distant or overlapping segments.}
+\end{equation}
 
 And this heuristic does that, because it only creates smooth nodes when three
-cells will be grouped and use a smooth node in this situation won't break the
-rule.
+cells will be grouped. If three cells of the four will be grouped, the result
+will be two large polygons. When the region affected by the smooth node is
+shared by two polygons only, the two will perfectly complete each other.
 
 \section{White (\#1) nodes}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{assets/boof_white.pdf}
+  \caption{White node with the borders/edges highlighted in green.}
+\end{figure}
 
 While the surrounding cells of this node aren't grouped, we can safely say that
 this is a valence-3 node. We know in advance that two of the cells surrounding
 this node have similar colors and we will refer to the other cell as the third
 cell.
 
-This node will be smooth \textbf{if} the two cells (not the third cell) have the
-same color \textbf{or} the current cell is connected (have a similar color) with
-the third cell. If the node is \textbf{not} smooth, then it needs to be properly
-adjusted using the technique from \hyperref[tjunction]{T-junctions section}.
+This node will be smooth \textbf{if} any two of the three cells have the same
+color. If the node is \textbf{not} smooth, then it needs to be properly adjusted
+using the technique from \hyperref[tjunction]{T-junctions section}.
 
-This heuristic is not good enough and need to be improved, but it already gives
-good results for a wide range of input images.
+You can see some examples of this heuristic below:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{assets/boof_white2.pdf}
+  \caption{White node heuristic producing a non-smooth node.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{assets/boof_white3.pdf}
+  \caption{White node heuristic producing a smooth node.}
+\end{figure}
 
 \section{The evil pattern}
 
 There were some tries to handle the evil pattern in libdepixelize and there is
-surely redundant code lying around. The most recent approach is to fake (in the
-sense of color similarity) new connections to eliminate the evil pattern, but
-there wasn't enough research to decide if this is a good idea.
+surely redundant code lying around. You'll be able to explore the result of
+these experiments very soon.

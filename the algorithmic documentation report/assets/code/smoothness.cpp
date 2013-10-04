@@ -1,6 +1,7 @@
 A; //< cell A
  
-// current iterated node (the one in the middle of the image) smoothness
+// current iterated node (the one in the middle of the
+// image) smoothness
 A.smooth;
  
 // It's a cyan node!
@@ -20,10 +21,12 @@ if ( A.connected(B) ) {
             break;
         default:
             assert(("precondition failed", false));
-        // the following cases are only for documentation
-        // of possible values (they don't change the algorithm)
+        // the following cases are only for
+        // documentation of possible values (they don't
+        // change the algorithm)
         case 3: case 1: case 0:
-            // {A, B} is the pair with the angle closest to 180 degrees
+            // {A, B} is the pair with the angle
+            // closest to 180 degrees
             A.smooth = true;
         }
     } else {
@@ -47,13 +50,14 @@ if ( A.connected(B) ) {
     default:
         assert(("precondition failed", false));
     case 3: case 1: case 0:
-        // {B, D} is the pair with the angle closest to 180 degrees
+        // {B, D} is the pair with the angle closest to
+        // 180 degrees
         A.smooth = false;
     }
 } else if ( C.connected(D) ) {
     // very similar to the previous condition
 } else {
-    // there is a 4-color pattern, where the current node
-    // won't be smooth
+    // there is a 4-color pattern, where the current
+    // node won't be smooth
     A.smooth = false;
 }

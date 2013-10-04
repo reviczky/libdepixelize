@@ -6,9 +6,19 @@
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{listings}
+\usepackage{color}
 \usepackage{hyperref}
 \usepackage{datetime}
 \usepackage{mathtools}
+
+% Config taken from http://tex.stackexchange.com/a/68092
+\lstset{language=C++,
+  basicstyle=\ttfamily,
+  keywordstyle=\color{blue}\ttfamily,
+  stringstyle=\color{red}\ttfamily,
+  commentstyle=\color{green}\ttfamily,
+  morecomment=[l][\color{magenta}]{\#}
+}
 
 \title{\textsc{libdepixelize algorithmic documentation}}
 \author{Vinícius dos Santos Oliveira}
@@ -131,5 +141,11 @@ they came from.
 \chapter{Optimizing the B-Splines}
 \label{optimizing}
 \input{src/optimizing.tex}
+
+\appendix
+\chapter{Complete smoothness code (without the extra color
+  patch)}
+\label{smoothness_code_appendix}
+\input{src/smoothness_code_appendix.tex}
 
 \end{document}

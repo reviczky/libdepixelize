@@ -12,11 +12,12 @@ and this approach led to some extensions to the algorithm (with more to come).
 The first rule is:
 
 \begin{equation}
+  \label{ec:foundation}
   \text{\textbf{Don't discard color information\ldots ever}!}
 \end{equation}
 
-The effect of this rule is that only polygons of the same color should be summed
-up together.
+The effect of the rule \ref{ec:foundation} is that only polygons of the same
+color should be united together.
 
 But if I don't discard color information, the splines will become visually
 disconnected. What should I do? First, let's review the node types with the
@@ -77,32 +78,36 @@ The result of this heuristic for the previous picture follows:
   \caption{Cyan node highlighted with a green circle.}
 \end{figure}
 
-\emph{Vinipsmaker} is satisfied with this heuristic.
-
 \subsection{Why does it work?}
 
 We have a heuristic and its results are quite good, but maybe you're
 wondering\ldots why does it work?
 
-First requirement for some of these heuristics work is:
+First requirement for \emph{some} of these heuristics work is:
 
 \begin{equation}
+  \label{ec:same answer}
   \text{The answer must be the same for all nodes sharing the same position.}
 \end{equation}
 
-And our heuristic fulfill this requirement, because it uses the same local data
-for all four nodes.
+And our heuristic fulfill the requirement \ref{ec:same answer}, because it uses
+the same local data for all four nodes sharing the same position.
+
+If a heuristic don't fulfill the requirement \ref{ec:same answer}, then it
+should have extra effects such as ``adjust B-Spline'' to produce good results.
 
 The other requirement for a good heuristic is:
 
 \begin{equation}
+  \label{ec:visually connected}
   \text{The result shouldn't create distant or overlapping segments.}
 \end{equation}
 
-And this heuristic does that, because it only creates smooth nodes when three
-cells will be grouped. If three cells of the four will be grouped, the result
-will be two large polygons. When the region affected by the smooth node is
-shared by two polygons only, the two will perfectly complete each other.
+And this heuristic fulfill the requirement \ref{ec:visually connected} too,
+because it only creates smooth nodes when three cells are going to be grouped.
+If three cells of the four will be grouped, then the result will be two large
+polygons. When the region affected by the smooth node is shared by two polygons
+only, the two will perfectly complete each other.
 
 \section{White (\#1) nodes}
 
@@ -112,14 +117,17 @@ shared by two polygons only, the two will perfectly complete each other.
   \caption{White node with the borders/edges highlighted in green.}
 \end{figure}
 
-While the surrounding cells of this node aren't grouped, we can safely say that
-this is a valence-3 node. We know in advance that two of the cells surrounding
-this node have similar colors and we will refer to the other cell as the third
-cell.
+For this type of node, we know in advance that two of the cells surrounding it
+have similar colors and we will refer to them as the \emph{twin cells}. We will
+refer to the other cell as the \emph{third cell}.
 
-This node will be smooth \textbf{if} any two of the three cells have the same
-color. If the node is \textbf{not} smooth, then it needs to be properly adjusted
-using the technique from \hyperref[tjunction]{T-junctions section}.
+The node within the \emph{third cell} will always be smooth.
+
+The nodes within the \emph{twin cells} will be smooth \textbf{if} any two of the
+three cells have the same color. If the node is \textbf{not} smooth, then it
+needs to be properly adjusted using the technique from
+\hyperref[tjunction]{T-junctions section} to properly lie on the smooth curve
+affected by the \emph{third cell}.
 
 You can see some examples of this heuristic below:
 
@@ -129,6 +137,10 @@ You can see some examples of this heuristic below:
   \caption{White node heuristic producing a non-smooth node.}
 \end{figure}
 
+This heuristic doesn't fulfill requirement \ref{ec:same answer}, but it will
+produce a good result thanks to the special handling of non-smooth nodes using
+the trick from \hyperref[tjunction]{T-junctions section}.
+
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.8\textwidth]{assets/boof_white3.pdf}
@@ -137,6 +149,7 @@ You can see some examples of this heuristic below:
 
 \section{The evil pattern}
 
-There were some tries to handle the evil pattern in libdepixelize and there is
-surely redundant code lying around. You'll be able to explore the result of
-these experiments very soon.
+There were some experiments to handle the evil pattern in libdepixelize and
+there is surely redundant code lying around. You'll be able to \emph{easily
+reproduce} the successful experiments when the research ends. ``\emph{Easily
+reproduce}'' means good documentation.

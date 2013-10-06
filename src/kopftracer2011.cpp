@@ -86,7 +86,7 @@ Splines Kopf2011::to_voronoi(const std::string &filename,
 Splines Kopf2011::to_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
                              const Options &options)
 {
-    return Splines(_voronoi<Precision>(buf, options));
+    return Splines(_voronoi<Precision, false>(buf, options));
 }
 
 Splines Kopf2011::to_splines(const std::string &filename,
@@ -98,13 +98,15 @@ Splines Kopf2011::to_splines(const std::string &filename,
 Splines Kopf2011::to_splines(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
                              const Options &options)
 {
-    HomogeneousSplines<Precision> splines(_voronoi<Precision>(buf, options));
+    HomogeneousSplines<Precision> splines(_voronoi<Precision, true>
+                                          (buf, options));
     return Splines(splines, options.optimize, options.nthreads);
 }
 
-template<class T>
-SimplifiedVoronoi<T> Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
-                                        const Options &options)
+template<class T, bool adjust_splines>
+SimplifiedVoronoi<T, adjust_splines>
+Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+                   const Options &options)
 {
     PixelGraph graph(buf);
 
@@ -146,7 +148,7 @@ SimplifiedVoronoi<T> Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &b
     graph.checkConsistency();
 #endif
 
-    return SimplifiedVoronoi<T>(graph);
+    return SimplifiedVoronoi<T, adjust_splines>(graph);
 }
 
 // TODO: move this function (plus connectAllNeighbors) to PixelGraph constructor

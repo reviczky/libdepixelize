@@ -14,8 +14,9 @@ using namespace std;
 namespace {
 
 enum Output {
-    VORONOI    = 1,
-    NON_SMOOTH = 2,
+    VORONOI = 1,
+    GROUPED_VORONOI,
+    NON_SMOOTH,
     SMOOTH
 } output_type = SMOOTH;
 
@@ -54,6 +55,11 @@ poptOption options[] = {
      POPT_ARG_VAL, &output_type, VORONOI,
      "Output composed of straight lines",
      NULL},
+    {"grouped-voronoi", 'g',
+     POPT_ARG_VAL, &output_type, GROUPED_VORONOI,
+     "Output composed of straight lines"
+     " (grouping neighbours cells sharing the same color)",
+     NULL},
     {"no-smooth",'n',
      POPT_ARG_VAL, &output_type, NON_SMOOTH,
      "Preserve staircasing artifacts",
@@ -75,7 +81,7 @@ Tracer::Kopf2011::Options tracingOptions()
     ret.sparsePixelsMultiplier = sparse_pixels_multiplier;
     ret.sparsePixelsRadius = sparse_pixels_radius;
 
-    ret.optimize = output_type != NON_SMOOTH;
+    ret.optimize = output_type == SMOOTH;
 
     return ret;
 }
@@ -118,6 +124,9 @@ int main(int argc, char const *argv[])
         if ( output_type == VORONOI ) {
             splines
                 = Tracer::Kopf2011::to_voronoi(string(input), tracingOptions());
+        } else if ( output_type == GROUPED_VORONOI ) {
+            splines = Tracer::Kopf2011::to_grouped_voronoi(string(input),
+                                                           tracingOptions());
         } else {
             splines
                 = Tracer::Kopf2011::to_splines(string(input), tracingOptions());

@@ -30,7 +30,14 @@ target_link_libraries(${PROJECT_NAME}
 option(BUILD_BINARIES
   "Generate binaries (will require popt)" ON
 )
+option(OUTPUT_PROFILE_INFO
+  "Instructs libdepixelize to output profile info to the standard error output" OFF
+)
 
 if(BUILD_BINARIES)
   add_subdirectory(depixelize-kopf2011)
 endif(BUILD_BINARIES)
+
+if(OUTPUT_PROFILE_INFO)
+  add_definitions(-DLIBDEPIXELIZE_PROFILE_KOPF2011)
+endif(OUTPUT_PROFILE_INFO)

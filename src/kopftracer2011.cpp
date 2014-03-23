@@ -241,8 +241,10 @@ Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
               << profiling_info[1].difference(profiling_info[0]) << std::endl;
 #endif // LIBDEPIXELIZE_PROFILE_KOPF2011
 
-    /*if ( !graph.width() || !graph.height() )
-        return;*/
+    // gdk-pixbuf2 already checks if image size is meaningful, but asserts state
+    // preconditions and will be useful if gdk-pixbuf is replaced later
+    assert(graph.width() > 0);
+    assert(graph.height() > 0);
 
 #ifndef NDEBUG
     graph.checkConsistency();

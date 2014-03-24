@@ -22,15 +22,3 @@ and libdepixelize has another.
 
 If the alternative optimizer doesn't work and we need to implement harmonic
 maps, then we should move the implementation to 2geom.
-
-# Stable algorithms
-
-libdepixelize will execute a list of steps on the graph data. One of them will
-remove crossing edges that are safe to remove and the following will apply
-heuristics to remove the remaining and unsafe crossing-edges. This process isn't
-good. The correct path would be to aggregate unsafe crossing edges on the first
-step (avoids reprocessing nodes and improve performance) and apply heuristics
-*without* removing any connection. Only after all weights were computed it's
-safe safe to remove the connections. If we remove the connections during
-weight-computing (heuristics applying), the output will depend on iteration
-order.

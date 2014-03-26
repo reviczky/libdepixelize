@@ -167,7 +167,9 @@ public:
 
     // Algorithms
     void connectAllNeighbors();
-    EdgePairContainer crossingEdges();
+
+    static bool isCrossRedundant(const EdgePair &cross);
+    EdgePairContainer safeRemoveCrossingEdgesAndReturnUnsafe();
 
     int toX(const_iterator n) const
     {
@@ -506,7 +508,21 @@ inline void PixelGraph::connectAllNeighbors()
     }
 }
 
-PixelGraph::EdgePairContainer PixelGraph::crossingEdges()
+bool PixelGraph::isCrossRedundant(const PixelGraph::EdgePair &cross)
+{
+    /* A | B
+       --+--
+       C | D */
+    PixelGraph::iterator a = cross.first.first;
+    PixelGraph::iterator b = cross.second.first;
+    PixelGraph::iterator c = cross.second.second;
+    //PixelGraph::iterator d = cross.first.second;
+
+    return a->adj.right && a->adj.bottom && b->adj.bottom && c->adj.right;
+}
+
+PixelGraph::EdgePairContainer
+PixelGraph::safeRemoveCrossingEdgesAndReturnUnsafe()
 {
     EdgePairContainer ret;
 
@@ -527,7 +543,17 @@ PixelGraph::EdgePairContainer PixelGraph::crossingEdges()
                 continue;
             }
 
-            ret.push_back(diagonals);
+            if (isCrossRedundant(diagonals)) {
+                // main diagonal
+                diagonals.first.first->adj.bottomright = 0;
+                diagonals.first.second->adj.topleft = 0;
+
+                // secondary diagonal
+                diagonals.second.first->adj.bottomleft = 0;
+                diagonals.second.second->adj.topright = 0;
+            } else {
+                ret.push_back(diagonals);
+            }
         }
     }
 

@@ -294,23 +294,14 @@ Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
         // edges_safe and edges_unsafe must be executed in separate.
         // Otherwise, there will be colateral effects due to misassumption about
         // the data being read.
-        PixelGraph::EdgePairContainer edges = graph.crossingEdges();
+        PixelGraph::EdgePairContainer edges
+            = graph.safeRemoveCrossingEdgesAndReturnUnsafe();
 
 #ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
     profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::PixelGraph::crossingEdges() time: "
-              << profiling_info[1].difference(profiling_info[0]) << std::endl;
-    profiling_info[0] = Glib::DateTime::create_now_utc();
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
-
-        _remove_crossing_edges_safe(edges);
-
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-        profiling_info[1] = Glib::DateTime::create_now_utc();
-        std::cerr << "Tracer::Kopf2011::_remove_crossing_edges_safe"
-            "(Tracer::PixelGraph) time: "
-                  << profiling_info[1].difference(profiling_info[0])
-                  << std::endl;
+    std::cerr
+        << "Tracer::PixelGraph::safeRemoveCrossingEdgesAndReturnUnsafe() time: "
+        << profiling_info[1].difference(profiling_info[0]) << std::endl;
 #endif // LIBDEPIXELIZE_PROFILE_KOPF2011
 
 #ifndef NDEBUG
@@ -335,7 +326,7 @@ Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
     graph.checkConsistency();
 #endif
 
-    assert(graph.crossingEdges().size() == 0);
+    assert(graph.safeRemoveCrossingEdgesAndReturnUnsafe().size() == 0);
 
 #ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
     profiling_info[0] = Glib::DateTime::create_now_utc();
@@ -387,46 +378,6 @@ Kopf2011::_disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph)
             it->adj.topleft = similar_colors(it->rgba,
                                              (it - graph.width() - 1)->rgba);
         }
-    }
-}
-
-/**
- * This method removes crossing edges if the 2x2 block is fully connected.
- *
- * In this case the two diagonal connections can be safely removed without
- * affecting the final result.
- */
-template<class T>
-void Kopf2011::_remove_crossing_edges_safe(T &container)
-{
-    for ( typename T::reverse_iterator it = container.rbegin(),
-              end = container.rend() ; it != end ; ) {
-        /* A | B
-           --+--
-           C | D */
-        PixelGraph::iterator a = it->first.first;
-        PixelGraph::iterator b = it->second.first;
-        PixelGraph::iterator c = it->second.second;
-        PixelGraph::iterator d = it->first.second;
-
-        if ( !a->adj.right || !a->adj.bottom || !b->adj.bottom
-             || !c->adj.right ) {
-            ++it;
-            continue;
-        }
-
-        // main diagonal
-        a->adj.bottomright = 0;
-        d->adj.topleft = 0;
-
-        // secondary diagonal
-        b->adj.bottomleft = 0;
-        c->adj.topright = 0;
-
-        // base iterator is always past one
-        typename T::iterator current = --(it.base());
-        ++it;
-        container.erase(current);
     }
 }
 

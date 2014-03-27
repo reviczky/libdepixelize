@@ -104,12 +104,14 @@ int main(int argc, char const *argv[])
 
     if ( !input ) {
         poptPrintUsage(popt_con, stderr, 0);
+        poptFreeContext(popt_con);
         return EXIT_FAILURE;
     }
 
     if ( sparse_pixels_radius < 1 ) {
         std::cerr << "Sparse pixels radius (-r) should be a non-zero positive"
             " number" << std::endl;
+        poptFreeContext(popt_con);
         return EXIT_FAILURE;
     }
 
@@ -141,14 +143,17 @@ int main(int argc, char const *argv[])
     } catch (const Gdk::PixbufError &e) {
         cerr << "Problem while processing file:\n"
              << e.what().raw() << endl;
+        poptFreeContext(popt_con);
         return EXIT_FAILURE;
     } catch (const Glib::FileError &e) {
         cerr << "Problem while accessing file:\n"
              << e.what().raw() << endl;
+        poptFreeContext(popt_con);
         return EXIT_FAILURE;
     }
 
-    return EXIT_SUCCESS;
+    // Could be freed before, but variable is still acessible...
+    poptFreeContext(popt_con);
 }
 
 /*

@@ -12,12 +12,12 @@ files=("/home/vinicius/Downloads/perf/65825-chrono-trigger-snes-screenshot-map-1
     "/home/vinicius/Downloads/perf/splines test.png"
     "/home/vinicius/Downloads/perf/win31_386_input.png")
 
-files=("/home/vinicius/Downloads/perf/win31_386_input.png")
+#files=("/home/vinicius/Downloads/perf/win31_386_input.png")
 
 run_depixelize() {
     BIN="$(realpath src/depixelize-kopf2011/depixelize-kopf2011)"
 
-    for f in ${files}; do
+    for f in "${files[@]}"; do
         echo "[${1}]" "${BIN}" "$f" -o /dev/null -v
         "${BIN}" "$f" -o /dev/null -v
 
@@ -65,7 +65,7 @@ mkdir -p builds
 pushd builds
 
 addresssanitizer
-memorysanitizer
+#memorysanitizer
 
 popd
 rm -r builds

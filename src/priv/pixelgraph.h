@@ -544,32 +544,30 @@ PixelGraph::safeRemoveCrossingEdgesAndReturnUnsafe()
                 continue;
             }
 
-            if (isCrossRedundant(diagonals)) {
-                using colorspace::same_color;
+            using colorspace::same_color;
 
-                if ( same_color(diagonals.second.first->rgba,
-                                diagonals.second.second->rgba)
-                     && !same_color(diagonals.first.first->rgba,
-                                    diagonals.first.second->rgba) ) {
-                    // main diagonal
-                    diagonals.first.first->adj.bottomright = 0;
-                    diagonals.first.second->adj.topleft = 0;
-                } else if ( same_color(diagonals.first.first->rgba,
-                                       diagonals.first.second->rgba)
-                            && !same_color(diagonals.second.first->rgba,
-                                           diagonals.second.second->rgba) ) {
-                    // secondary diagonal
-                    diagonals.second.first->adj.bottomleft = 0;
-                    diagonals.second.second->adj.topright = 0;
-                } else {
-                    // main diagonal
-                    diagonals.first.first->adj.bottomright = 0;
-                    diagonals.first.second->adj.topleft = 0;
+            if ( same_color(diagonals.second.first->rgba,
+                            diagonals.second.second->rgba)
+                 && !same_color(diagonals.first.first->rgba,
+                                diagonals.first.second->rgba) ) {
+                // main diagonal
+                diagonals.first.first->adj.bottomright = 0;
+                diagonals.first.second->adj.topleft = 0;
+            } else if ( same_color(diagonals.first.first->rgba,
+                                   diagonals.first.second->rgba)
+                        && !same_color(diagonals.second.first->rgba,
+                                       diagonals.second.second->rgba) ) {
+                // secondary diagonal
+                diagonals.second.first->adj.bottomleft = 0;
+                diagonals.second.second->adj.topright = 0;
+            } else if (isCrossRedundant(diagonals)) {
+                // main diagonal
+                diagonals.first.first->adj.bottomright = 0;
+                diagonals.first.second->adj.topleft = 0;
 
-                    // secondary diagonal
-                    diagonals.second.first->adj.bottomleft = 0;
-                    diagonals.second.second->adj.topright = 0;
-                }
+                // secondary diagonal
+                diagonals.second.first->adj.bottomleft = 0;
+                diagonals.second.second->adj.topright = 0;
             } else {
                 ret.push_back(diagonals);
             }

@@ -169,7 +169,7 @@ An example of the \emph{evil pattern \#2} follows:
   \centering
   \includegraphics[width=0.8\textwidth]{assets/evil_pattern2.pdf}
   \caption{An evil pattern. A green line represents a connection (based on the
-    similarity graph). The convertion to a Voronoi diagram based on the rules
+    similarity graph). The conversion to a Voronoi diagram based on the rules
     described in this document was already done in this sample.}
 \end{figure}
 
@@ -177,7 +177,7 @@ The original Kopf-Lischinski paper describes fully connected graphs with
 redundant crossing connections. The approach was to remove the redundant
 crossing connections.
 
-The existence of crossing connections prevents the convertion of the pixel graph
+The existence of crossing connections prevents the conversion of the pixel graph
 to Voronoi diagrams and all of them must be erased. This behaviour is kept here.
 
 The original Kopf-Lischinski paper considers some crossing connections as
@@ -192,9 +192,14 @@ paper. The new algorithm should detect if only one of the crossing connections
 glue nodes of equal colors (as opposed to similar colors) and preserve it over
 the other connection. If the detection fails, just fallback to the old
 Kopf-Lischinski technique. We'll handle the new nodes using the same rules for
-\hyperref[white_nodes]{white nodes}. Note that this new rule isn't a heuristic
-and will \textbf{NOT} compete with the other heuristics (islands, sparse pixels,
-\ldots{}).
+\hyperref[white_nodes]{white nodes}. Note that this new rule is \textbf{not} a
+classic heuristic that will compete with the other heuristics (islands, sparse
+pixels, \ldots{}).
+
+This approach is an improvement, because it'll favor a pattern where cells that
+share the same color will share an edge. Thus, they will be summed together in
+the same polygon in later processing steps, creating splines that are more
+smooth, natural and can be optimized more easily.
 
 \subsection{The evil pattern \#3}
 

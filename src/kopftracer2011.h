@@ -27,6 +27,10 @@
 
 #include <string>
 
+/* if any glibmm thing is included, the <glibmm.h> header must be the first, or
+   bad things happen related to deprecated functionality */
+#include <glibmm.h>
+
 // Contains exception definitions
 #include <glibmm/fileutils.h>
 #include <gdkmm/pixbuf.h>

@@ -5,10 +5,7 @@ add_definitions(-Wall
     -Wextra
     -Wsequence-point
     -Wnarrowing
-# The two warnings below are disabled because lib2geom will generate a lot of
-# non-libdepixelize related warnings
-#    -Wpedantic
-#    -Weffc++
+    -Wpedantic
 )
 
 link_directories(
@@ -16,9 +13,9 @@ link_directories(
   ${2GEOM_LIBRARY_DIRS})
 
 include_directories(
-  ${GDKMM_INCLUDE_DIRS}
-  ${2GEOM_INCLUDE_DIRS}
-  ${GSL_INCLUDE_DIRS})
+  SYSTEM ${GDKMM_INCLUDE_DIRS}
+  SYSTEM ${2GEOM_INCLUDE_DIRS}
+  SYSTEM ${GSL_INCLUDE_DIRS})
 
 add_library(${PROJECT_NAME}
   ${lib_SRC})

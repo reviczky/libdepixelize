@@ -27,10 +27,7 @@
 
 #include <string>
 
-/* if any glibmm thing is included, the <glibmm.h> header must be the first, or
-   bad things happen related to deprecated functionality */
 #include <glibmm.h>
-
 // Contains exception definitions
 #include <glibmm/fileutils.h>
 #include <gdkmm/pixbuf.h>
@@ -130,6 +127,8 @@ private:
 
     // here, T/template is only used as an easy way to not expose internal
     // symbols
+    template<class T>
+    static void _remove_crossing_edges_safe(T &container);
     template<class T>
     static void _remove_crossing_edges_unsafe(PixelGraph &graph, T &edges,
                                               const Options &options);

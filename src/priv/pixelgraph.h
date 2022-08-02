@@ -29,7 +29,6 @@
 #include <vector>
 #include <cassert>
 #include <utility>
-#include "colorspace.h"
 
 namespace Tracer {
 
@@ -168,9 +167,7 @@ public:
 
     // Algorithms
     void connectAllNeighbors();
-
-    static bool isCrossRedundant(const EdgePair &cross);
-    EdgePairContainer safeRemoveCrossingEdgesAndReturnUnsafe();
+    EdgePairContainer crossingEdges();
 
     int toX(const_iterator n) const
     {
@@ -509,21 +506,7 @@ inline void PixelGraph::connectAllNeighbors()
     }
 }
 
-bool PixelGraph::isCrossRedundant(const PixelGraph::EdgePair &cross)
-{
-    /* A | B
-       --+--
-       C | D */
-    PixelGraph::iterator a = cross.first.first;
-    PixelGraph::iterator b = cross.second.first;
-    PixelGraph::iterator c = cross.second.second;
-    //PixelGraph::iterator d = cross.first.second;
-
-    return a->adj.right && a->adj.bottom && b->adj.bottom && c->adj.right;
-}
-
-PixelGraph::EdgePairContainer
-PixelGraph::safeRemoveCrossingEdgesAndReturnUnsafe()
+PixelGraph::EdgePairContainer PixelGraph::crossingEdges()
 {
     EdgePairContainer ret;
 
@@ -544,33 +527,7 @@ PixelGraph::safeRemoveCrossingEdgesAndReturnUnsafe()
                 continue;
             }
 
-            using colorspace::same_color;
-
-            if ( same_color(diagonals.second.first->rgba,
-                            diagonals.second.second->rgba)
-                 && !same_color(diagonals.first.first->rgba,
-                                diagonals.first.second->rgba) ) {
-                // main diagonal
-                diagonals.first.first->adj.bottomright = 0;
-                diagonals.first.second->adj.topleft = 0;
-            } else if ( same_color(diagonals.first.first->rgba,
-                                   diagonals.first.second->rgba)
-                        && !same_color(diagonals.second.first->rgba,
-                                       diagonals.second.second->rgba) ) {
-                // secondary diagonal
-                diagonals.second.first->adj.bottomleft = 0;
-                diagonals.second.second->adj.topright = 0;
-            } else if (isCrossRedundant(diagonals)) {
-                // main diagonal
-                diagonals.first.first->adj.bottomright = 0;
-                diagonals.first.second->adj.topleft = 0;
-
-                // secondary diagonal
-                diagonals.second.first->adj.bottomleft = 0;
-                diagonals.second.second->adj.topright = 0;
-            } else {
-                ret.push_back(diagonals);
-            }
+            ret.push_back(diagonals);
         }
     }
 

@@ -142,12 +142,22 @@ int main(int argc, char const *argv[])
         }
     } catch (const Gdk::PixbufError &e) {
         cerr << "Problem while processing file:\n"
-             << e.what().raw() << endl;
+#if GLIB_CHECK_VERSION(2, 6, 8)
+             << e.what()
+#else
+             << e.what().raw()
+#endif
+             << endl;
         poptFreeContext(popt_con);
         return EXIT_FAILURE;
     } catch (const Glib::FileError &e) {
         cerr << "Problem while accessing file:\n"
-             << e.what().raw() << endl;
+#if GLIB_CHECK_VERSION(2, 6, 8)
+             << e.what()
+#else
+             << e.what().raw()
+#endif
+             << endl;
         poptFreeContext(popt_con);
         return EXIT_FAILURE;
     }

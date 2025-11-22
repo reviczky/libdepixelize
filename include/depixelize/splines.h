@@ -1,34 +1,18 @@
-/*  This file is part of the libdepixelize project
-    Copyright (C) 2013 Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+// SPDX-License-Identifier: LGPL-2.1-or-later OR GPL-2.0-or-later
+/*
+ * Authors:
+ *   Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+ *
+ * Copyright (C) 2013 Authors
+ */
 
-    GNU Lesser General Public License Usage
-    This library is free software; you can redistribute it and/or modify it
-    under the terms of the GNU Lesser General Public License as published by the
-    Free Software Foundation; either version 2.1 of the License, or (at your
-    option) any later version.
-    You should have received a copy of the GNU Lesser General Public License
-    along with this library.  If not, see <http://www.gnu.org/licenses/>.
+#ifndef LIBDEPIXELIZE_SPLINES_H
+#define LIBDEPIXELIZE_SPLINES_H
 
-    GNU General Public License Usage
-    Alternatively, this library may be used under the terms of the GNU General
-    Public License as published by the Free Software Foundation, either version
-    2 of the License, or (at your option) any later version.
-    You should have received a copy of the GNU General Public License along with
-    this library.  If not, see <http://www.gnu.org/licenses/>.
-
-    This library is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-    Lesser General Public License for more details.
-*/
-
-#ifndef LIBDEPIXELIZE_TRACER_SPLINES_H
-#define LIBDEPIXELIZE_TRACER_SPLINES_H
-
+#include <cstdint>
 #include <2geom/pathvector.h>
-#include <glib.h>
 
-namespace Tracer {
+namespace Depixelize {
 
 template<typename T, bool adjust_splines = true>
 class SimplifiedVoronoi;
@@ -41,18 +25,14 @@ class Splines
 public:
     struct Path
     {
-        /**
-         * It may be benefited from C++11 move references.
-         */
         Geom::PathVector pathVector;
-
-        guint8 rgba[4];
+        uint8_t rgba[4];
     };
 
     typedef std::vector<Path>::iterator iterator;
     typedef std::vector<Path>::const_iterator const_iterator;
 
-    Splines() /* = default */ {}
+    Splines() = default;
 
     template<typename T, bool adjust_splines>
     Splines(const SimplifiedVoronoi<T, adjust_splines> &simplifiedVoronoi);
@@ -64,8 +44,7 @@ public:
      * The second level is enabled using \p optimize.
      */
     template<typename T>
-    Splines(const HomogeneousSplines<T> &homogeneousSplines, bool optimize,
-            int nthreads);
+    Splines(const HomogeneousSplines<T> &homogeneousSplines, bool optimize);
 
     // Iterators
     iterator begin()
@@ -104,9 +83,9 @@ private:
     int _height;
 };
 
-} // namespace Tracer
+} // namespace Depixelize
 
-#endif // LIBDEPIXELIZE_TRACER_SPLINES_H
+#endif // LIBDEPIXELIZE_SPLINES_H
 
 /*
   Local Variables:

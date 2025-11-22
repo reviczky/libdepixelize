@@ -1,38 +1,32 @@
-/*  This file is part of the libdepixelize project
-    Copyright (C) 2013 Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+// SPDX-License-Identifier: LGPL-2.1-or-later OR GPL-2.0-or-later
+/*
+ * Authors:
+ *   Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+ *
+ * Copyright (C) 2013 Authors
+ */
 
-    GNU Lesser General Public License Usage
-    This library is free software; you can redistribute it and/or modify it
-    under the terms of the GNU Lesser General Public License as published by the
-    Free Software Foundation; either version 2.1 of the License, or (at your
-    option) any later version.
-    You should have received a copy of the GNU Lesser General Public License
-    along with this library.  If not, see <http://www.gnu.org/licenses/>.
+#ifndef LIBDEPIXELIZE_POINT_H
+#define LIBDEPIXELIZE_POINT_H
 
-    GNU General Public License Usage
-    Alternatively, this library may be used under the terms of the GNU General
-    Public License as published by the Free Software Foundation, either version
-    2 of the License, or (at your option) any later version.
-    You should have received a copy of the GNU General Public License along with
-    this library.  If not, see <http://www.gnu.org/licenses/>.
+#include <2geom/point.h>
 
-    This library is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-    Lesser General Public License for more details.
-*/
+namespace Depixelize {
 
-#ifndef LIBDEPIXELIZE_TRACER_POINT_H
-#define LIBDEPIXELIZE_TRACER_POINT_H
-
-namespace Tracer {
-
-template<class T>
+template <typename T>
 struct Point
 {
-    Point() : smooth(false), visible(true) {}
-    Point(T x, T y) : smooth(false), visible(true), x(x), y(y) {}
-    Point(T x, T y, bool smooth) : smooth(smooth), visible(true), x(x), y(y) {}
+    T x, y;
+
+    bool smooth = false;
+
+    /**
+     * By default, all points are visible, but the poor amount of information
+     * that B-Splines (libdepixelize-specific) allows us to represent forces us
+     * to create additional points. But... these additional points don't need to
+     * be visible.
+     */
+    bool visible = true;
 
     Point operator+(const Point &rhs) const
     {
@@ -50,27 +44,15 @@ struct Point
         p.visible = false;
         return p;
     }
-
-    bool smooth;
-
-    /**
-     * By default, all points are visible, but the poor amount of information
-     * that B-Splines (libdepixelize-specific) allows us to represent forces us
-     * to create additional points. But... these additional points don't need to
-     * be visible.
-     */
-    bool visible;
-
-    T x, y;
 };
 
-template<class T>
+template <typename T>
 Point<T> midpoint(const Point<T> &a, const Point<T> &b)
 {
     return Point<T>((a.x + b.x) / 2, (a.y + b.y) / 2);
 }
 
-template<class T>
+template <typename T>
 bool operator==(const Point<T> &lhs, const Point<T> &rhs)
 {
     return
@@ -84,21 +66,21 @@ bool operator==(const Point<T> &lhs, const Point<T> &rhs)
         lhs.x == rhs.x && lhs.y == rhs.y;
 }
 
-template<class T>
+template <typename T>
 bool weakly_equal(const Point<T> &a, const Point<T> &b)
 {
     return a.x == b.x && a.y == b.y;
 }
 
-template<class T>
+template <typename T>
 Geom::Point to_geom_point(Point<T> p)
 {
     return Geom::Point(p.x, p.y);
 }
 
-} // namespace Tracer
+} // namespace Depixelize
 
-#endif // LIBDEPIXELIZE_TRACER_POINT_H
+#endif // LIBDEPIXELIZE_POINT_H
 
 /*
   Local Variables:

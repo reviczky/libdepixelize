@@ -1,23 +1,16 @@
-project(depixelize-kopf2011)
+pkg_check_modules(POPT REQUIRED IMPORTED_TARGET popt)
 
-pkg_check_modules(POPT REQUIRED popt)
+add_executable(depixelize-tracer)
+set_target_properties(depixelize-tracer PROPERTIES OUTPUT_NAME "depixelize")
 
-set(depixelize_SRC
-  main.cpp)
-
-link_directories(${POPT_LIBRARY_DIRS})
-
-include_directories(${POPT_INCLUDE_DIRS})
-
-add_executable(${PROJECT_NAME}
-  ${depixelize_SRC})
-
-target_link_libraries(${PROJECT_NAME}
-  ${GDKMM_LIBRARIES}
-  ${CMAKE_PROJECT_NAME}
-  ${POPT_LIBRARIES})
-
-# Install info
-install(TARGETS "${PROJECT_NAME}"
-    DESTINATION "bin"
+target_sources(depixelize-tracer PRIVATE
+    main.cpp
 )
+
+target_link_libraries(depixelize-tracer
+    PUBLIC
+        Depixelize::Depixelize
+        PkgConfig::POPT
+)
+
+install(TARGETS depixelize-tracer)

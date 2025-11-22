@@ -1,36 +1,22 @@
-/*  This file is part of the libdepixelize project
-    Copyright (C) 2013 Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+// SPDX-License-Identifier: LGPL-2.1-or-later OR GPL-2.0-or-later
+/*
+ * Authors:
+ *   Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+ *
+ * Copyright (C) 2013 Authors
+ */
 
-    GNU Lesser General Public License Usage
-    This library is free software; you can redistribute it and/or modify it
-    under the terms of the GNU Lesser General Public License as published by the
-    Free Software Foundation; either version 2.1 of the License, or (at your
-    option) any later version.
-    You should have received a copy of the GNU Lesser General Public License
-    along with this library.  If not, see <http://www.gnu.org/licenses/>.
+#ifndef LIBDEPIXELIZE_HOMOGENEOUSSPLINES_H
+#define LIBDEPIXELIZE_HOMOGENEOUSSPLINES_H
 
-    GNU General Public License Usage
-    Alternatively, this library may be used under the terms of the GNU General
-    Public License as published by the Free Software Foundation, either version
-    2 of the License, or (at your option) any later version.
-    You should have received a copy of the GNU General Public License along with
-    this library.  If not, see <http://www.gnu.org/licenses/>.
-
-    This library is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-    Lesser General Public License for more details.
-*/
-
-#ifndef LIBDEPIXELIZE_TRACER_HOMOGENEOUSSPLINES_H
-#define LIBDEPIXELIZE_TRACER_HOMOGENEOUSSPLINES_H
-
-#include "simplifiedvoronoi.h"
-#include "point.h"
 #include <algorithm>
+#include <cstdint>
 #include <utility>
 
-namespace Tracer {
+#include "point.h"
+#include "simplifiedvoronoi.h"
+
+namespace Depixelize {
 
 template<typename T>
 class HomogeneousSplines
@@ -45,7 +31,7 @@ public:
         typedef typename std::vector<Points>::const_iterator const_holes_iter;
 
         Polygon() {}
-        Polygon(const guint8 (&rgba)[4])
+        Polygon(const uint8_t (&rgba)[4])
         {
             for ( int i = 0 ; i != 4 ; ++i )
                 this->rgba[i] = rgba[i];
@@ -58,7 +44,7 @@ public:
          */
         std::vector< std::vector< Point<T> > > holes;
 
-        guint8 rgba[4];
+        uint8_t rgba[4];
     };
 
     typedef typename std::vector<Polygon>::iterator iterator;
@@ -179,12 +165,9 @@ HomogeneousSplines<T>::HomogeneousSplines(const SimplifiedVoronoi<T,
     _width(voronoi.width()),
     _height(voronoi.height())
 {
-    //if (!voronoi.size())
-    //    return;
-    using colorspace::same_color;
+    using ColorSpace::same_color;
 
-    typedef typename SimplifiedVoronoi<T, adjust_splines>::const_iterator
-        voronoi_citer;
+    using voronoi_citer = SimplifiedVoronoi<T, adjust_splines>::const_iterator;
 
     // Identify visible edges (group polygons with the same color)
     for ( voronoi_citer cell_it = voronoi.begin(), cell_end = voronoi.end()
@@ -456,9 +439,9 @@ void HomogeneousSplines<T>::_fill_holes(std::vector<Points> &holes,
                              region_end - 1);
 }
 
-} // namespace Tracer
+} // namespace Depixelize
 
-#endif // LIBDEPIXELIZE_TRACER_HOMOGENEOUSSPLINES_H
+#endif // LIBDEPIXELIZE_HOMOGENEOUSSPLINES_H
 
 /*
   Local Variables:

@@ -1,52 +1,34 @@
-/*  This file is part of the libdepixelize project
-    Copyright (C) 2013 Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+// SPDX-License-Identifier: LGPL-2.1-or-later OR GPL-2.0-or-later
+/*
+ * Authors:
+ *   Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+ *
+ * Copyright (C) 2013 Authors
+ */
 
-    GNU Lesser General Public License Usage
-    This library is free software; you can redistribute it and/or modify it
-    under the terms of the GNU Lesser General Public License as published by the
-    Free Software Foundation; either version 2.1 of the License, or (at your
-    option) any later version.
-    You should have received a copy of the GNU Lesser General Public License
-    along with this library.  If not, see <http://www.gnu.org/licenses/>.
-
-    GNU General Public License Usage
-    Alternatively, this library may be used under the terms of the GNU General
-    Public License as published by the Free Software Foundation, either version
-    2 of the License, or (at your option) any later version.
-    You should have received a copy of the GNU General Public License along with
-    this library.  If not, see <http://www.gnu.org/licenses/>.
-
-    This library is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-    Lesser General Public License for more details.
-*/
-
-#ifdef HAVE_CONFIG_H
-# include <config.h>
-#endif
-
-#include <glibmm.h>
+#include "depixelize.h"
 
 #include <algorithm>
-#include "kopftracer2011.h"
-#include "priv/colorspace.h"
-#include "priv/homogeneoussplines.h"
-#include "priv/branchless.h"
-#include "priv/splines-kopf2011.h"
-#include "priv/iterator.h"
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-#include <glibmm/datetime.h>
+#include "colorspace.h"
+#include "homogeneoussplines.h"
+#include "splines-impl.h"
+#include "iterator.h"
+
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+#include <chrono>
 #include <iostream>
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+using Clock = std::chrono::steady_clock;
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
-namespace Tracer {
+namespace Depixelize {
+
+using Precision = Geom::Coord;
+
 namespace Heuristics {
 
-int curves(const PixelGraph &graph, PixelGraph::const_iterator a,
-           PixelGraph::const_iterator b);
-bool islands(PixelGraph::const_iterator a, PixelGraph::const_iterator b);
+static int curves(const PixelGraph &graph, PixelGraph::const_iterator a, PixelGraph::const_iterator b);
+static bool islands(PixelGraph::const_iterator a, PixelGraph::const_iterator b);
 
 struct SparsePixels
 {
@@ -61,14 +43,13 @@ struct SparsePixels
         SECONDARY_DIAGONAL = 1
     };
 
-    typedef std::pair<PixelGraph::const_iterator, PixelGraph::const_iterator>
-    Edge;
-    typedef std::pair<Edge, int> EdgeWeight;
+    using Edge = std::pair<PixelGraph::const_iterator, PixelGraph::const_iterator>;
+    using EdgeWeight = std::pair<Edge, int>;
 
     void operator()(const PixelGraph &graph, unsigned radius);
 
     static bool similar_colors(PixelGraph::const_iterator n,
-                               const guint8 (&a)[4], const guint8 (&b)[4]);
+                               const uint8_t (&a)[4], const uint8_t (&b)[4]);
 
     /*
      * Precondition: Must be filled according to Diagonal enum.
@@ -78,67 +59,79 @@ struct SparsePixels
 
 } // namespace Heuristics
 
-Splines Kopf2011::to_voronoi(const std::string &filename,
-                             const Options &options)
+template<class T, bool adjust_splines>
+static SimplifiedVoronoi<T, adjust_splines>
+_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+         const Options &options);
+
+static void _disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph);
+
+// here, T/template is only used as an easy way to not expose internal symbols
+template<class T>
+static void _remove_crossing_edges_safe(T &container);
+
+template<class T>
+static void _remove_crossing_edges_unsafe(PixelGraph &graph, T &edges,
+                                          const Options &options);
+
+Splines to_voronoi(const std::string &filename,
+                   const Options &options)
 {
     return to_voronoi(Gdk::Pixbuf::create_from_file(filename), options);
 }
 
-Splines Kopf2011::to_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
-                             const Options &options)
+Splines to_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+                   const Options &options)
 {
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    SimplifiedVoronoi<Precision, false> voronoi
-        = _voronoi<Precision, false>(buf, options);
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    SimplifiedVoronoi<Precision, false> voronoi = _voronoi<Precision, false>(buf, options);
 
-    Glib::DateTime profiling_info[2];
-    profiling_info[0] = Glib::DateTime::create_now_utc();
+    Clock::time_point profiling_info[2];
+    profiling_info[0] = Clock::now();
 
     Splines ret(voronoi);
 
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::Splines construction time: "
-        << profiling_info[1].difference(profiling_info[0])
-        << std::endl;
+    profiling_info[1] =  Clock::now();
+    std::cerr << "Depixelize::Splines construction time: "
+              << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0])
+              << std::endl;
 
     return ret;
-#else // LIBDEPIXELIZE_PROFILE_KOPF2011
+#else // LIBDEPIXELIZE_WITH_PROFILING
     return Splines(_voronoi<Precision, false>(buf, options));
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 }
 
-Splines Kopf2011::to_grouped_voronoi(const std::string &filename,
-                             const Options &options)
+Splines to_grouped_voronoi(const std::string &filename,
+                           const Options &options)
 {
     return to_grouped_voronoi(Gdk::Pixbuf::create_from_file(filename), options);
 }
 
-Splines Kopf2011::to_grouped_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
-                             const Options &options)
+Splines to_grouped_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+                           const Options &options)
 {
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    SimplifiedVoronoi<Precision, false> voronoi
-        = _voronoi<Precision, false>(buf, options);
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    SimplifiedVoronoi<Precision, false> voronoi = _voronoi<Precision, false>(buf, options);
 
-    Glib::DateTime profiling_info[2];
-    profiling_info[0] = Glib::DateTime::create_now_utc();
+    Clock::time_point profiling_info[2];
+    profiling_info[0] = Clock::now();
 
     HomogeneousSplines<Precision> splines(voronoi);
 
-#else // LIBDEPIXELIZE_PROFILE_KOPF2011
-    HomogeneousSplines<Precision> splines(_voronoi<Precision, false>
-                                          (buf, options));
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#else // LIBDEPIXELIZE_WITH_PROFILING
+    HomogeneousSplines<Precision> splines(_voronoi<Precision, false>(buf, options));
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::HomogeneousSplines<" << typeid(Precision).name()
-              << ">(Tracer::SimplifiedVoronoi<" << typeid(Precision).name()
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    profiling_info[1] = Clock::now();
+    std::cerr << "Depixelize::HomogeneousSplines<" << typeid(Precision).name()
+              << ">(Depixelize::SimplifiedVoronoi<" << typeid(Precision).name()
               << ",false>) construction time: "
-              << profiling_info[1].difference(profiling_info[0])
+              << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0])
               << std::endl;
-    profiling_info[0] = Glib::DateTime::create_now_utc();
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+    profiling_info[0] = Clock::now();
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
     for ( HomogeneousSplines<Precision>::iterator it = splines.begin(),
               end = splines.end() ; it != end ; ++it ) {
@@ -158,84 +151,83 @@ Splines Kopf2011::to_grouped_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
         }
     }
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::Kopf2011::to_grouped_voronoi internal work time: "
-              << profiling_info[1].difference(profiling_info[0])
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    profiling_info[1] = Clock::now();
+    std::cerr << "Depixelize::Kopf2011::to_grouped_voronoi internal work time: "
+              << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0])
               << std::endl;
-    profiling_info[0] = Glib::DateTime::create_now_utc();
+    profiling_info[0] = Clock::now();
 
-    Splines ret(splines, false, options.nthreads);
+    Splines ret(splines, false);
 
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::Splines construction time: "
-        << profiling_info[1].difference(profiling_info[0])
+    profiling_info[1] = Clock::now();
+    std::cerr << "Depixelize::Splines construction time: "
+        << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0])
         << std::endl;
 
     return ret;
-#else // LIBDEPIXELIZE_PROFILE_KOPF2011
-    return Splines(splines, false, options.nthreads);
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#else // LIBDEPIXELIZE_WITH_PROFILING
+    return Splines(splines, false);
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 }
 
-Splines Kopf2011::to_splines(const std::string &filename,
-                             const Options &options)
+Splines to_splines(const std::string &filename,
+                   const Options &options)
 {
     return to_splines(Gdk::Pixbuf::create_from_file(filename), options);
 }
 
-Splines Kopf2011::to_splines(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
-                             const Options &options)
+Splines to_splines(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+                   const Options &options)
 {
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
     SimplifiedVoronoi<Precision, true> voronoi
         = _voronoi<Precision, true>(buf, options);
 
-    Glib::DateTime profiling_info[2];
-    profiling_info[0] = Glib::DateTime::create_now_utc();
+    Clock::time_point profiling_info[2];
+    profiling_info[0] = Clock::now();
 
     HomogeneousSplines<Precision> splines(voronoi);
 
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::HomogeneousSplines<" << typeid(Precision).name()
+    profiling_info[1] = Clock::now();
+    std::cerr << "Depixelize::HomogeneousSplines<" << typeid(Precision).name()
         << "> construction time: "
-        << profiling_info[1].difference(profiling_info[0])
+        << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0])
         << std::endl;
 
-    profiling_info[0] = Glib::DateTime::create_now_utc();
+    profiling_info[0] = Clock::now();
 
-    Splines ret(splines, options.optimize, options.nthreads);
+    Splines ret(splines, options.optimize);
 
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::Splines construction time: "
-        << profiling_info[1].difference(profiling_info[0])
+    profiling_info[1] = Clock::now();
+    std::cerr << "Depixelize::Splines construction time: "
+        << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0])
         << std::endl;
 
     return ret;
-#else // LIBDEPIXELIZE_PROFILE_KOPF2011
-    HomogeneousSplines<Precision> splines(_voronoi<Precision, true>
-                                          (buf, options));
-    return Splines(splines, options.optimize, options.nthreads);
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#else // LIBDEPIXELIZE_WITH_PROFILING
+    HomogeneousSplines<Precision> splines(_voronoi<Precision, true>(buf, options));
+    return Splines(splines, options.optimize);
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 }
 
 template<class T, bool adjust_splines>
 SimplifiedVoronoi<T, adjust_splines>
-Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
                    const Options &options)
 {
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    Glib::DateTime profiling_info[2];
-    profiling_info[0] = Glib::DateTime::create_now_utc();
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    Clock::time_point profiling_info[2];
+    profiling_info[0] = Clock::now();
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
     PixelGraph graph(buf);
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::PixelGraph creation time: "
-              << profiling_info[1].difference(profiling_info[0]) << std::endl;
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    profiling_info[1] = Clock::now();
+    std::cerr << "Depixelize::PixelGraph creation time: "
+              << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0]) << std::endl;
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
     // gdk-pixbuf2 already checks if image size is meaningful, but asserts state
     // preconditions and will be useful if gdk-pixbuf is replaced later
@@ -246,46 +238,46 @@ Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
     graph.checkConsistency();
 #endif
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    profiling_info[0] = Glib::DateTime::create_now_utc();
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    profiling_info[0] = Clock::now();
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
     // This step could be part of the initialization of PixelGraph
     // and decrease the necessary number of passes
     graph.connectAllNeighbors();
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::PixelGraph::connectAllNeighbors() time: "
-              << profiling_info[1].difference(profiling_info[0]) << std::endl;
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    profiling_info[1] = Clock::now();
+    std::cerr << "Depixelize::PixelGraph::connectAllNeighbors() time: "
+              << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0]) << std::endl;
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
 #ifndef NDEBUG
     graph.checkConsistency();
 #endif
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    profiling_info[0] = Glib::DateTime::create_now_utc();
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    profiling_info[0] = Clock::now();
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
     // This step can't be part of PixelGraph initilization without adding some
     // cache misses due to random access patterns that might be injected
     _disconnect_neighbors_with_dissimilar_colors(graph);
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::Kopf2011::"
-        "_disconnect_neighbors_with_dissimilar_colors(Tracer::PixelGraph) time: "
-              << profiling_info[1].difference(profiling_info[0]) << std::endl;
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    profiling_info[1] = Clock::now();
+    std::cerr << "Depixelize::Kopf2011::"
+        "_disconnect_neighbors_with_dissimilar_colors(Depixelize::PixelGraph) time: "
+              << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0]) << std::endl;
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
 #ifndef NDEBUG
     graph.checkConsistency();
 #endif
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    profiling_info[0] = Glib::DateTime::create_now_utc();
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    profiling_info[0] = Clock::now();
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
     {
         // edges_safe and edges_unsafe must be executed in separate.
@@ -293,40 +285,40 @@ Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
         // the data being read.
         PixelGraph::EdgePairContainer edges = graph.crossingEdges();
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::PixelGraph::crossingEdges() time: "
-              << profiling_info[1].difference(profiling_info[0]) << std::endl;
-    profiling_info[0] = Glib::DateTime::create_now_utc();
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    profiling_info[1] = Clock::now();
+    std::cerr << "Depixelize::PixelGraph::crossingEdges() time: "
+              << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0]) << std::endl;
+    profiling_info[0] = Clock::now();
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
         _remove_crossing_edges_safe(edges);
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-        profiling_info[1] = Glib::DateTime::create_now_utc();
-        std::cerr << "Tracer::Kopf2011::_remove_crossing_edges_safe"
-            "(Tracer::PixelGraph) time: "
-                  << profiling_info[1].difference(profiling_info[0])
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+        profiling_info[1] = Clock::now();
+        std::cerr << "Depixelize::Kopf2011::_remove_crossing_edges_safe"
+            "(Depixelize::PixelGraph) time: "
+                  << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0])
                   << std::endl;
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
 #ifndef NDEBUG
         graph.checkConsistency();
 #endif
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-        profiling_info[0] = Glib::DateTime::create_now_utc();
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+        profiling_info[0] = Clock::now();
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
         _remove_crossing_edges_unsafe(graph, edges, options);
     }
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::Kopf2011::_remove_crossing_edges_unsafe"
-        "(Tracer::PixelGraph) time: "
-              << profiling_info[1].difference(profiling_info[0]) << std::endl;
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    profiling_info[1] = Clock::now();
+    std::cerr << "Depixelize::Kopf2011::_remove_crossing_edges_unsafe"
+        "(Depixelize::PixelGraph) time: "
+              << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0]) << std::endl;
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 
 #ifndef NDEBUG
     graph.checkConsistency();
@@ -334,28 +326,27 @@ Kopf2011::_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
 
     assert(graph.crossingEdges().size() == 0);
 
-#ifdef LIBDEPIXELIZE_PROFILE_KOPF2011
-    profiling_info[0] = Glib::DateTime::create_now_utc();
+#ifdef LIBDEPIXELIZE_WITH_PROFILING
+    profiling_info[0] = Clock::now();
 
     SimplifiedVoronoi<T, adjust_splines> ret(graph);
 
-    profiling_info[1] = Glib::DateTime::create_now_utc();
-    std::cerr << "Tracer::SimplifiedVoronoi<" << typeid(T).name() << ','
+    profiling_info[1] = Clock::now();
+    std::cerr << "Depixelize::SimplifiedVoronoi<" << typeid(T).name() << ','
               << (adjust_splines ? "true" : "false")
-              << ">(Tracer::PixelGraph) construction time: "
-              << profiling_info[1].difference(profiling_info[0]) << std::endl;
+              << ">(Depixelize::PixelGraph) construction time: "
+              << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0]) << std::endl;
 
     return ret;
-#else // LIBDEPIXELIZE_PROFILE_KOPF2011
+#else // LIBDEPIXELIZE_WITH_PROFILING
     return SimplifiedVoronoi<T, adjust_splines>(graph);
-#endif // LIBDEPIXELIZE_PROFILE_KOPF2011
+#endif // LIBDEPIXELIZE_WITH_PROFILING
 }
 
 // TODO: move this function (plus connectAllNeighbors) to PixelGraph constructor
-inline void
-Kopf2011::_disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph)
+inline void _disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph)
 {
-    using colorspace::similar_colors;
+    using ColorSpace::similar_colors;
     for ( PixelGraph::iterator it = graph.begin(), end = graph.end() ; it != end
               ; ++it ) {
         if ( it->adj.top )
@@ -394,7 +385,7 @@ Kopf2011::_disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph)
  * affecting the final result.
  */
 template<class T>
-void Kopf2011::_remove_crossing_edges_safe(T &container)
+void _remove_crossing_edges_safe(T &container)
 {
     for ( typename T::reverse_iterator it = container.rbegin(),
               end = container.rend() ; it != end ; ) {
@@ -431,8 +422,8 @@ void Kopf2011::_remove_crossing_edges_safe(T &container)
  * This method removes crossing edges using the heuristics.
  */
 template<class T>
-void Kopf2011::_remove_crossing_edges_unsafe(PixelGraph &graph, T &edges,
-                                             const Options &options)
+void _remove_crossing_edges_unsafe(PixelGraph &graph, T &edges,
+                                   const Options &options)
 {
     std::vector< std::pair<int, int> > weights(edges.size(),
                                                std::make_pair(0, 0));
@@ -449,13 +440,13 @@ void Kopf2011::_remove_crossing_edges_unsafe(PixelGraph &graph, T &edges,
 
         // Curves heuristic
         weights[i].first += Heuristics::curves(graph, a, d)
-            * options.curvesMultiplier;
+                            * options.curves_multiplier;
         weights[i].second += Heuristics::curves(graph, b, c)
-            * options.curvesMultiplier;
+                             * options.curves_multiplier;
 
         // Islands heuristic
-        weights[i].first += Heuristics::islands(a, d) * options.islandsWeight;
-        weights[i].second += Heuristics::islands(b, c) * options.islandsWeight;
+        weights[i].first += Heuristics::islands(a, d) * options.islands_weight;
+        weights[i].second += Heuristics::islands(b, c) * options.islands_weight;
 
         // Sparse pixels heuristic
         using Heuristics::SparsePixels;
@@ -466,14 +457,14 @@ void Kopf2011::_remove_crossing_edges_unsafe(PixelGraph &graph, T &edges,
         sparse_pixels.diagonals[SparsePixels::SECONDARY_DIAGONAL].first
             = edges[i].second;
 
-        sparse_pixels(graph, options.sparsePixelsRadius);
+        sparse_pixels(graph, options.sparse_pixels_radius);
 
         weights[i].first
             += sparse_pixels.diagonals[SparsePixels::MAIN_DIAGONAL].second
-            * options.sparsePixelsMultiplier;
+               * options.sparse_pixels_multiplier;
         weights[i].second
             += sparse_pixels.diagonals[SparsePixels::SECONDARY_DIAGONAL].second
-            * options.sparsePixelsMultiplier;
+               * options.sparse_pixels_multiplier;
     }
 
     // Remove edges with lower weight
@@ -528,23 +519,23 @@ inline int Heuristics::curves(const PixelGraph &graph,
             {
                 // There are only two values that won't be zero'ed
                 // and one of them has the same value of prev
-                guintptr aux = (it->adj.top
-                       * guintptr(to_ptr(graph.nodeTop(it))))
-                    + (it->adj.topright
-                       * guintptr(to_ptr(graph.nodeTopRight(it))))
-                    + (it->adj.right
-                       * guintptr(to_ptr(graph.nodeRight(it))))
-                    + (it->adj.bottomright
-                       * guintptr(to_ptr(graph.nodeBottomRight(it))))
-                    + (it->adj.bottom
-                       * guintptr(to_ptr(graph.nodeBottom(it))))
-                    + (it->adj.bottomleft
-                       * guintptr(to_ptr(graph.nodeBottomLeft(it))))
-                    + (it->adj.left
-                       * guintptr(to_ptr(graph.nodeLeft(it))))
-                    + (it->adj.topleft
-                       * guintptr(to_ptr(graph.nodeTopLeft(it))))
-                    - guintptr(to_ptr(prev));
+                uintptr_t aux = it->adj.top
+                       * uintptr_t(to_ptr(graph.nodeTop(it)))
+                    + it->adj.topright
+                       * uintptr_t(to_ptr(graph.nodeTopRight(it)))
+                    + it->adj.right
+                       * uintptr_t(to_ptr(graph.nodeRight(it)))
+                    + it->adj.bottomright
+                       * uintptr_t(to_ptr(graph.nodeBottomRight(it)))
+                    + it->adj.bottom
+                       * uintptr_t(to_ptr(graph.nodeBottom(it)))
+                    + it->adj.bottomleft
+                       * uintptr_t(to_ptr(graph.nodeBottomLeft(it)))
+                    + it->adj.left
+                       * uintptr_t(to_ptr(graph.nodeLeft(it)))
+                    + it->adj.topleft
+                       * uintptr_t(to_ptr(graph.nodeTopLeft(it)))
+                    - uintptr_t(to_ptr(prev));
                 prev = it;
                 it = to_iter(reinterpret_cast<PixelGraph::Node const*>(aux));
             }
@@ -617,9 +608,9 @@ inline void Heuristics::SparsePixels::operator ()(const PixelGraph &graph,
                         += similar_colors(it, diagonals[k].first.first->rgba,
                                           diagonals[k].first.second->rgba);
                 }
-                it = (invert ? graph.nodeLeft(it) : graph.nodeRight(it));
+                it = invert ? graph.nodeLeft(it) : graph.nodeRight(it);
             }
-            it = (invert ? graph.nodeRight(it) : graph.nodeLeft(it));
+            it = invert ? graph.nodeRight(it) : graph.nodeLeft(it);
 
 
             invert = !invert;
@@ -635,23 +626,20 @@ inline void Heuristics::SparsePixels::operator ()(const PixelGraph &graph,
 
 inline bool
 Heuristics::SparsePixels::similar_colors(PixelGraph::const_iterator n,
-                                         const guint8 (&a)[4],
-                                         const guint8 (&b)[4])
+                                         const uint8_t (&a)[4],
+                                         const uint8_t (&b)[4])
 {
-    using colorspace::similar_colors;
+    using ColorSpace::similar_colors;
     return similar_colors(n->rgba, a) || similar_colors(n->rgba, b);
 }
 
 inline bool Heuristics::islands(PixelGraph::const_iterator a,
                                 PixelGraph::const_iterator b)
 {
-    if ( a->adjsize() == 1 || b->adjsize() == 1 )
-        return true;
-
-    return false;
+    return a->adjsize() == 1 || b->adjsize() == 1;
 }
 
-} // namespace Tracer
+} // namespace Depixelize
 
 /*
   Local Variables:

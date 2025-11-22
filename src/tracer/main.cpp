@@ -1,34 +1,33 @@
-#include "../kopftracer2011.h"
-#include <glibmm/init.h>
-#include <gdkmm/wrap_init.h>
-#include <iostream>
-#include "priv/2geom/svg-path-render.h"
-#include "render-svg.h"
-#include <popt.h>
-#include <fstream>
-#include <cstdio>
-#include <cstdlib>
+// SPDX-License-Identifier: LGPL-2.1-or-later OR GPL-2.0-or-later
 
-using namespace std;
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+
+#include <glibmm/init.h>
+#include <glibmm/fileutils.h>
+#include <gdkmm/wrap_init.h>
+#include <gdkmm/pixbuf.h>
+#include <popt.h>
+
+#include "depixelize/depixelize.h"
 
 namespace {
 
-enum Output {
+enum Output : int
+{
     VORONOI = 1,
     GROUPED_VORONOI,
     NON_SMOOTH,
     SMOOTH
-} output_type = SMOOTH;
+};
 
 const char *output;
-
-double curves_multiplier = Tracer::Kopf2011::Options::CURVES_MULTIPLIER;
-int islands_weight = Tracer::Kopf2011::Options::ISLANDS_WEIGHT;
-int sparse_pixels_radius = Tracer::Kopf2011::Options::SPARSE_PIXELS_RADIUS;
-double sparse_pixels_multiplier
-= Tracer::Kopf2011::Options::SPARSE_PIXELS_MULTIPLIER;
-
-int show_version;
+Depixelize::Options opts;
+int output_type = SMOOTH;
+int show_version = 0;
 
 poptOption options[] = {
     {"output", 'o',
@@ -36,133 +35,135 @@ poptOption options[] = {
      "Export document to a SVG file",
      "FILENAME"},
     {"curves", 'c',
-     POPT_ARG_DOUBLE, &curves_multiplier, 0,
+     POPT_ARG_DOUBLE, &opts.curves_multiplier, 0,
      "Favors connections that are part of a long curve",
      "MULTIPLIER"},
     {"islands", 'i',
-     POPT_ARG_INT, &islands_weight, 0,
+     POPT_ARG_INT, &opts.islands_weight, 0,
      "Avoid single disconnected pixels",
      "WEIGHT"},
     {"sparse-pixels", 'm',
-     POPT_ARG_DOUBLE, &sparse_pixels_multiplier, 0,
+     POPT_ARG_DOUBLE, &opts.sparse_pixels_multiplier, 0,
      "Favors connections that are part of foreground color",
      "MULTIPLIER"},
     {"sparse-pixels-radius", 'r',
-     POPT_ARG_INT, &sparse_pixels_radius, 0,
+     POPT_ARG_INT, &opts.sparse_pixels_radius, 0,
      "Favors connections that are part of foreground color",
      "WINDOW-RADIUS"},
-    {"voronoi",'v',
+    {"voronoi", 'v',
      POPT_ARG_VAL, &output_type, VORONOI,
      "Output composed of straight lines",
-     NULL},
+     nullptr},
     {"grouped-voronoi", 'g',
      POPT_ARG_VAL, &output_type, GROUPED_VORONOI,
-     "Output composed of straight lines"
-     " (grouping neighbours cells sharing the same color)",
-     NULL},
-    {"no-smooth",'n',
+     "Output composed of straight lines (grouping neighbours cells sharing the same color)",
+     nullptr},
+    {"no-smooth", 'n',
      POPT_ARG_VAL, &output_type, NON_SMOOTH,
      "Preserve staircasing artifacts",
-     NULL},
+     nullptr},
     {"version", '\0',
      POPT_ARG_NONE, &show_version, 0,
      "Displays version and exit",
-     NULL},
+     nullptr},
     POPT_AUTOHELP
     POPT_TABLEEND
 };
 
-Tracer::Kopf2011::Options tracingOptions()
+void print_svg(std::ostream &svg, const Depixelize::Splines &splines)
 {
-    Tracer::Kopf2011::Options ret;
+    svg << std::setprecision(std::numeric_limits<Geom::Coord>::digits10)
+        << "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\""
+        << splines.width() << "px\" height=\"" << splines.height() << "px\">\n";
 
-    ret.curvesMultiplier = curves_multiplier;
-    ret.islandsWeight = islands_weight;
-    ret.sparsePixelsMultiplier = sparse_pixels_multiplier;
-    ret.sparsePixelsRadius = sparse_pixels_radius;
+    for (auto const &it : splines) {
+        svg << "\t<path d=\""
+            << it.pathVector
+            << std::hex
+            << "\" fill=\"#"
+            << std::setfill('0')
+            << std::setw(2) << int(it.rgba[0])
+            << std::setw(2) << int(it.rgba[1])
+            << std::setw(2) << int(it.rgba[2])
+            << std::setw(0) << std::setfill(' ') << "\" fill-opacity=\""
+            << double(it.rgba[3]) / 255
+            << std::dec
+            << "\" />\n";
+    }
 
-    ret.optimize = output_type == SMOOTH;
-
-    return ret;
+    svg << "</svg>" << std::endl;
 }
 
-} // anonymous namespace
+} // namespace
 
 int main(int argc, char const *argv[])
 {
     Glib::init();
     Gdk::wrap_init();
 
-    poptContext popt_con = poptGetContext(NULL, argc, argv, options, 0);
+    auto popt_con = poptGetContext(argv[0], argc, argv, options, 0);
     poptGetNextOpt(popt_con);
-    char const *input = poptGetArg(popt_con);
+    auto input = poptGetArg(popt_con);
+    opts.optimize = output_type == SMOOTH;
 
-    if ( show_version ) {
+    if (show_version) {
         std::cout << "0.1" << std::endl;
+        poptFreeContext(popt_con);
         return EXIT_SUCCESS;
     }
 
-    if ( !input ) {
+    if (!input) {
         poptPrintUsage(popt_con, stderr, 0);
         poptFreeContext(popt_con);
         return EXIT_FAILURE;
     }
 
-    if ( sparse_pixels_radius < 1 ) {
-        std::cerr << "Sparse pixels radius (-r) should be a non-zero positive"
-            " number" << std::endl;
+    if (opts.sparse_pixels_radius < 1) {
+        std::cerr << "Sparse pixels radius (-r) should be a positive number" << std::endl;
         poptFreeContext(popt_con);
         return EXIT_FAILURE;
     }
 
-    if ( sparse_pixels_radius == 1 ) {
-        std::cerr << "WARNING: use value of 1 to sparse pixels radius (-r)"
-            " doesn't make sense" << std::endl;
+    if (opts.sparse_pixels_radius == 1) {
+        std::cerr << "WARNING: Using value of 1 for sparse pixels radius (-r) doesn't make sense" << std::endl;
     }
 
     try {
-        Tracer::Splines splines;
+        Depixelize::Splines splines;
 
-        if ( output_type == VORONOI ) {
-            splines
-                = Tracer::Kopf2011::to_voronoi(string(input), tracingOptions());
-        } else if ( output_type == GROUPED_VORONOI ) {
-            splines = Tracer::Kopf2011::to_grouped_voronoi(string(input),
-                                                           tracingOptions());
-        } else {
-            splines
-                = Tracer::Kopf2011::to_splines(string(input), tracingOptions());
+        switch (output_type) {
+            case VORONOI:
+                splines = Depixelize::to_voronoi(std::string(input), opts);
+                break;
+            case GROUPED_VORONOI:
+                splines = Depixelize::to_grouped_voronoi(std::string(input), opts);
+                break;
+            default:
+                splines = Depixelize::to_splines(std::string(input), opts);
+                break;
         }
 
-        if ( output ) {
-            ofstream out(output);
+        if (output) {
+            std::ofstream out(output);
             print_svg(out, splines);
         } else {
-            print_svg(cout, splines);
+            print_svg(std::cout, splines);
         }
     } catch (const Gdk::PixbufError &e) {
-        cerr << "Problem while processing file:\n"
-#if GLIB_CHECK_VERSION(2, 6, 8)
+        std::cerr << "Problem while processing file:\n"
              << e.what()
-#else
-             << e.what().raw()
-#endif
-             << endl;
+             << std::endl;
         poptFreeContext(popt_con);
         return EXIT_FAILURE;
     } catch (const Glib::FileError &e) {
-        cerr << "Problem while accessing file:\n"
-#if GLIB_CHECK_VERSION(2, 6, 8)
+        std::cerr << "Problem while accessing file:\n"
              << e.what()
-#else
-             << e.what().raw()
-#endif
-             << endl;
+             << std::endl;
         poptFreeContext(popt_con);
         return EXIT_FAILURE;
     }
 
-    // Could be freed before, but variable is still acessible...
+    // Could be freed before, but variable is still accessible...
     poptFreeContext(popt_con);
 }
 

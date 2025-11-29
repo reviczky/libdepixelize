@@ -1,36 +1,21 @@
-/*  This file is part of the libdepixelize project
-    Copyright (C) 2013 Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+// SPDX-License-Identifier: LGPL-2.1-or-later OR GPL-2.0-or-later
+/*
+ * Authors:
+ *   Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+ *
+ * Copyright (C) 2013 Authors
+ */
 
-    GNU Lesser General Public License Usage
-    This library is free software; you can redistribute it and/or modify it
-    under the terms of the GNU Lesser General Public License as published by the
-    Free Software Foundation; either version 2.1 of the License, or (at your
-    option) any later version.
-    You should have received a copy of the GNU Lesser General Public License
-    along with this library.  If not, see <http://www.gnu.org/licenses/>.
+#ifndef LIBDEPIXELIZE_OPTIMIZATION_H
+#define LIBDEPIXELIZE_OPTIMIZATION_H
 
-    GNU General Public License Usage
-    Alternatively, this library may be used under the terms of the GNU General
-    Public License as published by the Free Software Foundation, either version
-    2 of the License, or (at your option) any later version.
-    You should have received a copy of the GNU General Public License along with
-    this library.  If not, see <http://www.gnu.org/licenses/>.
-
-    This library is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-    Lesser General Public License for more details.
-*/
-
-#ifndef LIBDEPIXELIZE_TRACER_OPTIMIZATION_KOPF2011_H
-#define LIBDEPIXELIZE_TRACER_OPTIMIZATION_KOPF2011_H
-
-#include "curvature.h"
-#include "integral.h"
 #include <cmath>
 #include <limits>
 
-namespace Tracer {
+#include "curvature.h"
+#include "integral.h"
+
+namespace Depixelize {
 
 /**
  * m is angular coeficient
@@ -145,7 +130,7 @@ border_detection(typename std::vector< Point<T> >::iterator it,
 }
 
 template<class T>
-T smoothness_energy(Point<T> c0, Point<T> c1, Point<T> c2)
+T smoothness_energy(Point<T> const &c0, Point<T> const &c1, Point<T> const &c2)
 {
     Point<T> p0 = midpoint(c0, c1);
     Point<T> p2 = midpoint(c1, c2);
@@ -155,7 +140,7 @@ T smoothness_energy(Point<T> c0, Point<T> c1, Point<T> c2)
 }
 
 template<class T>
-T positional_energy(Point<T> guess, Point<T> initial)
+T positional_energy(Point<T> const &guess, Point<T> const &initial)
 {
     using std::pow;
 
@@ -172,7 +157,7 @@ T positional_energy(Point<T> guess, Point<T> initial)
  * showed up because the optimization sharply penalize larger deviations.
  */
 template<class T>
-Point<T> optimization_guess(Point<T> p)
+Point<T> optimization_guess(Point<T> const &p)
 {
     // See the value explanation in the function documentation.
     T radius = 0.125;
@@ -186,26 +171,19 @@ Point<T> optimization_guess(Point<T> p)
 }
 
 template<class T>
-std::vector< Point<T> > optimize(const std::vector< Point<T> > &path)
+std::vector<Point<T>> optimize(std::vector<Point<T>> const &path)
 {
-    typedef std::vector< Point<T> > Path;
-
-    Path ret = path;
-
-    /* The number of vertices not constrained by optimization */
-    unsigned n = 0;
+    std::vector<Point<T>> ret = path;
 
     /* Values chosen by test
      * TODO: make values configurable via function parameters. */
-    const unsigned iterations = 4;
-    const unsigned nguess_per_iteration = 4;
+    constexpr unsigned iterations = 4;
+    constexpr unsigned nguess_per_iteration = 4;
 
     for ( unsigned i = 0 ; i != iterations ; ++i ) {
-        n = 0;
-
         /* This iteration bounds is not something to worry about, because the
          * smallest path has size 4. */
-        for ( typename Path::size_type j = 0 ; j != ret.size() ; ++j ) {
+        for (size_t j = 0; j != ret.size(); ++j) {
             Point<T> prev = ( j == 0 ) ? ret.back() : ret[j-1];
             Point<T> next = ( j + 1 == ret.size() ) ? ret.front() : ret[j+1] ;
 
@@ -213,15 +191,12 @@ std::vector< Point<T> > optimize(const std::vector< Point<T> > &path)
                 continue;
 
             {
-                typename Path::iterator it = ret.begin() + j;
-                typename Path::difference_type skip
-                    = border_detection<T>(it, ret.end());
+                auto it = ret.begin() + j;
+                auto skip = border_detection<T>(it, ret.end());
                 j += skip;
                 if ( j == ret.size() )
                     break;
             }
-
-            ++n;
 
             for ( unsigned k = 0 ; k != nguess_per_iteration ; ++k ) {
                 Point<T> guess = optimization_guess(ret[j]);
@@ -247,9 +222,9 @@ std::vector< Point<T> > optimize(const std::vector< Point<T> > &path)
     return ret;
 }
 
-} // namespace Tracer
+} // namespace Depixelize
 
-#endif // LIBDEPIXELIZE_TRACER_OPTIMIZATION_KOPF2011_H
+#endif // LIBDEPIXELIZE_OPTIMIZATION_H
 
 /*
   Local Variables:

@@ -1,36 +1,22 @@
-/*  This file is part of the libdepixelize project
-    Copyright (C) 2013 Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+// SPDX-License-Identifier: LGPL-2.1-or-later OR GPL-2.0-or-later
+/*
+ * Authors:
+ *   Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+ *
+ * Copyright (C) 2013 Authors
+ */
 
-    GNU Lesser General Public License Usage
-    This library is free software; you can redistribute it and/or modify it
-    under the terms of the GNU Lesser General Public License as published by the
-    Free Software Foundation; either version 2.1 of the License, or (at your
-    option) any later version.
-    You should have received a copy of the GNU Lesser General Public License
-    along with this library.  If not, see <http://www.gnu.org/licenses/>.
+#ifndef LIBDEPIXELIZE_PIXELGRAPH_H
+#define LIBDEPIXELIZE_PIXELGRAPH_H
 
-    GNU General Public License Usage
-    Alternatively, this library may be used under the terms of the GNU General
-    Public License as published by the Free Software Foundation, either version
-    2 of the License, or (at your option) any later version.
-    You should have received a copy of the GNU General Public License along with
-    this library.  If not, see <http://www.gnu.org/licenses/>.
-
-    This library is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-    Lesser General Public License for more details.
-*/
-
-#ifndef LIBDEPIXELIZE_TRACER_PIXELGRAPH_H
-#define LIBDEPIXELIZE_TRACER_PIXELGRAPH_H
+#include <cassert>
+#include <cstdint>
+#include <utility>
+#include <vector>
 
 #include <gdkmm/pixbuf.h>
-#include <vector>
-#include <cassert>
-#include <utility>
 
-namespace Tracer {
+namespace Depixelize {
 
 class PixelGraph
 {
@@ -57,19 +43,22 @@ public:
                 + all[4] + all[5] + all[6] + all[7];
         }
 
-        guint8 rgba[4];
-        // Nodes pointing from this
+        uint8_t rgba[4];
+
         struct Adj
         {
-            unsigned top: 1;
-            unsigned topright: 1;
-            unsigned right: 1;
-            unsigned bottomright: 1;
-            unsigned bottom: 1;
-            unsigned bottomleft: 1;
-            unsigned left: 1;
-            unsigned topleft: 1;
-        } adj;
+            bool top: 1;
+            bool topright: 1;
+            bool right: 1;
+            bool bottomright: 1;
+            bool bottom: 1;
+            bool bottomleft: 1;
+            bool left: 1;
+            bool topleft: 1;
+        };
+
+        // Nodes pointing from this
+        Adj adj;
     };
 
     typedef std::vector<Node>::iterator iterator;
@@ -286,7 +275,7 @@ inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf const> pixbuf) :
         return;
 
     // Initialize the graph using the pixels' color data
-    guint8 const *pixels = pixbuf->get_pixels();
+    uint8_t const *pixels = pixbuf->get_pixels();
     Node *dest = &_nodes[0];
     const int n_channels = pixbuf->get_n_channels();
     const int rowpadding = pixbuf->get_rowstride() - _width * n_channels;
@@ -539,9 +528,9 @@ inline PixelGraph::Node &PixelGraph::ColumnView::operator[](int line)
     return _nodes[line * _width + _column];
 }
 
-} // namespace Tracer
+} // namespace Depixelize
 
-#endif // LIBDEPIXELIZE_TRACER_PIXELGRAPH_H
+#endif // LIBDEPIXELIZE_PIXELGRAPH_H
 
 /*
   Local Variables:

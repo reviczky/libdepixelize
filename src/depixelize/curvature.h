@@ -1,34 +1,19 @@
-/*  This file is part of the libdepixelize project
-    Copyright (C) 2013 Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+// SPDX-License-Identifier: LGPL-2.1-or-later OR GPL-2.0-or-later
+/*
+ * Authors:
+ *   Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+ *
+ * Copyright (C) 2013 Authors
+ */
 
-    GNU Lesser General Public License Usage
-    This library is free software; you can redistribute it and/or modify it
-    under the terms of the GNU Lesser General Public License as published by the
-    Free Software Foundation; either version 2.1 of the License, or (at your
-    option) any later version.
-    You should have received a copy of the GNU Lesser General Public License
-    along with this library.  If not, see <http://www.gnu.org/licenses/>.
+#ifndef LIBDEPIXELIZE_CURVATURE_H
+#define LIBDEPIXELIZE_CURVATURE_H
 
-    GNU General Public License Usage
-    Alternatively, this library may be used under the terms of the GNU General
-    Public License as published by the Free Software Foundation, either version
-    2 of the License, or (at your option) any later version.
-    You should have received a copy of the GNU General Public License along with
-    this library.  If not, see <http://www.gnu.org/licenses/>.
-
-    This library is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-    Lesser General Public License for more details.
-*/
-
-#ifndef LIBDEPIXELIZE_TRACER_CURVATURE_H
-#define LIBDEPIXELIZE_TRACER_CURVATURE_H
-
-#include "point.h"
 #include <cmath>
 
-namespace Tracer {
+#include "point.h"
+
+namespace Depixelize {
 
 /**
  * Curvature function for a quadratic Bézier curve where the points are know.
@@ -99,9 +84,9 @@ T Curvature<T>::yPrimePrime() const
     return 2 * (p2.y - 2*c1.y + p0.y);
 }
 
-} // namespace Tracer
+} // namespace Depixelize
 
-#endif // LIBDEPIXELIZE_TRACER_CURVATURE_H
+#endif // LIBDEPIXELIZE_CURVATURE_H
 
 /*
   Local Variables:

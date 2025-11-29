@@ -1,35 +1,19 @@
-/*  This file is part of the libdepixelize project
-    Copyright (C) 2013 Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+// SPDX-License-Identifier: LGPL-2.1-or-later OR GPL-2.0-or-later
+/*
+ * Authors:
+ *   Vinícius dos Santos Oliveira <vini.ipsmaker@gmail.com>
+ *
+ * Copyright (C) 2013 Authors
+ */
 
-    GNU Lesser General Public License Usage
-    This library is free software; you can redistribute it and/or modify it
-    under the terms of the GNU Lesser General Public License as published by the
-    Free Software Foundation; either version 2.1 of the License, or (at your
-    option) any later version.
-    You should have received a copy of the GNU Lesser General Public License
-    along with this library.  If not, see <http://www.gnu.org/licenses/>.
+#ifndef LIBDEPIXELIZE_SPLINES_IMPL_H
+#define LIBDEPIXELIZE_SPLINES_IMPL_H
 
-    GNU General Public License Usage
-    Alternatively, this library may be used under the terms of the GNU General
-    Public License as published by the Free Software Foundation, either version
-    2 of the License, or (at your option) any later version.
-    You should have received a copy of the GNU General Public License along with
-    this library.  If not, see <http://www.gnu.org/licenses/>.
-
-    This library is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-    Lesser General Public License for more details.
-*/
-
-#ifndef LIBDEPIXELIZE_TRACER_SPLINES_KOPF2011_H
-#define LIBDEPIXELIZE_TRACER_SPLINES_KOPF2011_H
-
-#include "../splines.h"
+#include "splines.h"
 #include "homogeneoussplines.h"
-#include "optimization-kopf2011.h"
+#include "optimization.h"
 
-namespace Tracer {
+namespace Depixelize {
 
 /**
  * Maybe the pass-by-value and then move idiom should be more efficient. But all
@@ -45,7 +29,7 @@ Geom::Path worker_helper(const std::vector< Point<T> > &source1, bool optimize)
     std::vector< Point<T> > source;
 
     if ( optimize )
-        source = Tracer::optimize(source1);
+        source = Depixelize::optimize(source1);
     else
         source = source1;
 
@@ -93,8 +77,6 @@ template<class T>
 void worker(const typename HomogeneousSplines<T>::Polygon &source,
             Splines::Path &dest, bool optimize)
 {
-    //dest.pathVector.reserve(source.holes.size() + 1);
-
     for ( int i = 0 ; i != 4 ; ++i )
         dest.rgba[i] = source.rgba[i];
 
@@ -136,24 +118,22 @@ Splines::Splines(const SimplifiedVoronoi<T, adjust_splines> &diagram) :
 }
 
 template<class T>
-Splines::Splines(const HomogeneousSplines<T> &homogeneousSplines,
-                 bool optimize, int /*nthreads*/) :
-    _paths(homogeneousSplines.size()),
-    _width(homogeneousSplines.width()),
-    _height(homogeneousSplines.height())
+Splines::Splines(const HomogeneousSplines<T> &homogeneousSplines, bool optimize)
+    : _paths(homogeneousSplines.size())
+    , _width(homogeneousSplines.width())
+    , _height(homogeneousSplines.height())
 {
     // TODO: It should be threaded
-    iterator paths_it = begin();
-    for ( typename HomogeneousSplines<T>::const_iterator
-              it = homogeneousSplines.begin(), end = homogeneousSplines.end()
-              ; it != end ; ++it, ++paths_it ) {
-        worker<T>(*it, *paths_it, optimize);
+    auto paths_it = begin();
+    for (auto const &h : homogeneousSplines) {
+        worker<T>(h, *paths_it, optimize);
+        ++paths_it;
     }
 }
 
-} // namespace Tracer
+} // namespace Depixelize
 
-#endif // LIBDEPIXELIZE_TRACER_SPLINES_KOPF2011_H
+#endif // LIBDEPIXELIZE_SPLINES_IMPL_H
 
 /*
   Local Variables:

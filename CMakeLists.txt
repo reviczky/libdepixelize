@@ -1,13 +1,24 @@
-project(depixelize)
 
-cmake_minimum_required(VERSION 3.0)
-find_package(PkgConfig REQUIRED)
+set(libdepixelize_SRC
+	kopftracer2011.cpp
 
-set(CMAKE_CXX_STANDARD 17)
+	# -------
+	# Headers
+	kopftracer2011.h
+	splines.h
 
-pkg_check_modules(GDKMM REQUIRED gdkmm-2.4)
-pkg_check_modules(2GEOM REQUIRED 2geom)
-pkg_check_modules(GSL REQUIRED gsl)
+	priv/branchless.h
+	priv/colorspace.h
+	priv/curvature.h
+	priv/homogeneoussplines.h
+	priv/integral.h
+	priv/iterator.h
+	priv/optimization-kopf2011.h
+	priv/pixelgraph.h
+	priv/point.h
+	priv/simplifiedvoronoi.h
+	priv/splines-kopf2011.h
+)
 
-
-add_subdirectory(src)
+add_inkscape_lib(depixelize_LIB "${libdepixelize_SRC}")
+target_link_libraries(depixelize_LIB PUBLIC 2Geom::2geom)

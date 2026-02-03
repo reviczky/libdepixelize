@@ -133,20 +133,13 @@ Splines to_grouped_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
     profiling_info[0] = Clock::now();
 #endif // LIBDEPIXELIZE_WITH_PROFILING
 
-    for ( HomogeneousSplines<Precision>::iterator it = splines.begin(),
-              end = splines.end() ; it != end ; ++it ) {
-        for ( HomogeneousSplines<Precision>::Polygon::points_iter
-                  it2 = it->vertices.begin(), end2 = it->vertices.end()
-                  ; it2 != end2 ; ++it2 ) {
-            it2->smooth = false;
+    for (auto &spline : splines) {
+        for (auto &pt : spline.vertices) {
+            pt.smooth = false;
         }
-        for ( HomogeneousSplines<Precision>::Polygon::holes_iter
-                  it2 = it->holes.begin(), end2 = it->holes.end()
-                  ; it2 != end2 ; ++it2 ) {
-            for ( HomogeneousSplines<Precision>::Polygon::points_iter
-                      it3 = it2->begin(), end3 = it2->end()
-                      ; it3 != end3 ; ++it3 ) {
-                it3->smooth = false;
+        for (auto &hole : spline.holes) {
+            for (auto &pt : hole) {
+                pt.smooth = false;
             }
         }
     }

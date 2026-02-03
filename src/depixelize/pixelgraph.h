@@ -61,14 +61,14 @@ public:
         Adj adj;
     };
 
-    typedef std::vector<Node>::iterator iterator;
-    typedef std::vector<Node>::const_iterator const_iterator;
-    typedef std::vector<Node>::reverse_iterator reverse_iterator;
-    typedef std::vector<Node>::const_reverse_iterator const_reverse_iterator;
+    using iterator = std::vector<Node>::iterator;
+    using const_iterator = std::vector<Node>::const_iterator;
+    using reverse_iterator = std::vector<Node>::reverse_iterator;
+    using const_reverse_iterator = std::vector<Node>::const_reverse_iterator;
 
-    typedef std::pair<iterator, iterator> Edge;
-    typedef std::pair<Edge, Edge> EdgePair;
-    typedef std::vector<EdgePair> EdgePairContainer;
+    using Edge = std::pair<iterator, iterator>;
+    using EdgePair = std::pair<Edge, Edge>;
+    using EdgePairContainer = std::vector<EdgePair>;
 
     class ColumnView
     {
@@ -249,7 +249,7 @@ public:
     }
 
 private:
-    PixelGraph(const PixelGraph&);
+    PixelGraph(const PixelGraph&) = delete;
 
     int _width;
     int _height;

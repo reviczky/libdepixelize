@@ -31,8 +31,8 @@ typename std::vector<T>::const_iterator to_iterator(T const *ptr,
                                                     typename std::vector<T>
                                                     ::const_iterator begin)
 {
-    typedef typename std::vector<T>::const_iterator It;
-    typedef typename std::iterator_traits<It>::difference_type difference_type;
+    using It = typename std::vector<T>::const_iterator;
+    using difference_type = typename std::iterator_traits<It>::difference_type;
     difference_type idx = ptr - to_ptr<T>(begin);
     return begin + idx;
 }
@@ -42,8 +42,8 @@ typename std::vector<T>::iterator to_iterator(T *ptr,
                                               typename std::vector<T>::iterator
                                               begin)
 {
-    typedef typename std::vector<T>::iterator It;
-    typedef typename std::iterator_traits<It>::difference_type difference_type;
+    using It = typename std::vector<T>::iterator;
+    using difference_type = typename std::iterator_traits<It>::difference_type;
     difference_type idx = ptr - to_ptr<T>(begin);
     return begin + idx;
 }
@@ -52,8 +52,8 @@ template<typename T>
 class ToIter
 {
 public:
-    typedef typename std::vector<T>::const_iterator const_iterator;
-    typedef typename std::vector<T>::iterator iterator;
+    using const_iterator = typename std::vector<T>::const_iterator;
+    using iterator = typename std::vector<T>::iterator;
 
     ToIter(const_iterator begin) :
         begin(begin)
@@ -77,8 +77,8 @@ template<typename T>
 class ToPtr
 {
 public:
-    typedef typename std::vector<T>::const_iterator const_iterator;
-    typedef typename std::vector<T>::iterator iterator;
+    using const_iterator = typename std::vector<T>::const_iterator;
+    using iterator = typename std::vector<T>::iterator;
 
     const T *operator()(const_iterator it) const
     {

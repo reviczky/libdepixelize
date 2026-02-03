@@ -22,9 +22,9 @@ namespace Depixelize {
 template<class T>
 Geom::Path worker_helper(const std::vector< Point<T> > &source1, bool optimize)
 {
-    typedef Geom::LineSegment Line;
-    typedef Geom::QuadraticBezier Quad;
-    typedef typename std::vector< Point<T> >::const_iterator iterator;
+    using Line = Geom::LineSegment;
+    using Quad = Geom::QuadraticBezier;
+    using iterator = typename std::vector<Point<T>>::const_iterator;
 
     std::vector< Point<T> > source;
 

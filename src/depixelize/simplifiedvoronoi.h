@@ -37,12 +37,11 @@ public:
         uint8_t rgba[4];
     };
 
-    typedef typename std::vector<Cell>::iterator iterator;
-    typedef typename std::vector<Cell>::const_iterator const_iterator;
-    typedef typename std::vector<Cell>::reverse_iterator reverse_iterator;
+    using iterator = typename std::vector<Cell>::iterator;
+    using const_iterator = typename std::vector<Cell>::const_iterator;
+    using reverse_iterator = typename std::vector<Cell>::reverse_iterator;
 
-    typedef typename std::vector<Cell>::const_reverse_iterator
-    const_reverse_iterator;
+    using const_reverse_iterator = typename std::vector<Cell>::const_reverse_iterator;
 
     /*
       It will work correctly if no crossing-edges are present.
@@ -107,8 +106,8 @@ public:
 
 private:
 #ifdef LIBDEPIXELIZE_VERY_TYPE_SAFE
-    typedef void (*PointTransform)(Point<T> &p, T dx, T dy);
-    typedef bool (*NodeTransform)(PixelGraph::const_iterator);
+    using PointTransform = void (*)(Point<T> &p, T dx, T dy);
+    using NodeTransform = bool (*)(PixelGraph::const_iterator);
 #endif // LIBDEPIXELIZE_VERY_TYPE_SAFE
 
     /**

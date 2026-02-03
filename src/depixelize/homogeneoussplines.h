@@ -24,11 +24,11 @@ class HomogeneousSplines
 public:
     struct Polygon
     {
-        typedef std::vector< Point<T> > Points;
-        typedef typename Points::iterator points_iter;
-        typedef typename Points::const_iterator const_points_iter;
-        typedef typename std::vector<Points>::iterator holes_iter;
-        typedef typename std::vector<Points>::const_iterator const_holes_iter;
+        using Points = std::vector<Point<T>>;
+        using points_iter = typename Points::iterator;
+        using const_points_iter = typename Points::const_iterator;
+        using holes_iter = typename std::vector<Points>::iterator;
+        using const_holes_iter = typename std::vector<Points>::const_iterator;
 
         Polygon() {}
         Polygon(const uint8_t (&rgba)[4])
@@ -47,9 +47,9 @@ public:
         uint8_t rgba[4];
     };
 
-    typedef typename std::vector<Polygon>::iterator iterator;
-    typedef typename std::vector<Polygon>::const_iterator const_iterator;
-    typedef typename std::vector<Polygon>::size_type size_type;
+    using iterator = typename std::vector<Polygon>::iterator;
+    using const_iterator = typename std::vector<Polygon>::const_iterator;
+    using size_type = typename std::vector<Polygon>::size_type;
 
     template<bool adjust_splines>
     HomogeneousSplines(const SimplifiedVoronoi<T, adjust_splines> &voronoi);
@@ -91,14 +91,14 @@ public:
     }
 
 private:
-    typedef std::vector< Point<T> > Points;
-    typedef typename Points::iterator points_iter;
-    typedef typename Points::const_iterator points_citer;
-    typedef typename Points::reverse_iterator points_riter;
-    typedef typename Points::const_reverse_iterator points_criter;
+    using Points = std::vector<Point<T>>;
+    using points_iter = typename Points::iterator;
+    using points_citer = typename Points::const_iterator;
+    using points_riter = typename Points::reverse_iterator;
+    using points_criter = typename Points::const_reverse_iterator;
 
-    typedef std::pair<points_iter, points_iter> points_range;
-    typedef std::pair<points_citer, points_citer> points_crange;
+    using points_range = std::pair<points_iter, points_iter>;
+    using points_crange = std::pair<points_citer, points_citer>;
 
     struct CommonEdge
     {

@@ -29,8 +29,8 @@ public:
         uint8_t rgba[4];
     };
 
-    typedef std::vector<Path>::iterator iterator;
-    typedef std::vector<Path>::const_iterator const_iterator;
+    using iterator = std::vector<Path>::iterator;
+    using const_iterator = std::vector<Path>::const_iterator;
 
     Splines() = default;
 

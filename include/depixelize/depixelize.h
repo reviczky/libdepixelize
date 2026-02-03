@@ -9,8 +9,6 @@
 #ifndef LIBDEPIXELIZE_DEPIXELIZE_H
 #define LIBDEPIXELIZE_DEPIXELIZE_H
 
-#include <string>
-
 #include <glibmm/refptr.h>
 #include "splines.h"
 
@@ -31,47 +29,16 @@ struct Options
 };
 
 /**
- * # Exceptions
- *
- * \p options.optimize will be ignored
- *
- * Glib::FileError
- * Gdk::PixbufError
- */
-Splines to_voronoi(const std::string &filename,
-                   const Options &options = {});
-
-/*
  * \p options.optimize will be ignored
  */
 Splines to_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
                    const Options &options = {});
 
 /**
- * # Exceptions
- *
- * \p options.optimize will be ignored
- *
- * Glib::FileError
- * Gdk::PixbufError
- */
-Splines to_grouped_voronoi(const std::string &filename,
-                           const Options &options = {});
-
-/*
  * \p options.optimize will be ignored
  */
 Splines to_grouped_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
                            const Options &options = {});
-
-/**
- * # Exceptions
- *
- * Glib::FileError
- * Gdk::PixbufError
- */
-Splines to_splines(const std::string &filename,
-                   const Options &options = {});
 
 Splines to_splines(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
                    const Options &options = {});

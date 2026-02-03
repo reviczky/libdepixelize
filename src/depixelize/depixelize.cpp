@@ -74,12 +74,6 @@ template<class T>
 static void _remove_crossing_edges_unsafe(PixelGraph &graph, T &edges,
                                           const Options &options);
 
-Splines to_voronoi(const std::string &filename,
-                   const Options &options)
-{
-    return to_voronoi(Gdk::Pixbuf::create_from_file(filename), options);
-}
-
 Splines to_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
                    const Options &options)
 {
@@ -100,12 +94,6 @@ Splines to_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
 #else // LIBDEPIXELIZE_WITH_PROFILING
     return Splines(_voronoi<Precision, false>(buf, options));
 #endif // LIBDEPIXELIZE_WITH_PROFILING
-}
-
-Splines to_grouped_voronoi(const std::string &filename,
-                           const Options &options)
-{
-    return to_grouped_voronoi(Gdk::Pixbuf::create_from_file(filename), options);
 }
 
 Splines to_grouped_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
@@ -162,12 +150,6 @@ Splines to_grouped_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
 #else // LIBDEPIXELIZE_WITH_PROFILING
     return Splines(splines, false);
 #endif // LIBDEPIXELIZE_WITH_PROFILING
-}
-
-Splines to_splines(const std::string &filename,
-                   const Options &options)
-{
-    return to_splines(Gdk::Pixbuf::create_from_file(filename), options);
 }
 
 Splines to_splines(const Glib::RefPtr<Gdk::Pixbuf const> &buf,

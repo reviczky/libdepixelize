@@ -129,17 +129,18 @@ int main(int argc, char const *argv[])
     }
 
     try {
-        Depixelize::Splines splines;
+        auto const pixbuf = Gdk::Pixbuf::create_from_file(input);
 
+        Depixelize::Splines splines;
         switch (output_type) {
             case VORONOI:
-                splines = Depixelize::to_voronoi(std::string(input), opts);
+                splines = Depixelize::to_voronoi(pixbuf, opts);
                 break;
             case GROUPED_VORONOI:
-                splines = Depixelize::to_grouped_voronoi(std::string(input), opts);
+                splines = Depixelize::to_grouped_voronoi(pixbuf, opts);
                 break;
             default:
-                splines = Depixelize::to_splines(std::string(input), opts);
+                splines = Depixelize::to_splines(pixbuf, opts);
                 break;
         }
 

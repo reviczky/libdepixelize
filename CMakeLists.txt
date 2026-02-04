@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.13)
-project(depixelize)
+project(depixelize VERSION 0.1.0)
 
 set(CMAKE_CXX_STANDARD 20)
 add_compile_options(
@@ -15,9 +15,15 @@ if(OUTPUT_PROFILE_INFO)
     add_definitions(-DLIBDEPIXELIZE_WITH_PROFILING)
 endif()
 
-find_package(2Geom REQUIRED)
+find_package(2Geom CONFIG REQUIRED)
 
-add_library(depixelize STATIC)
+if(PROJECT_IS_TOP_LEVEL)
+    set(LIB_TYPE SHARED)
+else()
+    set(LIB_TYPE STATIC)
+endif()
+
+add_library(depixelize ${LIB_TYPE})
 target_sources(depixelize
     PRIVATE
         include/depixelize/depixelize.h
@@ -40,13 +46,26 @@ target_sources(depixelize
 target_link_libraries(depixelize PUBLIC 2Geom::2geom)
 target_include_directories(depixelize
     PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include/depixelize
         ${CMAKE_CURRENT_SOURCE_DIR}/src/depixelize
 )
-add_library(Depixelize::Depixelize ALIAS depixelize)
 
 if(PROJECT_IS_TOP_LEVEL)
     add_subdirectory(src/tracer)
+
+    set_target_properties(depixelize PROPERTIES VERSION ${PROJECT_VERSION})
+    set_target_properties(depixelize PROPERTIES SOVERSION ${PROJECT_VERSION_MAJOR})
+
+    include(GNUInstallDirs)
+    include(CMakePackageConfigHelpers)
+    write_basic_package_version_file("DepixelizeConfigVersion.cmake" VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
+    install(TARGETS depixelize EXPORT depixelize_targets)
+    install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/include/depixelize/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/depixelize)
+    install(EXPORT depixelize_targets FILE DepixelizeTargets.cmake NAMESPACE Depixelize:: DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Depixelize")
+    install(FILES "DepixelizeConfig.cmake" "${CMAKE_CURRENT_BINARY_DIR}/DepixelizeConfigVersion.cmake" DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Depixelize")
+else()
+    add_library(Depixelize::depixelize ALIAS depixelize)
 endif()

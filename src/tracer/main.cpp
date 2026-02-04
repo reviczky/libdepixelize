@@ -107,7 +107,7 @@ int main(int argc, char const *argv[])
     opts.optimize = output_type == SMOOTH;
 
     if (show_version) {
-        std::cout << "0.1" << std::endl;
+        std::cout << DEPIXELIZE_VERSION << std::endl;
         return EXIT_SUCCESS;
     }
 

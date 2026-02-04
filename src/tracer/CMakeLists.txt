@@ -9,9 +9,13 @@ target_sources(depixelize-tracer PRIVATE
     main.cpp
 )
 
+target_compile_definitions(depixelize-tracer PRIVATE
+    DEPIXELIZE_VERSION="${PROJECT_VERSION}"
+)
+
 target_link_libraries(depixelize-tracer
     PUBLIC
-        Depixelize::Depixelize
+        depixelize
         PkgConfig::POPT
         PkgConfig::GDKPIXBUF
 )

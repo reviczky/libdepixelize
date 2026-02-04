@@ -6,13 +6,9 @@
 #include <iostream>
 #include <limits>
 
-#include <glibmm/init.h>
-#include <glibmm/fileutils.h>
-#include <gdkmm/wrap_init.h>
-#include <gdkmm/pixbuf.h>
 #include <popt.h>
-
-#include "depixelize/depixelize.h"
+#include <gdk-pixbuf/gdk-pixbuf.h>
+#include <depixelize/depixelize.h>
 
 namespace {
 
@@ -94,33 +90,34 @@ void print_svg(std::ostream &svg, const Depixelize::Splines &splines)
     svg << "</svg>" << std::endl;
 }
 
+template <auto f, typename T>
+auto delete_with(T *p)
+{
+    struct Deleter { void operator()(T *p) { f(p); } };
+    return std::unique_ptr<T, Deleter>(p);
+}
+
 } // namespace
 
 int main(int argc, char const *argv[])
 {
-    Glib::init();
-    Gdk::wrap_init();
-
-    auto popt_con = poptGetContext(argv[0], argc, argv, options, 0);
-    poptGetNextOpt(popt_con);
-    auto input = poptGetArg(popt_con);
+    auto popt_con = delete_with<poptFreeContext>(poptGetContext(argv[0], argc, argv, options, 0));
+    poptGetNextOpt(popt_con.get());
+    auto input = poptGetArg(popt_con.get());
     opts.optimize = output_type == SMOOTH;
 
     if (show_version) {
         std::cout << "0.1" << std::endl;
-        poptFreeContext(popt_con);
         return EXIT_SUCCESS;
     }
 
     if (!input) {
-        poptPrintUsage(popt_con, stderr, 0);
-        poptFreeContext(popt_con);
+        poptPrintUsage(popt_con.get(), stderr, 0);
         return EXIT_FAILURE;
     }
 
     if (opts.sparse_pixels_radius < 1) {
         std::cerr << "Sparse pixels radius (-r) should be a positive number" << std::endl;
-        poptFreeContext(popt_con);
         return EXIT_FAILURE;
     }
 
@@ -128,44 +125,43 @@ int main(int argc, char const *argv[])
         std::cerr << "WARNING: Using value of 1 for sparse pixels radius (-r) doesn't make sense" << std::endl;
     }
 
-    try {
-        auto const pixbuf = Gdk::Pixbuf::create_from_file(input);
-
-        Depixelize::Splines splines;
-        switch (output_type) {
-            case VORONOI:
-                splines = Depixelize::to_voronoi(pixbuf, opts);
-                break;
-            case GROUPED_VORONOI:
-                splines = Depixelize::to_grouped_voronoi(pixbuf, opts);
-                break;
-            default:
-                splines = Depixelize::to_splines(pixbuf, opts);
-                break;
-        }
-
-        if (output) {
-            std::ofstream out(output);
-            print_svg(out, splines);
-        } else {
-            print_svg(std::cout, splines);
-        }
-    } catch (const Gdk::PixbufError &e) {
+    GError *error{};
+    auto const pixbuf = delete_with<g_object_unref>(gdk_pixbuf_new_from_file(input, &error));
+    if (error) {
         std::cerr << "Problem while processing file:\n"
-             << e.what()
-             << std::endl;
-        poptFreeContext(popt_con);
-        return EXIT_FAILURE;
-    } catch (const Glib::FileError &e) {
-        std::cerr << "Problem while accessing file:\n"
-             << e.what()
-             << std::endl;
-        poptFreeContext(popt_con);
+                  << error->message
+                  << std::endl;
+        g_error_free(error);
         return EXIT_FAILURE;
     }
 
-    // Could be freed before, but variable is still accessible...
-    poptFreeContext(popt_con);
+    auto const img = Depixelize::Image{
+        .pixels = gdk_pixbuf_read_pixels(pixbuf.get()),
+        .n_channels = gdk_pixbuf_get_n_channels(pixbuf.get()),
+        .width = gdk_pixbuf_get_width(pixbuf.get()),
+        .height = gdk_pixbuf_get_height(pixbuf.get()),
+        .rowstride = gdk_pixbuf_get_rowstride(pixbuf.get())
+    };
+
+    Depixelize::Splines splines;
+    switch (output_type) {
+        case VORONOI:
+            splines = Depixelize::to_voronoi(img, opts);
+            break;
+        case GROUPED_VORONOI:
+            splines = Depixelize::to_grouped_voronoi(img, opts);
+            break;
+        default:
+            splines = Depixelize::to_splines(img, opts);
+            break;
+    }
+
+    if (output) {
+        std::ofstream out(output);
+        print_svg(out, splines);
+    } else {
+        print_svg(std::cout, splines);
+    }
 }
 
 /*

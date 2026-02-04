@@ -61,7 +61,7 @@ struct SparsePixels
 
 template<class T, bool adjust_splines>
 static SimplifiedVoronoi<T, adjust_splines>
-_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+_voronoi(const Image &buf,
          const Options &options);
 
 static void _disconnect_neighbors_with_dissimilar_colors(PixelGraph &graph);
@@ -74,7 +74,7 @@ template<class T>
 static void _remove_crossing_edges_unsafe(PixelGraph &graph, T &edges,
                                           const Options &options);
 
-Splines to_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+Splines to_voronoi(const Image &buf,
                    const Options &options)
 {
 #ifdef LIBDEPIXELIZE_WITH_PROFILING
@@ -96,7 +96,7 @@ Splines to_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
 #endif // LIBDEPIXELIZE_WITH_PROFILING
 }
 
-Splines to_grouped_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+Splines to_grouped_voronoi(const Image &buf,
                            const Options &options)
 {
 #ifdef LIBDEPIXELIZE_WITH_PROFILING
@@ -152,7 +152,7 @@ Splines to_grouped_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
 #endif // LIBDEPIXELIZE_WITH_PROFILING
 }
 
-Splines to_splines(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+Splines to_splines(const Image &buf,
                    const Options &options)
 {
 #ifdef LIBDEPIXELIZE_WITH_PROFILING
@@ -188,8 +188,8 @@ Splines to_splines(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
 
 template<class T, bool adjust_splines>
 SimplifiedVoronoi<T, adjust_splines>
-_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
-                   const Options &options)
+_voronoi(const Image &buf,
+         const Options &options)
 {
 #ifdef LIBDEPIXELIZE_WITH_PROFILING
     Clock::time_point profiling_info[2];
@@ -204,8 +204,6 @@ _voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
               << std::chrono::duration_cast<std::chrono::microseconds>(profiling_info[1] - profiling_info[0]) << std::endl;
 #endif // LIBDEPIXELIZE_WITH_PROFILING
 
-    // gdk-pixbuf2 already checks if image size is meaningful, but asserts state
-    // preconditions and will be useful if gdk-pixbuf is replaced later
     assert(graph.width() > 0);
     assert(graph.height() > 0);
 

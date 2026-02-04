@@ -9,10 +9,8 @@
 #ifndef LIBDEPIXELIZE_DEPIXELIZE_H
 #define LIBDEPIXELIZE_DEPIXELIZE_H
 
-#include <glibmm/refptr.h>
+#include "image.h"
 #include "splines.h"
-
-namespace Gdk { class Pixbuf; }
 
 namespace Depixelize {
 
@@ -31,16 +29,16 @@ struct Options
 /**
  * \p options.optimize will be ignored
  */
-Splines to_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+Splines to_voronoi(const Image &buf,
                    const Options &options = {});
 
 /**
  * \p options.optimize will be ignored
  */
-Splines to_grouped_voronoi(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+Splines to_grouped_voronoi(const Image &buf,
                            const Options &options = {});
 
-Splines to_splines(const Glib::RefPtr<Gdk::Pixbuf const> &buf,
+Splines to_splines(const Image &buf,
                    const Options &options = {});
 
 } // namespace Depixelize

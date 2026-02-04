@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-#include <gdkmm/pixbuf.h>
+#include "image.h"
 
 namespace Depixelize {
 
@@ -85,7 +85,7 @@ public:
         const int _column;
     };
 
-    PixelGraph(Glib::RefPtr<Gdk::Pixbuf const> pixbuf);
+    PixelGraph(const Image &pixbuf);
 
     void checkConsistency();
 
@@ -266,19 +266,19 @@ private:
     std::vector<Node> _nodes;
 };
 
-inline PixelGraph::PixelGraph(Glib::RefPtr<Gdk::Pixbuf const> pixbuf) :
-    _width(pixbuf->get_width()),
-    _height(pixbuf->get_height()),
+inline PixelGraph::PixelGraph(const Image &pixbuf) :
+    _width(pixbuf.width),
+    _height(pixbuf.height),
     _nodes(size_t(_width) * _height)
 {
     if ( !_width || !_height )
         return;
 
     // Initialize the graph using the pixels' color data
-    uint8_t const *pixels = pixbuf->get_pixels();
+    uint8_t const *pixels = pixbuf.pixels;
     Node *dest = &_nodes[0];
-    const int n_channels = pixbuf->get_n_channels();
-    const int rowpadding = pixbuf->get_rowstride() - _width * n_channels;
+    const int n_channels = pixbuf.n_channels;
+    const int rowpadding = pixbuf.rowstride - _width * n_channels;
 
     if ( n_channels == 4 ) {
         for ( int i = 0 ; i != _height ; ++i ) {

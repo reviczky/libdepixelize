@@ -15,18 +15,14 @@ if(OUTPUT_PROFILE_INFO)
     add_definitions(-DLIBDEPIXELIZE_WITH_PROFILING)
 endif()
 
-find_package(PkgConfig REQUIRED)
 find_package(2Geom REQUIRED)
-if(NOT TARGET GTKmm::GTKmm)
-    pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
-    add_library(GTKmm::GTKmm ALIAS PkgConfig::GTKMM)
-endif()
 
 add_library(depixelize STATIC)
 target_sources(depixelize
     PRIVATE
         include/depixelize/depixelize.h
         include/depixelize/splines.h
+        include/depixelize/image.h
 
         src/depixelize/depixelize.cpp
 
@@ -41,11 +37,7 @@ target_sources(depixelize
         src/depixelize/simplifiedvoronoi.h
         src/depixelize/splines-impl.h
 )
-target_link_libraries(depixelize
-    PUBLIC
-        2Geom::2geom
-        GTKmm::GTKmm
-)
+target_link_libraries(depixelize PUBLIC 2Geom::2geom)
 target_include_directories(depixelize
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include

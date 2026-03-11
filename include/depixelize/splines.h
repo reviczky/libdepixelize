@@ -44,7 +44,8 @@ public:
      * The second level is enabled using \p optimize.
      */
     template<typename T>
-    Splines(const HomogeneousSplines<T> &homogeneousSplines, bool optimize);
+    Splines(const HomogeneousSplines<T> &homogeneousSplines, bool optimize,
+            bool isometric = false);
 
     // Iterators
     iterator begin()

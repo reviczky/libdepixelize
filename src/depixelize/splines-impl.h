@@ -20,7 +20,8 @@ namespace Depixelize {
  * this is inlinable and we're not even in C++11 yet.
  */
 template<class T>
-Geom::Path worker_helper(const std::vector< Point<T> > &source1, bool optimize)
+Geom::Path worker_helper(const std::vector< Point<T> > &source1, bool optimize,
+                         bool isometric = false)
 {
     using Line = Geom::LineSegment;
     using Quad = Geom::QuadraticBezier;
@@ -29,7 +30,7 @@ Geom::Path worker_helper(const std::vector< Point<T> > &source1, bool optimize)
     std::vector< Point<T> > source;
 
     if ( optimize )
-        source = Depixelize::optimize(source1);
+        source = Depixelize::optimize(source1, isometric);
     else
         source = source1;
 
@@ -75,17 +76,17 @@ Geom::Path worker_helper(const std::vector< Point<T> > &source1, bool optimize)
  */
 template<class T>
 void worker(const typename HomogeneousSplines<T>::Polygon &source,
-            Splines::Path &dest, bool optimize)
+            Splines::Path &dest, bool optimize, bool isometric = false)
 {
     for ( int i = 0 ; i != 4 ; ++i )
         dest.rgba[i] = source.rgba[i];
 
-    dest.pathVector.push_back(worker_helper(source.vertices, optimize));
+    dest.pathVector.push_back(worker_helper(source.vertices, optimize, isometric));
 
     for ( typename std::vector< std::vector< Point<T> > >::const_iterator
               it = source.holes.begin(), end = source.holes.end()
               ; it != end ; ++it ) {
-        dest.pathVector.push_back(worker_helper(*it, optimize));
+        dest.pathVector.push_back(worker_helper(*it, optimize, isometric));
     }
 }
 
@@ -118,7 +119,8 @@ Splines::Splines(const SimplifiedVoronoi<T, adjust_splines> &diagram) :
 }
 
 template<class T>
-Splines::Splines(const HomogeneousSplines<T> &homogeneousSplines, bool optimize)
+Splines::Splines(const HomogeneousSplines<T> &homogeneousSplines, bool optimize,
+                 bool isometric)
     : _paths(homogeneousSplines.size())
     , _width(homogeneousSplines.width())
     , _height(homogeneousSplines.height())
@@ -126,7 +128,7 @@ Splines::Splines(const HomogeneousSplines<T> &homogeneousSplines, bool optimize)
     // TODO: It should be threaded
     auto paths_it = begin();
     for (auto const &h : homogeneousSplines) {
-        worker<T>(h, *paths_it, optimize);
+        worker<T>(h, *paths_it, optimize, isometric);
         ++paths_it;
     }
 }

@@ -17,7 +17,8 @@ enum Output : int
     VORONOI = 1,
     GROUPED_VORONOI,
     NON_SMOOTH,
-    SMOOTH
+    SMOOTH,
+    ISOMETRIC
 };
 
 const char *output;
@@ -57,6 +58,10 @@ poptOption options[] = {
     {"no-smooth", 'n',
      POPT_ARG_VAL, &output_type, NON_SMOOTH,
      "Preserve staircasing artifacts",
+     nullptr},
+    {"isometric", 'I',
+     POPT_ARG_VAL, &output_type, ISOMETRIC,
+     "Optimized for isometric pixel art (2:1 dimetric projection)",
      nullptr},
     {"version", '\0',
      POPT_ARG_NONE, &show_version, 0,
@@ -150,6 +155,9 @@ int main(int argc, char const *argv[])
             break;
         case GROUPED_VORONOI:
             splines = Depixelize::to_grouped_voronoi(img, opts);
+            break;
+        case ISOMETRIC:
+            splines = Depixelize::to_isometric(img, opts);
             break;
         default:
             splines = Depixelize::to_splines(img, opts);

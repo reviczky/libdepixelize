@@ -32,10 +32,28 @@ bool is_valid_border_m(T a)
 }
 
 /**
+ * Extended border slope validator for isometric pixel art.
+ *
+ * In addition to the standard Kopf-Lischinski border slopes (infinity, 3, 1),
+ * also recognizes slopes 2 and 0.5 which correspond to 2:1 and 1:2 dimetric
+ * diagonal lines typical in isometric pixel art.
+ */
+template<class T>
+bool is_valid_border_m_isometric(T a)
+{
+    if ( a < 0 )
+        a *= -1;
+
+    // TODO: alternative behaviour if has no infinity
+    return a == std::numeric_limits<T>::infinity()
+        || a == 3 || a == 2 || a == 1 || a == T(0.5);
+}
+
+/**
  * Return true if the four points are considered a border.
  */
 template<class T>
-bool is_border(const Point<T> (&points)[4])
+bool is_border(const Point<T> (&points)[4], bool isometric = false)
 {
     T dy[2];
     T dx[2];
@@ -63,7 +81,8 @@ bool is_border(const Point<T> (&points)[4])
         return false;
     }
 
-    return m[0] == -m[1] && is_valid_border_m(m[0]);
+    return m[0] == -m[1] && (isometric ? is_valid_border_m_isometric(m[0])
+                                       : is_valid_border_m(m[0]));
 }
 
 template<class T>
@@ -84,7 +103,8 @@ skip1visible(typename std::vector< Point<T> >::iterator it,
 template<class T>
 typename std::vector< Point<T> >::difference_type
 border_detection(typename std::vector< Point<T> >::iterator it,
-                 typename std::vector< Point<T> >::iterator end)
+                 typename std::vector< Point<T> >::iterator end,
+                 bool isometric = false)
 {
     typename std::vector< Point<T> >::iterator begin = it;
 
@@ -102,7 +122,7 @@ border_detection(typename std::vector< Point<T> >::iterator it,
         it = skip1visible<T>(it, end);
     }
 
-    if ( !is_border(last) )
+    if ( !is_border(last, isometric) )
         return 0;
 
     if ( it == end )
@@ -121,7 +141,7 @@ border_detection(typename std::vector< Point<T> >::iterator it,
         }
         last[3] = *it;
 
-        if ( !is_border(last) )
+        if ( !is_border(last, isometric) )
             return prev - begin;
         prev = it;
     }
@@ -171,7 +191,8 @@ Point<T> optimization_guess(Point<T> const &p)
 }
 
 template<class T>
-std::vector<Point<T>> optimize(std::vector<Point<T>> const &path)
+std::vector<Point<T>> optimize(std::vector<Point<T>> const &path,
+                               bool isometric = false)
 {
     std::vector<Point<T>> ret = path;
 
@@ -192,10 +213,13 @@ std::vector<Point<T>> optimize(std::vector<Point<T>> const &path)
 
             {
                 auto it = ret.begin() + j;
-                auto skip = border_detection<T>(it, ret.end());
-                j += skip;
-                if ( j == ret.size() )
-                    break;
+                auto skip = border_detection<T>(it, ret.end(), isometric);
+                if ( skip > 0 ) {
+                    j += skip;
+                    if ( j >= ret.size() )
+                        break;
+                    continue;
+                }
             }
 
             for ( unsigned k = 0 ; k != nguess_per_iteration ; ++k ) {

@@ -11,7 +11,7 @@ export LSAN_OPTIONS="suppressions=suppr.txt"
 echo "leak:popt" > suppr.txt
 
 for f in data/*.png; do
-    for opt in "-v" "-g" "-n" ""; do
+    for opt in "-v" "-g" "-n" "" "-I"; do
         ${BIN} "$f" -o /dev/null $opt
     done
 done
